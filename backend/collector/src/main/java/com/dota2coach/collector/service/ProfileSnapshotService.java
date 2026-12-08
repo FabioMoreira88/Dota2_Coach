@@ -1,22 +1,27 @@
 package com.dota2coach.collector.service;
 
-import com.dota2coach.collector.dto.opendota.OpenDotaPlayerHeroResponse;
-
 import com.dota2coach.collector.client.opendota.OpenDotaClient;
+import com.dota2coach.collector.dto.opendota.OpenDotaPlayerHeroResponse;
 import com.dota2coach.collector.mapper.OpenDotaMatchMapper;
 import com.dota2coach.collector.mapper.OpenDotaReferenceMapper;
+import com.dota2coach.core.enums.Lane;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.model.HeroBenchmark;
 import com.dota2coach.core.model.HeroItemPopularity;
-import com.dota2coach.core.model.MatchDetail;
+import com.dota2coach.core.model.HeroMatchups;
+import com.dota2coach.core.model.HeroMeta;
 import com.dota2coach.core.model.HeroVersus;
+import com.dota2coach.core.model.MatchDetail;
 import com.dota2coach.core.model.MatchRecord;
+import com.dota2coach.core.model.PatchMeta;
 import com.dota2coach.core.model.PlayerSummary;
 import com.dota2coach.core.model.ProfileSnapshot;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +43,13 @@ public class ProfileSnapshotService {
     static final int DETAILED_MATCHES = 20;
     /** A Valve mantém os replays por cerca de duas semanas; depois disso a OpenDota não consegue analisar. */
     static final Duration REPLAY_AVAILABILITY = Duration.ofDays(14);
+    /** Para quantos inimigos que mais vencem o jogador buscar os confrontos (uma chamada por herói). */
+    static final int TOUGHEST_ENEMIES = 3;
+    /** Partidas contra um herói para considerá-lo um inimigo difícil. */
+    static final int MIN_GAMES_AGAINST = 5;
+    /** Rotas da OpenDota em /scenarios/laneRoles. */
+    static final Map<Lane, Integer> LANE_ROLES =
+            new EnumMap<>(Map.of(Lane.SAFE_LANE, 1, Lane.MID_LANE, 2, Lane.OFF_LANE, 3));
 
     private final OpenDotaClient openDotaClient;
     private final PlayerDataService playerDataService;
@@ -52,7 +64,7 @@ public class ProfileSnapshotService {
     /**
      * Coleta perfil, partidas, heróis, itens, meta por faixa e itens populares dos heróis mais jogados
      * recentemente, mais os detalhes de até {@link #DETAILED_MATCHES} partidas recentes analisadas. Faz cerca de
-     * 45 chamadas à OpenDota.
+     * 52 chamadas à OpenDota.
      */
     public ProfileSnapshot collect(long accountId) {
         PlayerSummary player = playerDataService.getSummary(accountId);
@@ -68,8 +80,58 @@ public class ProfileSnapshotService {
         Map<Integer, HeroBenchmark> benchmarks = topHeroes.stream()
                 .map(heroId -> OpenDotaReferenceMapper.toHeroBenchmark(heroId, openDotaClient.getBenchmarks(heroId)))
                 .collect(Collectors.toMap(HeroBenchmark::heroId, Function.identity()));
+        Map<Long, MatchDetail> details = matchDetails(matches);
+        Map<Integer, HeroVersus> versus = recentVersus(accountId);
         return new ProfileSnapshot(player, matches, heroes, items, heroMeta, itemPopularity, benchmarks,
-                matchDetails(matches), Instant.now(clock), recentVersus(accountId));
+                details, Instant.now(clock), versus, patchMeta(versus));
+    }
+
+    /**
+     * Patch atual, meta das três rotas e confrontos dos inimigos que mais vencem o jogador (até 7 chamadas).
+     * Cada parte que falha fica vazia, sem interromper o Raio-X.
+     */
+    PatchMeta patchMeta(Map<Integer, HeroVersus> versus) {
+        String patch = null;
+        Instant patchSince = null;
+        try {
+            var current = OpenDotaReferenceMapper.currentPatch(openDotaClient.getPatches());
+            if (current.isPresent()) {
+                patch = current.get().name();
+                patchSince = OpenDotaReferenceMapper.patchDate(current.get());
+            }
+        } catch (ExternalServiceUnavailableException e) {
+            log.warn("Não foi possível buscar o patch atual: {}", e.getMessage());
+        }
+        Map<Lane, Map<Integer, HeroMeta.PickWin>> byLane = new EnumMap<>(Lane.class);
+        LANE_ROLES.forEach((lane, role) -> {
+            try {
+                byLane.put(lane, OpenDotaReferenceMapper.toLaneMeta(openDotaClient.getLaneRoles(role)));
+            } catch (ExternalServiceUnavailableException e) {
+                log.warn("Não foi possível buscar o meta da rota {}: {}", lane, e.getMessage());
+            }
+        });
+        Map<Integer, HeroMatchups> enemyMatchups = new LinkedHashMap<>();
+        for (int enemy : toughestEnemies(versus)) {
+            try {
+                enemyMatchups.put(enemy,
+                        OpenDotaReferenceMapper.toHeroMatchups(enemy, openDotaClient.getHeroMatchups(enemy)));
+            } catch (ExternalServiceUnavailableException e) {
+                log.warn("Não foi possível buscar os confrontos do herói {}: {}", enemy, e.getMessage());
+            }
+        }
+        return new PatchMeta(patch, patchSince, byLane, enemyMatchups);
+    }
+
+    /** Heróis inimigos contra quem o jogador mais perde, com amostra mínima, do pior para o melhor. */
+    static List<Integer> toughestEnemies(Map<Integer, HeroVersus> versus) {
+        return versus.values().stream()
+                .filter(v -> v.againstGames() >= MIN_GAMES_AGAINST)
+                .sorted(Comparator.comparingDouble((HeroVersus v) -> v.againstWins() / (double) v.againstGames())
+                        .thenComparing(Comparator.comparingInt(HeroVersus::againstGames).reversed())
+                        .thenComparingInt(HeroVersus::heroId))
+                .limit(TOUGHEST_ENEMIES)
+                .map(HeroVersus::heroId)
+                .toList();
     }
 
     /** Contra e com quais heróis o jogador jogou nas partidas recentes. Se a OpenDota falhar, segue sem. */

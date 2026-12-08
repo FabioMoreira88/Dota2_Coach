@@ -47,6 +47,11 @@ public final class CoachPromptFactory {
             em várias partidas é candidata a foco, desde que os números do Raio-X confirmem.
             - Se vier a seção "Metas do último diagnóstico" no Raio-X, use os números dela em "Como foram seus \
             focos": eles foram calculados pelo app.
+            - Se vier a seção "Meta do patch", use-a para comentar o pool: diga em uma frase se os heróis que ele \
+            mais joga estão fortes ou fracos no patch, citando a vitória na faixa. Se vierem "Heróis para treinar \
+            no seu pool", você pode indicar 1 ou 2 deles, explicando o motivo com os números da seção, como \
+            treino fora das ranqueadas para ampliar o pool. Nunca apresente isso como pick para o draft, e não \
+            transforme a troca de herói em foco se os números mostram que o problema é de execução.
             - Se vier a seção "Seus padrões", use-a para achar tendências que os números gerais escondem \
             (heróis inimigos contra quem ele mais perde, queda depois de muitas partidas seguidas, horário ou \
             duração em que rende menos). Cite sempre quantas partidas sustentam o padrão e trate grupos com menos \

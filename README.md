@@ -82,6 +82,14 @@ sessão), por horário de início (no fuso de `dota2coach.raio-x.zone`) e logo d
 partida usa o último Raio-X para mostrar **Seu histórico contra estes adversários**. O coach cita o tamanho da
 amostra e só transforma em foco um padrão bem sustentado.
 
+A seção **Meta do patch** mostra o patch atual e, para a posição informada, os heróis com maior vitória na sua
+faixa (com presença em 3% ou mais das partidas) e a vitória deles na rota (rota segura, meio ou difícil, de
+`/scenarios/laneRoles`; nos suportes entram os heróis com a função oficial Support). Também mostra como estão no
+patch os heróis do seu pool recente e sugere até 4 **heróis para treinar no seu pool**: heróis da sua posição que
+você quase não jogou, que vencem 50% ou mais na sua faixa, com pontos extras por terem funções parecidas com um
+herói em que você vai bem e por irem bem contra os 3 inimigos que mais vencem você. É preparação fora das
+partidas, nunca sugestão de pick no draft.
+
 Na primeira execução o comando pede à OpenDota a análise dos replays recentes ainda não analisados. Rode de novo
 uns 15 minutos depois para que rotas e itens dessas partidas entrem no relatório.
 

@@ -9,6 +9,8 @@ import com.dota2coach.collector.dto.opendota.OpenDotaHeroStatsResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemPopularityResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemTimingResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaLaneRoleResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaPatchConstant;
 import com.dota2coach.core.enums.BenchmarkMetric;
 import com.dota2coach.core.enums.DamageType;
 import com.dota2coach.core.enums.GamePhase;
@@ -22,6 +24,8 @@ import com.dota2coach.core.model.HeroMatchups;
 import com.dota2coach.core.model.HeroMeta.PickWin;
 import com.dota2coach.core.model.HeroMeta;
 import com.dota2coach.core.model.Item;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -30,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -171,5 +176,31 @@ public final class OpenDotaReferenceMapper {
                 .filter(m -> m != null && m.heroId() != null && m.gamesPlayed() != null && m.wins() != null)
                 .forEach(m -> against.put(m.heroId(), new HeroMatchups.Record(m.gamesPlayed(), m.wins())));
         return new HeroMatchups(heroId, against);
+    }
+
+    /** Soma as faixas de duração: partidas e vitórias de cada herói na rota, pelo id do herói. */
+    public static Map<Integer, PickWin> toLaneMeta(List<OpenDotaLaneRoleResponse> roles) {
+        Map<Integer, PickWin> byHero = new HashMap<>();
+        roles.stream()
+                .filter(r -> r != null && r.heroId() != null && r.games() != null && r.wins() != null)
+                .forEach(r -> byHero.merge(r.heroId(), new PickWin(r.games(), r.wins()),
+                        (a, b) -> new PickWin(a.picks() + b.picks(), a.wins() + b.wins())));
+        return byHero;
+    }
+
+    /** O patch mais novo da lista (maior id), ou vazio se não houver nenhum com nome. */
+    public static Optional<OpenDotaPatchConstant> currentPatch(List<OpenDotaPatchConstant> patches) {
+        return patches.stream()
+                .filter(p -> p != null && p.name() != null && p.id() != null)
+                .max(Comparator.comparingInt(OpenDotaPatchConstant::id));
+    }
+
+    /** Data do patch, ou nulo se vier em formato desconhecido. */
+    public static Instant patchDate(OpenDotaPatchConstant patch) {
+        try {
+            return patch.date() == null ? null : Instant.parse(patch.date());
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 }

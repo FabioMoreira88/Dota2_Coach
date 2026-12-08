@@ -17,8 +17,10 @@ import com.dota2coach.core.enums.GamePhase;
 import com.dota2coach.core.enums.Lane;
 import com.dota2coach.core.enums.RankBracket;
 import com.dota2coach.core.enums.Side;
+import com.dota2coach.core.model.HeroMeta;
 import com.dota2coach.core.model.HeroVersus;
 import com.dota2coach.core.model.MatchRecord;
+import com.dota2coach.core.model.PatchMeta;
 import com.dota2coach.core.model.PlayerSummary;
 import com.dota2coach.core.model.ProfileSnapshot;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -78,6 +80,11 @@ class ProfileSnapshotServiceTest {
         respond("/matches/9083198111", "match-detail.json");
         respond("/matches/9080000000", "match-detail.json");
         respond("/players/" + ACCOUNT + "/heroes?limit=100", "heroes-recent.json");
+        respond("/constants/patch", "patches.json");
+        respond("/scenarios/laneRoles?lane_role=1", "lane-roles.json");
+        respond("/scenarios/laneRoles?lane_role=2", "lane-roles.json");
+        respond("/scenarios/laneRoles?lane_role=3", "lane-roles.json");
+        respond("/heroes/84/matchups", "hero-matchups.json");
 
         ProfileSnapshot snapshot = service.collect(ACCOUNT);
 
@@ -103,6 +110,14 @@ class ProfileSnapshotServiceTest {
         assertThat(snapshot.recentVersus()).as("herói sem partida contra nem com fica de fora")
                 .containsOnlyKeys(35, 84);
         assertThat(snapshot.recentVersus().get(84)).isEqualTo(new HeroVersus(84, 6, 2, 3, 2));
+        PatchMeta meta = snapshot.patchMeta();
+        assertThat(meta.patch()).as("o patch de maior id, fora de ordem na lista").isEqualTo("7.40");
+        assertThat(meta.patchSince()).isEqualTo(Instant.parse("2026-10-20T20:00:00Z"));
+        assertThat(meta.inLane(Lane.MID_LANE, 35)).as("soma as faixas de duração; números vêm como texto")
+                .isEqualTo(new HeroMeta.PickWin(200, 104));
+        assertThat(meta.byLane()).containsOnlyKeys(Lane.SAFE_LANE, Lane.MID_LANE, Lane.OFF_LANE);
+        assertThat(meta.enemyMatchups()).as("só o Ogre tem 5+ partidas contra").containsOnlyKeys(84);
+        assertThat(meta.enemyMatchups().get(84).againstHero().get(74).games()).isEqualTo(1200);
         server.verify();
     }
 
@@ -150,5 +165,18 @@ class ProfileSnapshotServiceTest {
     private static MatchRecord match(long id, int heroId, Instant start, boolean parsed) {
         return new MatchRecord(id, start, Duration.ofMinutes(40), heroId, Side.RADIANT, true, GameMode.ALL_PICK,
                 true, 1, false, 5, 5, 5, 500, 600, 200, 5, 20000, 2000, 0, Lane.UNKNOWN, List.of(), 0, parsed);
+    }
+
+    @Test
+    void inimigosMaisDificeisComAmostraMinima() {
+        var versus = java.util.Map.of(
+                1, new HeroVersus(1, 10, 3, 0, 0),
+                2, new HeroVersus(2, 4, 0, 0, 0),
+                3, new HeroVersus(3, 6, 1, 0, 0),
+                4, new HeroVersus(4, 8, 6, 0, 0),
+                5, new HeroVersus(5, 5, 4, 0, 0));
+
+        assertThat(ProfileSnapshotService.toughestEnemies(versus)).as("4 partidas é pouco; ficam os 3 piores")
+                .containsExactly(3, 1, 4);
     }
 }

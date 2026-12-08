@@ -15,6 +15,7 @@ import java.util.Map;
  * @param matchDetails detalhes das partidas recentes com replay analisado, pelo id da partida
  * @param benchmarks percentis de desempenho dos heróis que o jogador mais joga
  * @param recentVersus partidas recentes contra e com cada herói, pelo id do herói; vazio se a OpenDota falhou
+ * @param patchMeta patch atual, meta por rota e confrontos dos inimigos que mais vencem o jogador
  */
 public record ProfileSnapshot(
         PlayerSummary player,
@@ -26,7 +27,8 @@ public record ProfileSnapshot(
         Map<Integer, HeroBenchmark> benchmarks,
         Map<Long, MatchDetail> matchDetails,
         Instant collectedAt,
-        Map<Integer, HeroVersus> recentVersus) {
+        Map<Integer, HeroVersus> recentVersus,
+        PatchMeta patchMeta) {
 
     public ProfileSnapshot(
             PlayerSummary player,
@@ -42,6 +44,21 @@ public record ProfileSnapshot(
                 Map.of());
     }
 
+    public ProfileSnapshot(
+            PlayerSummary player,
+            List<MatchRecord> matches,
+            Map<Integer, Hero> heroes,
+            Map<Integer, Item> items,
+            Map<Integer, HeroMeta> heroMeta,
+            Map<Integer, HeroItemPopularity> itemPopularity,
+            Map<Integer, HeroBenchmark> benchmarks,
+            Map<Long, MatchDetail> matchDetails,
+            Instant collectedAt,
+            Map<Integer, HeroVersus> recentVersus) {
+        this(player, matches, heroes, items, heroMeta, itemPopularity, benchmarks, matchDetails, collectedAt,
+                recentVersus, PatchMeta.EMPTY);
+    }
+
     public ProfileSnapshot {
         matches = List.copyOf(matches);
         heroes = Map.copyOf(heroes);
@@ -51,6 +68,7 @@ public record ProfileSnapshot(
         benchmarks = Map.copyOf(benchmarks);
         matchDetails = Map.copyOf(matchDetails);
         recentVersus = recentVersus == null ? Map.of() : Map.copyOf(recentVersus);
+        patchMeta = patchMeta == null ? PatchMeta.EMPTY : patchMeta;
     }
 
     public String heroName(int heroId) {
