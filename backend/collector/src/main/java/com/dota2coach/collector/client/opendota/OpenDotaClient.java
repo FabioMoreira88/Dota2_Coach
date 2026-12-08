@@ -62,9 +62,17 @@ public class OpenDotaClient {
         this.sleeper = sleeper;
     }
 
+    /** Perfil do jogador, ou nulo quando a OpenDota não conhece a conta (404). */
     public OpenDotaPlayerResponse getPlayer(long accountId) {
-        return get(uri -> uri.path("/players/{id}").build(accountId),
-                new ParameterizedTypeReference<OpenDotaPlayerResponse>() {});
+        try {
+            return get(uri -> uri.path("/players/{id}").build(accountId),
+                    new ParameterizedTypeReference<OpenDotaPlayerResponse>() {});
+        } catch (ExternalServiceUnavailableException e) {
+            if (e.getCause() instanceof HttpClientErrorException.NotFound) {
+                return null;
+            }
+            throw e;
+        }
     }
 
     public OpenDotaWinLossResponse getWinLoss(long accountId) {

@@ -143,15 +143,26 @@ public class XRayMarkdownRenderer {
         return switch (format) {
             case PERCENT -> pct(value);
             case SECONDS -> minutesSeconds(value);
-            case DECIMAL -> dec(value);
+            case DECIMAL -> small(value);
         };
+    }
+
+    /** Uma casa decimal, ou duas abaixo de 1 (ex.: mortes por minuto), para a diferença não sumir no arredondamento. */
+    private static String small(double value) {
+        if (Math.abs(value) >= 1) {
+            return dec(value);
+        }
+        NumberFormat f = NumberFormat.getNumberInstance(PT_BR);
+        f.setMinimumFractionDigits(2);
+        f.setMaximumFractionDigits(2);
+        return f.format(value);
     }
 
     private static String evolutionDelta(double delta, XRayEvolution.Format format) {
         return switch (format) {
             case PERCENT -> signedPoints(delta);
             case SECONDS -> (delta < 0 ? "-" : "+") + minutesSeconds(Math.abs(delta));
-            case DECIMAL -> signed(delta);
+            case DECIMAL -> (delta > 0 ? "+" : "") + small(delta);
         };
     }
 
