@@ -79,7 +79,8 @@ class XRayEvolutionCalculatorTest {
                 "10 partidas novas desde então; as outras 90 do recorte recente",
                 "| Last hits aos 10 min | 40,0 | 50,0 | +10,0 | melhorou |",
                 "| Taxa de vitória | 0,0% | 33,3% | +33,3 p.p. | melhorou |",
-                "| Tempo morto por partida | 0:30 | 0:30 | +0:00 | igual |");
+                "| Tempo morto por partida | 0:30 | 0:30 | +0:00 | igual |",
+                "| Mortes/min | 0,10 | 0,10 | 0,00 | igual |");
         assertThat(md.indexOf("## Evolução")).isLessThan(md.indexOf("## Visão geral"));
         assertThat(md).doesNotContain("A posição informada mudou");
     }
