@@ -15,6 +15,7 @@ import com.dota2coach.core.model.HeroDurations;
 import com.dota2coach.core.model.HeroItemTimings;
 import com.dota2coach.core.model.MatchPlayer;
 import com.dota2coach.core.model.MatchSnapshot;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -64,8 +65,10 @@ class MatchDataServiceTest {
         expect("/scenarios/itemTimings?hero_id=14", "item-timings.json");
         server.expect(requestTo(BASE + "/scenarios/itemTimings?hero_id=74")).andRespond(withServerError());
         expect("/scenarios/itemTimings?hero_id=1", "item-timings.json");
+        expect("/heroes/35/matchups", "hero-matchups.json");
+        server.expect(requestTo(BASE + "/heroes/84/matchups")).andRespond(withServerError());
 
-        MatchSnapshot snapshot = service.collect(MATCH, 34839344L).orElseThrow();
+        MatchSnapshot snapshot = service.collect(MATCH, 34839344L, List.of(14, 35, 84)).orElseThrow();
 
         assertThat(snapshot.match().matchId()).isEqualTo(MATCH);
         assertThat(snapshot.heroName(1)).isEqualTo("Anti-Mage");
@@ -93,6 +96,8 @@ class MatchDataServiceTest {
         assertThat(snapshot.itemTimings().get(14).byItem().get("blink"))
                 .containsExactly(new HeroItemTimings.Bin(900, 40, 22), new HeroItemTimings.Bin(1200, 60, 30));
         assertThat(snapshot.itemTimings().get(1).byItem()).as("a linha é do herói 14, não do 1").isEmpty();
+        assertThat(snapshot.poolMatchups()).as("o 14 é o herói da partida; o 84 falhou").containsOnlyKeys(35);
+        assertThat(snapshot.poolMatchups().get(35).againstHero()).containsOnlyKeys(74, 1);
         server.verify();
     }
 

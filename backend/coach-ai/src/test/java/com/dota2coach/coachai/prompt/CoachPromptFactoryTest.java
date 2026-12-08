@@ -45,7 +45,7 @@ class CoachPromptFactoryTest {
                 "Checklist para a próxima partida", "Notas por área", "De quem veio o dano", "Matchup: <seu herói> contra <adversário>", "força dos times por duração",
                 "Lutas que mais mexeram no ouro", "Itens dos dois times",
                 "O que eu faria diferente nos itens", "Picos de força dele", "estimada pela rota",
-                "Seu histórico contra estes adversários");
+                "Seu histórico contra estes adversários", "Revisão do draft", "aprendizado para os próximos drafts");
     }
 
     @Test

@@ -208,6 +208,7 @@ public class MatchAnalysisMarkdownRenderer {
             }
             md.append('\n');
         }
+        draftReview(md, a);
         if (!c.power().isEmpty()) {
             md.append("### Força dos times por duração da partida\n\n");
             md.append("Taxa de vitória média dos 5 heróis de cada time em partidas públicas recentes que duraram ")
@@ -219,6 +220,66 @@ public class MatchAnalysisMarkdownRenderer {
             }
             md.append('\n');
         }
+    }
+
+    private static void draftReview(StringBuilder md, MatchAnalysis a) {
+        MatchAnalysis.DraftReview r = a.draftReview();
+        if (r == null || (r.yourPick().matchupWinRate() == null && r.alternatives().isEmpty()
+                && r.yourTeamGaps().isEmpty() && r.enemyTeamGaps().isEmpty())) {
+            return;
+        }
+        md.append("### Revisão do draft\n\n");
+        md.append("Para aprender para os próximos drafts, não para usar durante um. A vitória contra os adversários é ")
+                .append("a média da vitória de cada herói contra os heróis do time adversário desta partida, em ")
+                .append("partidas públicas recentes de todas as faixas, só com confrontos de ")
+                .append("20 partidas ou mais.");
+        boolean known = r.enemiesPickedBefore() != null;
+        if (known) {
+            md.append(" Quando você escolheu, ").append(r.enemiesPickedBefore())
+                    .append(r.enemiesPickedBefore() == 1 ? " adversário já estava escolhido" : " adversários já estavam escolhidos")
+                    .append("; a coluna \"Contra os já escolhidos\" usa só ")
+                    .append(r.enemiesPickedBefore() == 1 ? "ele" : "eles").append('.');
+        }
+        md.append("\n\n");
+        md.append("| Herói | Contra os adversários |").append(known ? " Contra os já escolhidos |" : "")
+                .append(" Suas partidas recentes | Sua vitória | Vitória na faixa |\n|---|---:|")
+                .append(known ? "---:|" : "").append("---:|---:|---:|\n");
+        fitRow(md, r.yourPick(), true, known);
+        r.alternatives().forEach(f -> fitRow(md, f, false, known));
+        md.append('\n');
+        if (r.yourPick().matchupWinRate() != null && !r.alternatives().isEmpty()) {
+            if (r.betterInPool()) {
+                md.append("Pelos confrontos, ").append(escape(r.alternatives().get(0).heroName()))
+                        .append(" encaixava melhor que o ").append(escape(r.yourPick().heroName()))
+                        .append(" contra estes adversários.\n\n");
+            } else {
+                md.append("Nenhum herói do seu pool encaixava claramente melhor que o ")
+                        .append(escape(r.yourPick().heroName())).append(" contra estes adversários.\n\n");
+            }
+        } else if (r.alternatives().isEmpty()) {
+            md.append("Sem outros heróis do seu pool no último Raio-X para comparar.\n\n");
+        }
+        md.append("Pontos fracos das composições, pelas funções oficiais dos heróis e pelo dano causado:\n\n");
+        md.append("- Seu time: ").append(gaps(r.yourTeamGaps())).append('\n');
+        md.append("- Time adversário: ").append(gaps(r.enemyTeamGaps())).append("\n\n");
+    }
+
+    private static void fitRow(StringBuilder md, MatchAnalysis.DraftFit f, boolean yours, boolean known) {
+        md.append("| ").append(yours ? "**" + escape(f.heroName()) + " (seu pick)**" : escape(f.heroName()))
+                .append(" | ").append(f.matchupWinRate() == null ? NONE
+                        : pct(f.matchupWinRate()) + " (" + f.enemiesWithData() + " de 5)")
+                .append(" |");
+        if (known) {
+            md.append(' ').append(f.knownWinRate() == null ? NONE
+                    : pct(f.knownWinRate()) + " (" + f.knownEnemiesWithData() + ")").append(" |");
+        }
+        md.append(' ').append(f.yourRecent() == null ? NONE : String.valueOf(f.yourRecent().games())).append(" | ")
+                .append(f.yourRecent() == null || f.yourRecent().games() == 0 ? NONE : pct(f.yourRecent().winRate()))
+                .append(" | ").append(f.bracketWinRate() == null ? NONE : pct(f.bracketWinRate())).append(" |\n");
+    }
+
+    private static String gaps(List<String> gaps) {
+        return gaps.isEmpty() ? "nada evidente." : String.join("; ", gaps) + ".";
     }
 
     private static void draft(StringBuilder md, Context c) {

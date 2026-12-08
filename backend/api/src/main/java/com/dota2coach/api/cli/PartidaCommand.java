@@ -54,6 +54,9 @@ public class PartidaCommand implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(PartidaCommand.class);
 
+    /** Partidas recentes com um herói para ele contar como parte do pool na revisão do draft. */
+    static final int POOL_GAMES = 3;
+
     private final MatchDataService matchDataService;
     private final MatchAnalysisCalculator calculator;
     private final MatchAnalysisMarkdownRenderer renderer;
@@ -98,17 +101,18 @@ public class PartidaCommand implements ApplicationRunner {
             log.warn("Partida: posição principal não informada. Use --dota2coach.partida.position=mid (ou carry,"
                     + " offlane, soft-support, hard-support).");
         }
+        XRayReport latestReport = history.latest(properties.accountId()).orElse(null);
+        ProfileXRay latestXRay = xRayOf(latestReport);
         log.info("Partida: buscando a partida {} na OpenDota...", matchId);
-        MatchSnapshot snapshot = matchDataService.collect(matchId, properties.accountId())
+        MatchSnapshot snapshot = matchDataService.collect(matchId, properties.accountId(), poolHeroes(latestXRay))
                 .orElseThrow(() -> new IllegalStateException(
                 "A OpenDota ainda não tem o resultado da partida " + matchId + ". Confira o id."));
         if (!snapshot.match().replayParsed()) {
             requestParse(matchId);
         }
 
-        XRayReport latestReport = history.latest(properties.accountId()).orElse(null);
         MatchAnalysis analysis = calculator.analyze(snapshot, properties.accountId(), properties.position(),
-                xRayOf(latestReport));
+                latestXRay);
         CoachDiagnosis currentDiagnosis = latestReport == null || latestReport.getId() == null ? null
                 : history.diagnoses(latestReport.getId()).stream().findFirst().orElse(null);
         List<FocusGoalCheck> goals = currentDiagnosis == null || currentDiagnosis.getId() == null ? List.of()
@@ -188,6 +192,17 @@ public class PartidaCommand implements ApplicationRunner {
     }
 
     /** Números do último Raio-X salvo da conta, para comparar a partida com o padrão do jogador. */
+    /** Heróis do pool recente (3 partidas ou mais no último Raio-X), para a revisão do draft. */
+    static List<Integer> poolHeroes(ProfileXRay xRay) {
+        if (xRay == null) {
+            return List.of();
+        }
+        return xRay.heroes().stream()
+                .filter(h -> h.recent().games() >= POOL_GAMES)
+                .map(ProfileXRay.HeroLine::heroId)
+                .toList();
+    }
+
     private ProfileXRay xRayOf(XRayReport report) {
         if (report == null) {
             log.info("Partida: ainda não há Raio-X salvo desta conta; a partida não será comparada com o seu padrão.");
