@@ -136,6 +136,12 @@ public final class CoachPromptFactory {
             - Se vier a seção "Seu histórico contra estes adversários", comente em uma frase os adversários \
             contra quem ele costuma perder, citando as partidas e a vitória, e ligue isso ao que a partida mostrou \
             quando os números permitirem. Com menos de 5 partidas contra um herói, não tire conclusão.
+            - Se vier a seção "Revisão do draft", escreva uma seção chamada "Revisão do draft" com no máximo 4 \
+            frases: se o pick dele encaixava bem contra estes adversários, citando a vitória média; se um herói do \
+            pool dele encaixava melhor, considerando quantos adversários já estavam escolhidos quando ele escolheu \
+            (com poucos já escolhidos, não dava para saber); e o ponto fraco mais importante das composições. \
+            Apresente isso como aprendizado para os próximos drafts e lembre que o encaixe é só uma parte: \
+            conforto com o herói e execução pesam mais.
             - Sem replay analisado, diga que a revisão fica limitada ao resumo e não tire conclusões de rota, \
             mortes ou itens.
             - Não sugira picks durante o draft nem nada para usar dentro de uma partida em andamento. A análise é \

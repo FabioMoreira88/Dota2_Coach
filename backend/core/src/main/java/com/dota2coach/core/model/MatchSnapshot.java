@@ -16,6 +16,8 @@ import java.util.Map;
  * @param itemTimings quando o herói costuma terminar cada item, para o herói do jogador e os adversários (vazio
  *     sem replay analisado)
  * @param abilityNames nome de exibição das habilidades pelo nome interno
+ * @param poolMatchups desempenho de outros heróis do pool do jogador contra cada herói, pelo id do herói do pool,
+ *     para a revisão do draft
  */
 public record MatchSnapshot(
         AnalyzedMatch match,
@@ -26,7 +28,22 @@ public record MatchSnapshot(
         HeroMatchups playerMatchups,
         Map<Integer, HeroItemPopularity> itemPopularity,
         Map<Integer, HeroItemTimings> itemTimings,
-        Map<String, String> abilityNames) {
+        Map<String, String> abilityNames,
+        Map<Integer, HeroMatchups> poolMatchups) {
+
+    public MatchSnapshot(
+            AnalyzedMatch match,
+            Map<Integer, Hero> heroes,
+            Map<Integer, Item> items,
+            Map<String, DamageType> damageTypes,
+            Map<Integer, HeroDurations> heroDurations,
+            HeroMatchups playerMatchups,
+            Map<Integer, HeroItemPopularity> itemPopularity,
+            Map<Integer, HeroItemTimings> itemTimings,
+            Map<String, String> abilityNames) {
+        this(match, heroes, items, damageTypes, heroDurations, playerMatchups, itemPopularity, itemTimings,
+                abilityNames, Map.of());
+    }
 
     public MatchSnapshot {
         heroes = Map.copyOf(heroes);
@@ -36,6 +53,7 @@ public record MatchSnapshot(
         itemPopularity = Map.copyOf(itemPopularity);
         itemTimings = Map.copyOf(itemTimings);
         abilityNames = Map.copyOf(abilityNames);
+        poolMatchups = poolMatchups == null ? Map.of() : Map.copyOf(poolMatchups);
     }
 
     public String heroName(Integer heroId) {

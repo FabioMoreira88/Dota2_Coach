@@ -17,6 +17,8 @@ import com.dota2coach.core.model.MatchPlayer;
 import com.dota2coach.core.model.MatchSnapshot;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -31,6 +33,9 @@ public class MatchDataService {
 
     private static final Logger log = LoggerFactory.getLogger(MatchDataService.class);
 
+    /** Quantos outros heróis do pool comparar na revisão do draft. */
+    static final int POOL_HEROES = 4;
+
     private final OpenDotaClient openDotaClient;
 
     public MatchDataService(OpenDotaClient openDotaClient) {
@@ -44,6 +49,16 @@ public class MatchDataService {
      * @return vazio se a OpenDota não conhece a partida ou ela ainda não tem resultado
      */
     public Optional<MatchSnapshot> collect(long matchId, long accountId) {
+        return collect(matchId, accountId, List.of());
+    }
+
+    /**
+     * Como {@link #collect(long, long)}, mais os matchups de até {@link #POOL_HEROES} outros heróis do pool do
+     * jogador, para a revisão do draft (uma chamada por herói).
+     *
+     * @param poolHeroIds heróis do pool recente do jogador, do mais jogado para o menos
+     */
+    public Optional<MatchSnapshot> collect(long matchId, long accountId, List<Integer> poolHeroIds) {
         Collection<OpenDotaHeroConstant> heroes = openDotaClient.getHeroConstants().values();
         Map<String, Integer> heroIdByName = heroes.stream()
                 .filter(h -> h.name() != null)
@@ -62,8 +77,27 @@ public class MatchDataService {
                     matchups(m, accountId),
                     itemPopularity(m),
                     itemTimings(m, accountId),
-                    OpenDotaReferenceMapper.toAbilityNames(abilities));
+                    OpenDotaReferenceMapper.toAbilityNames(abilities),
+                    poolMatchups(m, accountId, poolHeroIds));
         });
+    }
+
+    /** Matchups dos outros heróis do pool. Um herói que falha fica de fora. */
+    private Map<Integer, HeroMatchups> poolMatchups(AnalyzedMatch match, long accountId, List<Integer> pool) {
+        Integer played = match.player(accountId).map(MatchPlayer::heroId).orElse(null);
+        if (played == null) {
+            return Map.of();
+        }
+        Map<Integer, HeroMatchups> matchups = new LinkedHashMap<>();
+        pool.stream().filter(id -> !id.equals(played)).distinct().limit(POOL_HEROES).forEach(heroId -> {
+            try {
+                matchups.put(heroId,
+                        OpenDotaReferenceMapper.toHeroMatchups(heroId, openDotaClient.getHeroMatchups(heroId)));
+            } catch (ExternalServiceUnavailableException e) {
+                log.warn("OpenDota: sem matchups do herói {} do pool: {}", heroId, e.getMessage());
+            }
+        });
+        return matchups;
     }
 
     /** Matchups do herói do jogador. Se a conta não está na partida ou a OpenDota falha, sai vazio. */

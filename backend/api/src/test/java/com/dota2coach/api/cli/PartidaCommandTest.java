@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -144,7 +146,7 @@ class PartidaCommandTest {
 
     @Test
     void geraORelatorioComparandoComOUltimoRaioXSalvo() throws Exception {
-        when(matchDataService.collect(MATCH, ACCOUNT)).thenReturn(Optional.of(snapshot(true)));
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(true)));
         when(history.latest(ACCOUNT)).thenReturn(Optional.of(savedXRay()));
 
         command(ACCOUNT).run(new DefaultApplicationArguments());
@@ -154,6 +156,7 @@ class PartidaCommandTest {
                 .contains("Seu normal com o herói (3 partidas recentes)", "| Ouro/min | 560 | 500 |",
                         "| **Sniper (você)** | 40 |");
         verify(matchDataService, never()).requestReplayParsing(MATCH);
+        verify(matchDataService).collect(MATCH, ACCOUNT, List.of(SNIPER));
 
         ArgumentCaptor<MatchReview> saved = ArgumentCaptor.forClass(MatchReview.class);
         verify(reviews).saveReview(saved.capture());
@@ -170,7 +173,7 @@ class PartidaCommandTest {
     void comComentarioOCoachRecebeAPartidaEOsFocosAtuais() throws Exception {
         XRayReport report = savedXRay();
         org.springframework.test.util.ReflectionTestUtils.setField(report, "id", 7L);
-        when(matchDataService.collect(MATCH, ACCOUNT)).thenReturn(Optional.of(snapshot(true)));
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(true)));
         when(history.latest(ACCOUNT)).thenReturn(Optional.of(report));
         CoachDiagnosis diagnosis = new CoachDiagnosis(report, "claude", "claude-opus-5-5", NOW,
                 1, 1, BigDecimal.ONE, "## Foco 1: last hits aos 10 min");
@@ -193,7 +196,7 @@ class PartidaCommandTest {
     @Test
     @SuppressWarnings("unchecked")
     void notasPorAreaSaoGuardadasEATendenciaVaiParaOCoach() throws Exception {
-        when(matchDataService.collect(MATCH, ACCOUNT)).thenReturn(Optional.of(snapshot(true)));
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(true)));
         when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
         MatchReviewComment old = mock(MatchReviewComment.class);
         when(reviews.scores(ACCOUNT)).thenReturn(List.of(
@@ -215,7 +218,7 @@ class PartidaCommandTest {
 
     @Test
     void semReplayAnalisadoNaoGastaComOCoach() {
-        when(matchDataService.collect(MATCH, ACCOUNT)).thenReturn(Optional.of(snapshot(false)));
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(false)));
         when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
 
         command(ACCOUNT, true, "chave").run(new DefaultApplicationArguments());
@@ -226,7 +229,7 @@ class PartidaCommandTest {
 
     @Test
     void comentarioSemChaveFalhaDepoisDeSalvarAAnalise() {
-        when(matchDataService.collect(MATCH, ACCOUNT)).thenReturn(Optional.of(snapshot(true)));
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(true)));
         when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> command(ACCOUNT, true, "").run(new DefaultApplicationArguments()))
@@ -236,7 +239,7 @@ class PartidaCommandTest {
 
     @Test
     void replayNaoAnalisadoPedeAAnaliseESalvaOResumo() throws Exception {
-        when(matchDataService.collect(MATCH, ACCOUNT)).thenReturn(Optional.of(snapshot(false)));
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(false)));
         when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
 
         command(ACCOUNT).run(new DefaultApplicationArguments());
@@ -251,7 +254,7 @@ class PartidaCommandTest {
         assertThatThrownBy(() -> command(null).run(new DefaultApplicationArguments()))
                 .hasMessageContaining("--dota2coach.partida.account-id");
 
-        when(matchDataService.collect(MATCH, ACCOUNT)).thenReturn(Optional.empty());
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.empty());
         assertThatThrownBy(() -> command(ACCOUNT).run(new DefaultApplicationArguments()))
                 .hasMessageContaining("Confira o id");
     }

@@ -111,6 +111,11 @@ stacks) e os momentos para rever no replay. Precisa do banco no ar. Na pasta `ba
 ./mvnw -pl api -am spring-boot:run "-Dspring-boot.run.arguments=--spring.main.web-application-type=none --dota2coach.partida.match-id=9083198111 --dota2coach.partida.account-id=34839344 --dota2coach.partida.position=mid"
 ```
 
+A **Revisão do draft** (depois da partida, para aprender para os próximos drafts) compara a vitória média do seu
+herói contra os 5 adversários, em partidas públicas recentes, com a de até 4 outros heróis do seu pool (3 ou mais
+partidas no último Raio-X), também só contra os adversários já escolhidos quando você escolheu, e aponta o que
+faltou em cada composição (iniciação, controle, linha de frente, dano concentrado num tipo).
+
 O relatório sai em `docs/fase0/partida-<match-id>.md` (`--dota2coach.partida.output=...` muda o arquivo). O id
 da partida aparece no histórico do cliente do Dota, no Dotabuff e na OpenDota. Se o replay ainda não foi
 analisado, o comando pede a análise à OpenDota e o relatório sai só com o resumo: rode de novo uns 15 minutos

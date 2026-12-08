@@ -56,7 +56,8 @@ public record MatchAnalysis(
         List<PlayerItems> playersItems,
         List<ItemTimingLine> itemTimings,
         PlayDetails play,
-        List<ProfileXRay.VersusLine> recordVsEnemies) {
+        List<ProfileXRay.VersusLine> recordVsEnemies,
+        DraftReview draftReview) {
 
     public MatchAnalysis {
         percentiles = Map.copyOf(percentiles);
@@ -353,4 +354,47 @@ public record MatchAnalysis(
     public record Share(String label, long value, double share) {}
 
     public record Use(String name, long count) {}
+
+    /**
+     * Revisão do draft depois da partida, para os próximos drafts.
+     *
+     * @param enemiesPickedBefore adversários já escolhidos quando você escolheu, ou nulo sem a ordem dos picks
+     * @param yourPick como o seu herói se saía contra os adversários desta partida
+     * @param alternatives outros heróis do seu pool contra os mesmos adversários, do melhor encaixe para o pior
+     * @param betterInPool se algum herói do pool encaixava claramente melhor (2 pontos ou mais)
+     * @param yourTeamGaps o que faltou na composição do seu time
+     * @param enemyTeamGaps o que faltou na composição adversária
+     */
+    public record DraftReview(
+            Integer enemiesPickedBefore,
+            DraftFit yourPick,
+            List<DraftFit> alternatives,
+            boolean betterInPool,
+            List<String> yourTeamGaps,
+            List<String> enemyTeamGaps) {
+
+        public DraftReview {
+            alternatives = List.copyOf(alternatives);
+            yourTeamGaps = List.copyOf(yourTeamGaps);
+            enemyTeamGaps = List.copyOf(enemyTeamGaps);
+        }
+    }
+
+    /**
+     * Encaixe de um herói contra os adversários da partida, em partidas públicas recentes.
+     *
+     * @param matchupWinRate vitória média do herói contra os adversários com amostra, ou nulo sem dados
+     * @param enemiesWithData quantos adversários entraram na média
+     * @param knownWinRate a mesma média só contra os adversários já escolhidos quando você escolheu, ou nulo
+     * @param yourRecent suas partidas recentes com o herói (último Raio-X), ou nulo
+     * @param bracketWinRate vitória do herói na sua faixa (último Raio-X), ou nulo
+     */
+    public record DraftFit(
+            String heroName,
+            Double matchupWinRate,
+            int enemiesWithData,
+            Double knownWinRate,
+            int knownEnemiesWithData,
+            WinLoss yourRecent,
+            Double bracketWinRate) {}
 }

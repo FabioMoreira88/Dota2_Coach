@@ -47,6 +47,7 @@ public class MatchAnalysisCalculator {
                 .collect(Collectors.toMap(Item::key, Function.identity(), (a, b) -> a));
         Map<Integer, PositionEstimator.Estimate> estimated = PositionEstimator.estimate(match);
         MatchPlayer direct = PositionEstimator.directOpponent(match, me, position, estimated).orElse(null);
+        MatchAnalysis.Context context = MatchContextCalculator.calculate(snapshot, me, position, estimated, direct);
         return new MatchAnalysis(
                 match.matchId(),
                 match.startTime(),
@@ -72,12 +73,13 @@ public class MatchAnalysisCalculator {
                 me.sentriesPlaced(),
                 teamGold(match, me),
                 usual(latestXRay, heroName),
-                MatchContextCalculator.calculate(snapshot, me, position, estimated, direct),
+                context,
                 MatchTimelineCalculator.calculate(snapshot, me),
                 MatchItemsCalculator.calculate(snapshot, me, itemsByKey),
                 MatchItemTimingCalculator.calculate(snapshot, me, direct, itemsByKey),
                 MatchPlayCalculator.calculate(snapshot, me, itemsByKey),
-                recordVsEnemies(match, me, latestXRay));
+                recordVsEnemies(match, me, latestXRay),
+                DraftReviewCalculator.calculate(snapshot, me, context, latestXRay));
     }
 
     /** Seu histórico recente contra os heróis adversários desta partida, do mais enfrentado para o menos. */
