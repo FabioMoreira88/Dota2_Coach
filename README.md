@@ -126,6 +126,28 @@ partida e diz se ela avançou nos focos do seu último diagnóstico. O comentár
 `docs/fase0/comentario-partida-<match-id>.md` e também fica no banco. Precisa de `ANTHROPIC_API_KEY` no `.env`, e
 só roda com o replay analisado.
 
+## Gravador do GSI (durante as partidas)
+
+Grava o que o Dota manda pelo Game State Integration durante as suas partidas, para a análise depois do jogo.
+Só grava: nada aparece nem é sugerido durante a partida (ver `docs/adr/0004-gravador-gsi.md`).
+
+Uma vez só:
+
+1. No `.env`, preencha `GSI_TOKEN` com um valor aleatório longo (no PowerShell: `[guid]::NewGuid()`).
+2. Copie `infra/gsi/gamestate_integration_dota2coach.cfg.example` para
+   `...\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\gamestate_integration_dota2coach.cfg`
+   (crie a pasta `gamestate_integration` se não existir) e troque o texto do token pelo mesmo valor do `.env`.
+3. Na Steam, em Dota 2 > Propriedades > Opções de inicialização, acrescente `-gamestateintegration`.
+
+Antes de jogar, com o banco no ar, na pasta `backend`:
+
+```
+./mvnw -pl api -am spring-boot:run "-Dspring-boot.run.profiles=gsi" "-Dspring-boot.run.arguments=--dota2coach.gsi.account-id=34839344"
+```
+
+Deixe a janela aberta enquanto joga. Cada partida vira `gsi/<match-id>.jsonl.gz` na raiz do repositório (fora do
+Git). O log mostra "GSI: gravando a partida ..." quando a partida começa e "... fechada" no fim.
+
 ## Comparativo de IA (linha de comando)
 
 Manda o Raio-X de uma conta para cada modelo configurado e salva os textos às cegas, para você dar notas antes

@@ -1,0 +1,9 @@
+# Perfil do gravador do Game State Integration: só escuta neste computador.
+server:
+  address: 127.0.0.1
+  port: 4000
+
+dota2coach:
+  gsi:
+    enabled: true
+    token: ${GSI_TOKEN:}
