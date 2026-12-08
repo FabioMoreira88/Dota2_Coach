@@ -34,7 +34,8 @@ public record ProfileXRay(
         List<HeroItems> items,
         MatchDetails details,
         double shareOnWinningMetaHeroes,
-        Patterns patterns) {
+        Patterns patterns,
+        PatchMetaView patchMeta) {
 
     public ProfileXRay {
         heroes = List.copyOf(heroes);
@@ -223,4 +224,68 @@ public record ProfileXRay(
 
     /** Um recorte das partidas recentes, com o resultado e as mortes por partida. */
     public record PatternBucket(String label, WinLoss result, double deathsPerMatch) {}
+
+    /**
+     * Meta do patch para a posição informada e heróis para treinar no pool, fora da partida.
+     *
+     * @param patch nome do patch atual, ou nulo
+     * @param lane rota da posição (nula para suportes ou sem posição)
+     * @param laneData se a OpenDota mandou o meta da rota
+     * @param topForPosition heróis da posição com maior vitória na faixa do jogador
+     * @param yourHeroes heróis do seu pool recente e como estão no patch
+     * @param suggestions heróis fora do seu pool para treinar; vazio sem posição informada
+     */
+    public record PatchMetaView(
+            String patch,
+            Instant patchSince,
+            Lane lane,
+            boolean laneData,
+            List<MetaHero> topForPosition,
+            List<MetaHero> yourHeroes,
+            List<PoolSuggestion> suggestions) {
+
+        public PatchMetaView {
+            topForPosition = List.copyOf(topForPosition);
+            yourHeroes = List.copyOf(yourHeroes);
+            suggestions = List.copyOf(suggestions);
+        }
+    }
+
+    /**
+     * Um herói no meta.
+     *
+     * @param bracketPickRate fração das partidas da faixa em que o herói aparece
+     * @param laneWinRate vitória do herói na rota da posição, ou nulo sem dados
+     * @param yourRecent suas partidas recentes com o herói, ou nulo quando não é do seu pool
+     */
+    public record MetaHero(
+            int heroId,
+            String name,
+            double bracketWinRate,
+            double bracketPickRate,
+            Double laneWinRate,
+            int laneGames,
+            WinLoss yourRecent) {}
+
+    /**
+     * Herói sugerido para treinar.
+     *
+     * @param similarTo herói do seu pool com funções parecidas em que você vai bem, ou nulo
+     * @param counters inimigos que mais vencem você e que vão mal contra este herói
+     */
+    public record PoolSuggestion(
+            int heroId,
+            String name,
+            double bracketWinRate,
+            Double laneWinRate,
+            String similarTo,
+            List<CounterLine> counters) {
+
+        public PoolSuggestion {
+            counters = List.copyOf(counters);
+        }
+    }
+
+    /** Vitória de um inimigo contra o herói sugerido, em partidas públicas recentes. */
+    public record CounterLine(String enemyName, int games, double enemyWinRate) {}
 }

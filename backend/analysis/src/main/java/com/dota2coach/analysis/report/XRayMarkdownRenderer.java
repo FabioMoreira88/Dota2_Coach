@@ -467,12 +467,97 @@ public class XRayMarkdownRenderer {
     }
 
     private void meta(StringBuilder md, ProfileXRay x) {
-        md.append("## Meta\n\n");
+        ProfileXRay.PatchMetaView pm = x.patchMeta();
+        md.append(pm == null || pm.patch() == null ? "## Meta\n\n" : "## Meta do patch " + escape(pm.patch())
+                + (pm.patchSince() == null ? "" : " (desde " + date(pm.patchSince()) + ")") + "\n\n");
         String faixa = x.bracket() == null ? "em todas as faixas (você está sem medalha)"
                 : "na faixa " + x.bracket().label();
         md.append(pct(x.shareOnWinningMetaHeroes()))
                 .append(" das suas partidas recentes foram com heróis que vencem 50% ou mais ")
                 .append(faixa).append(".\n\n");
+        if (pm == null) {
+            return;
+        }
+        String faixaCurta = x.bracket() == null ? "todas as faixas" : "faixa " + x.bracket().label();
+        boolean laneColumn = pm.lane() != null && pm.laneData();
+        String laneName = pm.lane() == null ? "" : switch (pm.lane()) {
+            case SAFE_LANE -> "rota segura";
+            case MID_LANE -> "rota do meio";
+            case OFF_LANE -> "rota difícil";
+            default -> pm.lane().label().toLowerCase(PT_BR);
+        };
+        if (!pm.topForPosition().isEmpty()) {
+            md.append("### Heróis mais fortes ")
+                    .append(x.mainPosition() == null ? "no patch" : "para a sua posição (" + x.mainPosition().label() + ")")
+                    .append(" na ").append(faixaCurta).append("\n\n");
+            md.append("Vitória e presença (fração das partidas em que o herói aparece) em partidas públicas recentes")
+                    .append(" da sua faixa; só heróis em 3% ou mais das partidas.");
+            if (laneColumn) {
+                md.append(" A vitória na rota vem de partidas públicas com replay analisado em que o herói jogou na ")
+                        .append(laneName).append('.');
+            } else if (x.mainPosition() != null && !x.mainPosition().core()) {
+                md.append(" Para suportes, entram os heróis com a função oficial Support.");
+            }
+            md.append("\n\n");
+            md.append(laneColumn ? "| Herói | Vitória na faixa | Presença | Vitória na rota |\n|---|---:|---:|---:|\n"
+                    : "| Herói | Vitória na faixa | Presença |\n|---|---:|---:|\n");
+            for (ProfileXRay.MetaHero h : pm.topForPosition()) {
+                md.append("| ").append(escape(h.name())).append(" | ").append(pct(h.bracketWinRate())).append(" | ")
+                        .append(pct(h.bracketPickRate())).append(" |");
+                if (laneColumn) {
+                    md.append(' ').append(h.laneWinRate() == null ? "-" : pct(h.laneWinRate())).append(" |");
+                }
+                md.append('\n');
+            }
+            md.append('\n');
+        }
+        if (!pm.yourHeroes().isEmpty()) {
+            md.append("### Seus heróis neste patch\n\n");
+            md.append("| Herói | Suas partidas recentes | Sua vitória | Vitória na faixa | No patch |\n")
+                    .append("|---|---:|---:|---:|---|\n");
+            for (ProfileXRay.MetaHero h : pm.yourHeroes()) {
+                md.append("| ").append(escape(h.name())).append(" | ").append(h.yourRecent().games()).append(" | ")
+                        .append(pct(h.yourRecent().winRate())).append(" | ").append(pct(h.bracketWinRate()))
+                        .append(" | ").append(metaStatus(h.bracketWinRate())).append(" |\n");
+            }
+            md.append('\n');
+        }
+        md.append("### Heróis para treinar no seu pool\n\n");
+        if (x.mainPosition() == null) {
+            md.append("Informe a sua posição principal para ver heróis sugeridos para ela.\n\n");
+            return;
+        }
+        if (pm.suggestions().isEmpty()) {
+            md.append("Nenhum herói da sua posição fora do seu pool vence 50% ou mais na sua faixa neste patch.\n\n");
+            return;
+        }
+        md.append("Heróis da sua posição que você quase não jogou e que vão bem neste patch. São para treinar fora ")
+                .append("das ranqueadas (partidas normais, bots ou demo) e ampliar o pool, não picks para o draft.\n\n");
+        for (ProfileXRay.PoolSuggestion sg : pm.suggestions()) {
+            md.append("- **").append(escape(sg.name())).append("**: vence ").append(pct(sg.bracketWinRate()))
+                    .append(" na ").append(faixaCurta);
+            if (laneColumn && sg.laneWinRate() != null) {
+                md.append(" e ").append(pct(sg.laneWinRate())).append(" na rota");
+            }
+            if (sg.similarTo() != null) {
+                md.append("; funções parecidas com ").append(escape(sg.similarTo()))
+                        .append(", em que você vai bem");
+            }
+            for (ProfileXRay.CounterLine c : sg.counters()) {
+                md.append("; bom contra ").append(escape(c.enemyName())).append(", que você enfrenta mal (")
+                        .append(escape(c.enemyName())).append(" vence ").append(pct(c.enemyWinRate()))
+                        .append(" em ").append(c.games()).append(" partidas contra ele)");
+            }
+            md.append(".\n");
+        }
+        md.append('\n');
+    }
+
+    static String metaStatus(double bracketWinRate) {
+        if (bracketWinRate >= 0.52) {
+            return "forte";
+        }
+        return bracketWinRate < 0.48 ? "fraco" : "na média";
     }
 
     private void dotabuffCheck(StringBuilder md, ProfileXRay x) {

@@ -10,6 +10,8 @@ import com.dota2coach.collector.dto.opendota.OpenDotaHeroStatsResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemPopularityResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemTimingResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaLaneRoleResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaPatchConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaMatchDetailResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaMatchResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaParseRequestResponse;
@@ -150,6 +152,21 @@ public class OpenDotaClient {
         List<OpenDotaHeroMatchupResponse> matchups = get(uri -> uri.path("/heroes/{id}/matchups").build(heroId),
                 new ParameterizedTypeReference<List<OpenDotaHeroMatchupResponse>>() {});
         return matchups == null ? List.of() : matchups;
+    }
+
+    /** Patches do jogo, do mais antigo para o mais novo. */
+    public List<OpenDotaPatchConstant> getPatches() {
+        List<OpenDotaPatchConstant> patches = get(uri -> uri.path("/constants/patch").build(),
+                new ParameterizedTypeReference<List<OpenDotaPatchConstant>>() {});
+        return patches == null ? List.of() : patches;
+    }
+
+    /** Partidas e vitórias de cada herói na rota (1 segura, 2 meio, 3 difícil), por faixa de duração. */
+    public List<OpenDotaLaneRoleResponse> getLaneRoles(int laneRole) {
+        List<OpenDotaLaneRoleResponse> roles =
+                get(uri -> uri.path("/scenarios/laneRoles").queryParam("lane_role", laneRole).build(),
+                        new ParameterizedTypeReference<List<OpenDotaLaneRoleResponse>>() {});
+        return roles == null ? List.of() : roles;
     }
 
     /** Escolhas e vitórias de cada herói em partidas públicas recentes, por faixa de medalha. */

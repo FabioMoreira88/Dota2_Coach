@@ -23,7 +23,8 @@ class CoachPromptFactoryTest {
         assertThat(prompt.user()).contains(
                 "<diagnostico_anterior>\n## Foco 1: meta 45 last hits\n</diagnostico_anterior>");
         assertThat(prompt.system()).contains("Como foram seus focos", "Evolução desde o último Raio-X",
-                "ainda é cedo para concluir", "no máximo 750 palavras", "Seus padrões", "menos de 10 partidas");
+                "ainda é cedo para concluir", "no máximo 750 palavras", "Seus padrões", "menos de 10 partidas",
+                "Meta do patch", "Heróis para treinar", "Nunca apresente isso como pick para o draft");
         assertThat(CoachPromptFactory.fromXRayReport("# Raio-X", " ").user()).doesNotContain("diagnostico_anterior");
     }
 

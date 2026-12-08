@@ -107,7 +107,8 @@ public class XRayCalculator {
                 items(snapshot, all, heroes),
                 MatchDetailsCalculator.calculate(snapshot, recent),
                 shareOnWinningMetaHeroes(recent, meta),
-                PatternCalculator.calculate(snapshot, recent, zone));
+                PatternCalculator.calculate(snapshot, recent, zone),
+                PatchMetaCalculator.calculate(snapshot, mainPosition, heroes, meta));
     }
 
     static Overview overview(List<MatchRecord> all, List<MatchRecord> recent, Instant now) {
