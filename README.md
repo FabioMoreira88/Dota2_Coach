@@ -75,6 +75,13 @@ guardadas (tabela `match_area_score`, migração V4). O Raio-X mostra **Notas po
 análise de partida mostra **Suas notas por área nas partidas anteriores**: média das últimas 10 partidas, das 10
 anteriores e as últimas notas. Rodar a mesma partida de novo não conta duas vezes: vale a nota mais recente.
 
+O Raio-X também traz **Seus padrões**, calculados sobre as partidas recentes: contra quais heróis inimigos você
+mais perde e mais vence (das suas últimas 100 partidas, só heróis com 5 ou mais partidas contra), e sua vitória e
+mortes por duração da partida, por ordem na sessão (partidas com menos de 60 min de intervalo contam como a mesma
+sessão), por horário de início (no fuso de `dota2coach.raio-x.zone`) e logo depois de vencer ou perder. A análise de
+partida usa o último Raio-X para mostrar **Seu histórico contra estes adversários**. O coach cita o tamanho da
+amostra e só transforma em foco um padrão bem sustentado.
+
 Na primeira execução o comando pede à OpenDota a análise dos replays recentes ainda não analisados. Rode de novo
 uns 15 minutos depois para que rotas e itens dessas partidas entrem no relatório.
 

@@ -1,5 +1,7 @@
 package com.dota2coach.collector.service;
 
+import com.dota2coach.collector.dto.opendota.OpenDotaPlayerHeroResponse;
+
 import com.dota2coach.collector.client.opendota.OpenDotaClient;
 import com.dota2coach.collector.mapper.OpenDotaMatchMapper;
 import com.dota2coach.collector.mapper.OpenDotaReferenceMapper;
@@ -7,6 +9,7 @@ import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.model.HeroBenchmark;
 import com.dota2coach.core.model.HeroItemPopularity;
 import com.dota2coach.core.model.MatchDetail;
+import com.dota2coach.core.model.HeroVersus;
 import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerSummary;
 import com.dota2coach.core.model.ProfileSnapshot;
@@ -66,7 +69,21 @@ public class ProfileSnapshotService {
                 .map(heroId -> OpenDotaReferenceMapper.toHeroBenchmark(heroId, openDotaClient.getBenchmarks(heroId)))
                 .collect(Collectors.toMap(HeroBenchmark::heroId, Function.identity()));
         return new ProfileSnapshot(player, matches, heroes, items, heroMeta, itemPopularity, benchmarks,
-                matchDetails(matches), Instant.now(clock));
+                matchDetails(matches), Instant.now(clock), recentVersus(accountId));
+    }
+
+    /** Contra e com quais heróis o jogador jogou nas partidas recentes. Se a OpenDota falhar, segue sem. */
+    Map<Integer, HeroVersus> recentVersus(long accountId) {
+        try {
+            return openDotaClient.getRecentHeroes(accountId, RECENT_MATCHES).stream()
+                    .filter(h -> h.againstGames() > 0 || h.withGames() > 0)
+                    .collect(Collectors.toMap(OpenDotaPlayerHeroResponse::heroId,
+                            h -> new HeroVersus(h.heroId(), h.againstGames(), h.againstWin(), h.withGames(),
+                                    h.withWin()), (a, b) -> a));
+        } catch (ExternalServiceUnavailableException e) {
+            log.warn("Não foi possível buscar o histórico contra cada herói: {}", e.getMessage());
+            return Map.of();
+        }
     }
 
     /**

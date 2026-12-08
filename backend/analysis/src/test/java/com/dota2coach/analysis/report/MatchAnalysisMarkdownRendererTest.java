@@ -98,6 +98,19 @@ class MatchAnalysisMarkdownRendererTest {
     }
 
     @Test
+    void historicoContraOsAdversarios() {
+        String md = renderer.render(calculator.analyze(sniperMid(true), ACCOUNT, Position.MID,
+                MatchAnalysisCalculatorTestSupport.xRayWithVersus()));
+
+        assertThat(md).contains("### Seu histórico contra estes adversários",
+                "| Adversário | Partidas contra | Sua vitória |\n|---|---:|---:|\n| Axe | 8 | 25,0% |\n");
+        assertThat(md.indexOf("### Seu histórico contra estes adversários"))
+                .isLessThan(md.indexOf("### Força dos times"));
+        assertThat(renderer.render(calculator.analyze(sniperMid(true), ACCOUNT, Position.MID,
+                MatchAnalysisCalculatorTestSupport.latestXRay()))).doesNotContain("Seu histórico contra");
+    }
+
+    @Test
     void relogioDeJogo() {
         assertThat(MatchAnalysisMarkdownRenderer.clock(-80)).isEqualTo("-1:20");
         assertThat(MatchAnalysisMarkdownRenderer.clock(605)).isEqualTo("10:05");

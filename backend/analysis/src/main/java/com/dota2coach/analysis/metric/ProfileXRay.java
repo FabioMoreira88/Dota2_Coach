@@ -15,6 +15,7 @@ import java.util.Map;
  * @param heroPoolSize heróis com pelo menos {@link XRayCalculator#POOL_MIN_GAMES} partidas no recorte recente
  * @param mainPosition posição que o jogador informou, ou nulo se não informou
  * @param laneCoverage fração das partidas recentes com rota conhecida (replay analisado)
+ * @param patterns padrões das partidas recentes; nulo em Raio-X salvos antes de existir
  */
 public record ProfileXRay(
         String playerName,
@@ -32,7 +33,8 @@ public record ProfileXRay(
         List<HeroBenchmarkLine> benchmarks,
         List<HeroItems> items,
         MatchDetails details,
-        double shareOnWinningMetaHeroes) {
+        double shareOnWinningMetaHeroes,
+        Patterns patterns) {
 
     public ProfileXRay {
         heroes = List.copyOf(heroes);
@@ -181,4 +183,44 @@ public record ProfileXRay(
 
     /** Item no inventário final: em quantas partidas apareceu e se está entre os populares do herói. */
     public record ItemUse(int itemId, String name, int matches, boolean meta) {}
+
+    /**
+     * Padrões das partidas recentes: contra quais heróis, em que duração, em que momento da sessão e em que horário
+     * o jogador vence mais ou menos.
+     *
+     * @param matches partidas recentes consideradas
+     * @param versus heróis enfrentados nas partidas recentes, do mais enfrentado para o menos
+     * @param byDuration resultado por duração da partida
+     * @param afterWin partidas jogadas logo depois de uma vitória, na mesma sessão
+     * @param afterLoss partidas jogadas logo depois de uma derrota, na mesma sessão
+     * @param bySessionGame resultado pela ordem da partida na sessão (1ª, 2ª, 3ª, 4ª ou mais)
+     * @param byPeriod resultado pelo horário de início, no fuso do relatório
+     */
+    public record Patterns(
+            int matches,
+            List<VersusLine> versus,
+            List<PatternBucket> byDuration,
+            WinLoss afterWin,
+            WinLoss afterLoss,
+            List<PatternBucket> bySessionGame,
+            List<PatternBucket> byPeriod) {
+
+        public Patterns {
+            versus = List.copyOf(versus);
+            byDuration = List.copyOf(byDuration);
+            bySessionGame = List.copyOf(bySessionGame);
+            byPeriod = List.copyOf(byPeriod);
+        }
+    }
+
+    /** Partidas recentes com o herói no time adversário e as vitórias do jogador nelas. */
+    public record VersusLine(int heroId, String heroName, int games, int wins) {
+
+        public double winRate() {
+            return games == 0 ? 0 : wins / (double) games;
+        }
+    }
+
+    /** Um recorte das partidas recentes, com o resultado e as mortes por partida. */
+    public record PatternBucket(String label, WinLoss result, double deathsPerMatch) {}
 }

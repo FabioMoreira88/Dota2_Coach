@@ -275,6 +275,16 @@ class MatchAnalysisCalculatorTest {
     }
 
     @Test
+    void historicoSoContraOsAdversariosDaPartida() {
+        ProfileXRay xRay = MatchAnalysisCalculatorTestSupport.xRayWithVersus();
+        assertThat(calculator.analyze(sniperMid(true), ACCOUNT, Position.MID, xRay).recordVsEnemies())
+                .as("o Ogre é aliado nesta partida, então fica de fora")
+                .containsExactly(new ProfileXRay.VersusLine(2, "Axe", 8, 2));
+        assertThat(calculator.analyze(sniperMid(true), ACCOUNT, Position.MID,
+                MatchAnalysisCalculatorTestSupport.latestXRay()).recordVsEnemies()).isEmpty();
+    }
+
+    @Test
     void semRaioXSalvoNaoComparaComOPadrao() {
         MatchAnalysis a = calculator.analyze(sniperMid(true), ACCOUNT, null, null);
 

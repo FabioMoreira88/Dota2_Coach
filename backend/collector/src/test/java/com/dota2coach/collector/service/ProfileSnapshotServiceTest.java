@@ -17,6 +17,7 @@ import com.dota2coach.core.enums.GamePhase;
 import com.dota2coach.core.enums.Lane;
 import com.dota2coach.core.enums.RankBracket;
 import com.dota2coach.core.enums.Side;
+import com.dota2coach.core.model.HeroVersus;
 import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerSummary;
 import com.dota2coach.core.model.ProfileSnapshot;
@@ -76,6 +77,7 @@ class ProfileSnapshotServiceTest {
         respond("/benchmarks?hero_id=84", "benchmarks.json");
         respond("/matches/9083198111", "match-detail.json");
         respond("/matches/9080000000", "match-detail.json");
+        respond("/players/" + ACCOUNT + "/heroes?limit=100", "heroes-recent.json");
 
         ProfileSnapshot snapshot = service.collect(ACCOUNT);
 
@@ -98,6 +100,9 @@ class ProfileSnapshotServiceTest {
                 .containsOnlyKeys(9083198111L);
         assertThat(snapshot.matchDetails().get(9083198111L).lastHitsAt10()).isEqualTo(12);
         assertThat(snapshot.collectedAt()).isEqualTo(NOW);
+        assertThat(snapshot.recentVersus()).as("herói sem partida contra nem com fica de fora")
+                .containsOnlyKeys(35, 84);
+        assertThat(snapshot.recentVersus().get(84)).isEqualTo(new HeroVersus(84, 6, 2, 3, 2));
         server.verify();
     }
 
