@@ -49,6 +49,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/steam/callback",
                                 "/api/v1/players/*/summary",
                                 "/actuator/health").permitAll()
+                        // O Dota não tem sessão: o gravador confere o token do GSI no corpo da mensagem.
+                        .requestMatchers(HttpMethod.POST, "/gsi").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
@@ -57,7 +59,8 @@ public class SecurityConfig {
                         .sessionFixation(fixation -> fixation.changeSessionId()))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(csrfHandler))
+                        .csrfTokenRequestHandler(csrfHandler)
+                        .ignoringRequestMatchers("/gsi"))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new JsonAuthenticationEntryPoint()))
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
