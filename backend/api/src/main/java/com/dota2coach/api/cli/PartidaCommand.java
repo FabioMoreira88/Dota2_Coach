@@ -191,7 +191,6 @@ public class PartidaCommand implements ApplicationRunner {
         }
     }
 
-    /** Números do último Raio-X salvo da conta, para comparar a partida com o padrão do jogador. */
     /** Heróis do pool recente (3 partidas ou mais no último Raio-X), para a revisão do draft. */
     static List<Integer> poolHeroes(ProfileXRay xRay) {
         if (xRay == null) {
@@ -203,6 +202,7 @@ public class PartidaCommand implements ApplicationRunner {
                 .toList();
     }
 
+    /** Números do último Raio-X salvo da conta, para comparar a partida com o padrão do jogador. */
     private ProfileXRay xRayOf(XRayReport report) {
         if (report == null) {
             log.info("Partida: ainda não há Raio-X salvo desta conta; a partida não será comparada com o seu padrão.");
