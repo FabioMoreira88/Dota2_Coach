@@ -25,6 +25,8 @@ import java.util.Map;
  * @param itemTimings seus itens principais e os do adversário direto, comparados com quando os heróis costumam
  *     terminá-los (vazio sem replay analisado)
  * @param play de quem veio o dano, uso de itens e habilidades, fontes de ouro e XP, visão e mapa
+ * @param recordVsEnemies suas partidas recentes contra cada herói adversário desta partida, com qualquer herói,
+ *     segundo o último Raio-X (vazio sem Raio-X ou sem histórico)
  */
 public record MatchAnalysis(
         long matchId,
@@ -53,7 +55,8 @@ public record MatchAnalysis(
         Timeline timeline,
         List<PlayerItems> playersItems,
         List<ItemTimingLine> itemTimings,
-        PlayDetails play) {
+        PlayDetails play,
+        List<ProfileXRay.VersusLine> recordVsEnemies) {
 
     public MatchAnalysis {
         percentiles = Map.copyOf(percentiles);
@@ -63,6 +66,7 @@ public record MatchAnalysis(
         teamGold = List.copyOf(teamGold);
         playersItems = List.copyOf(playersItems);
         itemTimings = List.copyOf(itemTimings);
+        recordVsEnemies = recordVsEnemies == null ? List.of() : List.copyOf(recordVsEnemies);
     }
 
     /** Números finais do jogador na partida. */

@@ -8,6 +8,7 @@ import static com.dota2coach.analysis.report.XRayMarkdownRenderer.percentile;
 import com.dota2coach.analysis.evolution.AreaTrend;
 import com.dota2coach.analysis.evolution.FocusGoalCheck;
 import com.dota2coach.analysis.metric.MatchAnalysis;
+import com.dota2coach.analysis.metric.ProfileXRay;
 import com.dota2coach.analysis.metric.MatchAnalysis.Context;
 import com.dota2coach.analysis.metric.MatchAnalysis.DamageFrom;
 import com.dota2coach.analysis.metric.MatchAnalysis.DamageShare;
@@ -193,6 +194,17 @@ public class MatchAnalysisMarkdownRenderer {
                 md.append("| ").append(escape(m.heroName()))
                         .append(m.directOpponent() ? " (adversário direto)" : m.laneOpponent() ? " (sua rota)" : "")
                         .append(" | ").append(pct(m.winRate())).append(" | ").append(m.games()).append(" |\n");
+            }
+            md.append('\n');
+        }
+        if (!a.recordVsEnemies().isEmpty()) {
+            md.append("### Seu histórico contra estes adversários\n\n");
+            md.append("Suas partidas recentes (último Raio-X) com cada herói no time adversário, jogando você ")
+                    .append("qualquer herói. Com menos de 5 partidas, é só um sinal.\n\n");
+            md.append("| Adversário | Partidas contra | Sua vitória |\n|---|---:|---:|\n");
+            for (ProfileXRay.VersusLine v : a.recordVsEnemies()) {
+                md.append("| ").append(escape(v.heroName())).append(" | ").append(v.games()).append(" | ")
+                        .append(pct(v.winRate())).append(" |\n");
             }
             md.append('\n');
         }

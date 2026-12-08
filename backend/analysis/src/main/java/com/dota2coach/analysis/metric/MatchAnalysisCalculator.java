@@ -15,6 +15,7 @@ import com.dota2coach.core.model.Item;
 import com.dota2coach.core.model.MatchPlayer;
 import com.dota2coach.core.model.MatchSnapshot;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -75,7 +76,22 @@ public class MatchAnalysisCalculator {
                 MatchTimelineCalculator.calculate(snapshot, me),
                 MatchItemsCalculator.calculate(snapshot, me, itemsByKey),
                 MatchItemTimingCalculator.calculate(snapshot, me, direct, itemsByKey),
-                MatchPlayCalculator.calculate(snapshot, me, itemsByKey));
+                MatchPlayCalculator.calculate(snapshot, me, itemsByKey),
+                recordVsEnemies(match, me, latestXRay));
+    }
+
+    /** Seu histórico recente contra os heróis adversários desta partida, do mais enfrentado para o menos. */
+    static List<ProfileXRay.VersusLine> recordVsEnemies(AnalyzedMatch match, MatchPlayer me, ProfileXRay latestXRay) {
+        if (latestXRay == null || latestXRay.patterns() == null) {
+            return List.of();
+        }
+        Map<Integer, ProfileXRay.VersusLine> byHero = PatternCalculator.versusById(latestXRay.patterns());
+        return match.players().stream()
+                .filter(p -> p.side() != me.side())
+                .map(p -> byHero.get(p.heroId()))
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparingInt(ProfileXRay.VersusLine::games).reversed())
+                .toList();
     }
 
     static Double killParticipation(AnalyzedMatch match, MatchPlayer me) {

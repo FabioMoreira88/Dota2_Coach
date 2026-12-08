@@ -14,8 +14,8 @@ import org.springframework.context.annotation.Configuration;
 public class AnalysisConfig {
 
     @Bean
-    public XRayCalculator xRayCalculator() {
-        return new XRayCalculator();
+    public XRayCalculator xRayCalculator(RaioXProperties properties) {
+        return new XRayCalculator(properties.zone());
     }
 
     @Bean

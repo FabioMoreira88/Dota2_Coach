@@ -23,7 +23,7 @@ class CoachPromptFactoryTest {
         assertThat(prompt.user()).contains(
                 "<diagnostico_anterior>\n## Foco 1: meta 45 last hits\n</diagnostico_anterior>");
         assertThat(prompt.system()).contains("Como foram seus focos", "Evolução desde o último Raio-X",
-                "ainda é cedo para concluir", "no máximo 750 palavras");
+                "ainda é cedo para concluir", "no máximo 750 palavras", "Seus padrões", "menos de 10 partidas");
         assertThat(CoachPromptFactory.fromXRayReport("# Raio-X", " ").user()).doesNotContain("diagnostico_anterior");
     }
 
@@ -43,7 +43,8 @@ class CoachPromptFactoryTest {
                 "no máximo 1100 palavras", "Resumo", "Momentos para rever no replay",
                 "Checklist para a próxima partida", "Notas por área", "De quem veio o dano", "Matchup: <seu herói> contra <adversário>", "força dos times por duração",
                 "Lutas que mais mexeram no ouro", "Itens dos dois times",
-                "O que eu faria diferente nos itens", "Picos de força dele", "estimada pela rota");
+                "O que eu faria diferente nos itens", "Picos de força dele", "estimada pela rota",
+                "Seu histórico contra estes adversários");
     }
 
     @Test

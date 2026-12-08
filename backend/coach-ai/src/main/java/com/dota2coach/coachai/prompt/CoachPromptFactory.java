@@ -47,6 +47,11 @@ public final class CoachPromptFactory {
             em várias partidas é candidata a foco, desde que os números do Raio-X confirmem.
             - Se vier a seção "Metas do último diagnóstico" no Raio-X, use os números dela em "Como foram seus \
             focos": eles foram calculados pelo app.
+            - Se vier a seção "Seus padrões", use-a para achar tendências que os números gerais escondem \
+            (heróis inimigos contra quem ele mais perde, queda depois de muitas partidas seguidas, horário ou \
+            duração em que rende menos). Cite sempre quantas partidas sustentam o padrão e trate grupos com menos \
+            de 10 partidas como indício, não como conclusão. Um padrão forte pode virar foco, por exemplo parar \
+            depois da 3ª partida da sessão ou treinar a rota contra um herói específico.
             - Escreva em português do Brasil, em Markdown, com no máximo 750 palavras. Use um tom direto e \
             encorajador, de coach experiente, adequado à medalha que aparece no relatório.
             """.formatted(FocusGoalBlock.catalog());
@@ -123,6 +128,9 @@ public final class CoachPromptFactory {
             ficou igual ou recuou nele, citando o número. Quando a análise tiver a seção "Seus focos nesta \
             partida", use os números e o resultado dela, que foram calculados pelo app; um foco marcado como "não \
             se aplica" (outro herói, por exemplo) fica sem dados novos nesta partida.
+            - Se vier a seção "Seu histórico contra estes adversários", comente em uma frase os adversários \
+            contra quem ele costuma perder, citando as partidas e a vitória, e ligue isso ao que a partida mostrou \
+            quando os números permitirem. Com menos de 5 partidas contra um herói, não tire conclusão.
             - Sem replay analisado, diga que a revisão fica limitada ao resumo e não tire conclusões de rota, \
             mortes ou itens.
             - Não sugira picks durante o draft nem nada para usar dentro de uma partida em andamento. A análise é \

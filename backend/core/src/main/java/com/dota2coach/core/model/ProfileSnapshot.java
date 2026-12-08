@@ -14,6 +14,7 @@ import java.util.Map;
  * @param itemPopularity itens populares dos heróis que o jogador mais joga
  * @param matchDetails detalhes das partidas recentes com replay analisado, pelo id da partida
  * @param benchmarks percentis de desempenho dos heróis que o jogador mais joga
+ * @param recentVersus partidas recentes contra e com cada herói, pelo id do herói; vazio se a OpenDota falhou
  */
 public record ProfileSnapshot(
         PlayerSummary player,
@@ -24,7 +25,22 @@ public record ProfileSnapshot(
         Map<Integer, HeroItemPopularity> itemPopularity,
         Map<Integer, HeroBenchmark> benchmarks,
         Map<Long, MatchDetail> matchDetails,
-        Instant collectedAt) {
+        Instant collectedAt,
+        Map<Integer, HeroVersus> recentVersus) {
+
+    public ProfileSnapshot(
+            PlayerSummary player,
+            List<MatchRecord> matches,
+            Map<Integer, Hero> heroes,
+            Map<Integer, Item> items,
+            Map<Integer, HeroMeta> heroMeta,
+            Map<Integer, HeroItemPopularity> itemPopularity,
+            Map<Integer, HeroBenchmark> benchmarks,
+            Map<Long, MatchDetail> matchDetails,
+            Instant collectedAt) {
+        this(player, matches, heroes, items, heroMeta, itemPopularity, benchmarks, matchDetails, collectedAt,
+                Map.of());
+    }
 
     public ProfileSnapshot {
         matches = List.copyOf(matches);
@@ -34,6 +50,7 @@ public record ProfileSnapshot(
         itemPopularity = Map.copyOf(itemPopularity);
         benchmarks = Map.copyOf(benchmarks);
         matchDetails = Map.copyOf(matchDetails);
+        recentVersus = recentVersus == null ? Map.of() : Map.copyOf(recentVersus);
     }
 
     public String heroName(int heroId) {

@@ -9,4 +9,13 @@ public record OpenDotaPlayerHeroResponse(
         @JsonProperty("hero_id") int heroId,
         @JsonProperty("games") int games,
         @JsonProperty("win") int win,
-        @JsonProperty("last_played") long lastPlayed) {}
+        @JsonProperty("last_played") long lastPlayed,
+        @JsonProperty("with_games") int withGames,
+        @JsonProperty("with_win") int withWin,
+        @JsonProperty("against_games") int againstGames,
+        @JsonProperty("against_win") int againstWin) {
+
+    public OpenDotaPlayerHeroResponse(int heroId, int games, int win, long lastPlayed) {
+        this(heroId, games, win, lastPlayed, 0, 0, 0, 0);
+    }
+}

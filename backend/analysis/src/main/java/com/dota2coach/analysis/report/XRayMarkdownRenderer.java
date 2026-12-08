@@ -78,6 +78,7 @@ public class XRayMarkdownRenderer {
         benchmarks(md, x);
         items(md, x);
         details(md, x);
+        patterns(md, x);
         meta(md, x);
         dotabuffCheck(md, x);
         return md.toString();
@@ -169,6 +170,85 @@ public class XRayMarkdownRenderer {
     private static String minutesSeconds(double seconds) {
         long s = Math.round(seconds);
         return s / 60 + ":" + String.format("%02d", s % 60);
+    }
+
+    /** Mínimo de partidas contra um herói para ele entrar em "contra quem você mais perde/vence". */
+    static final int MIN_VERSUS_GAMES = 5;
+    static final int VERSUS_LINES = 5;
+
+    private void patterns(StringBuilder md, ProfileXRay x) {
+        ProfileXRay.Patterns p = x.patterns();
+        if (p == null || p.matches() == 0) {
+            return;
+        }
+        md.append("## Seus padrões (últimas ").append(p.matches()).append(" partidas)\n\n");
+        md.append("Recortes das mesmas partidas recentes. Com poucas partidas num recorte, a diferença pode ser ")
+                .append("acaso: olhe a coluna de partidas antes de concluir.\n\n");
+
+        List<ProfileXRay.VersusLine> eligible = p.versus().stream()
+                .filter(v -> v.games() >= MIN_VERSUS_GAMES).toList();
+        if (!eligible.isEmpty()) {
+            md.append("### Contra quais heróis\n\n");
+            md.append("Sua vitória quando o herói estava no time adversário, jogando você qualquer herói (")
+                    .append(MIN_VERSUS_GAMES).append(" partidas ou mais contra ele). Sua média no recorte: ")
+                    .append(pct(x.overview().recent().winRate())).append(".\n\n");
+            md.append("| Herói adversário | Partidas contra | Sua vitória | |\n|---|---:|---:|---|\n");
+            List<ProfileXRay.VersusLine> worst = eligible.stream()
+                    .sorted(java.util.Comparator.comparingDouble(ProfileXRay.VersusLine::winRate)
+                            .thenComparing(java.util.Comparator.comparingInt(ProfileXRay.VersusLine::games)
+                                    .reversed()))
+                    .limit(VERSUS_LINES).toList();
+            List<ProfileXRay.VersusLine> best = eligible.stream()
+                    .filter(v -> !worst.contains(v))
+                    .sorted(java.util.Comparator.comparingDouble(ProfileXRay.VersusLine::winRate).reversed()
+                            .thenComparing(java.util.Comparator.comparingInt(ProfileXRay.VersusLine::games)
+                                    .reversed()))
+                    .limit(3).toList();
+            for (ProfileXRay.VersusLine v : worst) {
+                versusRow(md, v, "mais perde");
+            }
+            for (ProfileXRay.VersusLine v : best) {
+                versusRow(md, v, "mais vence");
+            }
+            md.append('\n');
+        }
+
+        bucketTable(md, "Por duração da partida", "Duração", p.byDuration());
+
+        md.append("### Depois de vencer ou perder\n\n");
+        md.append("Partidas começadas até ").append(SESSION_GAP_MINUTES)
+                .append(" min depois do fim da anterior contam como a mesma sessão.\n\n");
+        md.append("| Partida anterior na sessão | Partidas | Vitória |\n|---|---:|---:|\n");
+        md.append("| vitória | ").append(p.afterWin().games()).append(" | ")
+                .append(p.afterWin().games() == 0 ? "—" : pct(p.afterWin().winRate())).append(" |\n");
+        md.append("| derrota | ").append(p.afterLoss().games()).append(" | ")
+                .append(p.afterLoss().games() == 0 ? "—" : pct(p.afterLoss().winRate())).append(" |\n\n");
+
+        bucketTable(md, "Ordem na sessão", "Partida", p.bySessionGame());
+        bucketTable(md, "Horário de início", "Horário", p.byPeriod());
+    }
+
+    /** Igual a PatternCalculator.SESSION_GAP. */
+    private static final int SESSION_GAP_MINUTES = 60;
+
+    private static void versusRow(StringBuilder md, ProfileXRay.VersusLine v, String note) {
+        md.append("| ").append(escape(v.heroName())).append(" | ").append(v.games()).append(" | ")
+                .append(pct(v.winRate())).append(" | ").append(note).append(" |\n");
+    }
+
+    private static void bucketTable(StringBuilder md, String title, String column,
+            List<ProfileXRay.PatternBucket> buckets) {
+        if (buckets.stream().allMatch(b -> b.result().games() == 0)) {
+            return;
+        }
+        md.append("### ").append(title).append("\n\n");
+        md.append("| ").append(column).append(" | Partidas | Vitória | Mortes por partida |\n|---|---:|---:|---:|\n");
+        for (ProfileXRay.PatternBucket b : buckets) {
+            md.append("| ").append(b.label()).append(" | ").append(b.result().games()).append(" | ")
+                    .append(b.result().games() == 0 ? "—" : pct(b.result().winRate())).append(" | ")
+                    .append(b.result().games() == 0 ? "—" : dec(b.deathsPerMatch())).append(" |\n");
+        }
+        md.append('\n');
     }
 
     private void overview(StringBuilder md, ProfileXRay x) {

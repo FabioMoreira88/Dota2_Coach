@@ -23,6 +23,8 @@ import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.ProfileSnapshot;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -37,6 +39,18 @@ import java.util.stream.Stream;
 
 /** Calcula o Raio-X a partir dos dados coletados. Não faz I/O e não depende de Spring. */
 public class XRayCalculator {
+
+    private final ZoneId zone;
+
+    /** Horários dos padrões em UTC. */
+    public XRayCalculator() {
+        this(ZoneOffset.UTC);
+    }
+
+    /** @param zone fuso do jogador, para os padrões por horário */
+    public XRayCalculator(ZoneId zone) {
+        this.zone = zone;
+    }
 
     /** Partidas que formam o recorte "recente". */
     public static final int RECENT_WINDOW = 100;
@@ -92,7 +106,8 @@ public class XRayCalculator {
                 benchmarks(snapshot, recent, heroes),
                 items(snapshot, all, heroes),
                 MatchDetailsCalculator.calculate(snapshot, recent),
-                shareOnWinningMetaHeroes(recent, meta));
+                shareOnWinningMetaHeroes(recent, meta),
+                PatternCalculator.calculate(snapshot, recent, zone));
     }
 
     static Overview overview(List<MatchRecord> all, List<MatchRecord> recent, Instant now) {

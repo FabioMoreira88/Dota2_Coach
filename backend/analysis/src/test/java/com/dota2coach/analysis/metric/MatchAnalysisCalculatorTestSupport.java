@@ -1,12 +1,16 @@
 package com.dota2coach.analysis.metric;
 
+import static com.dota2coach.analysis.support.Snapshots.AXE;
+import static com.dota2coach.analysis.support.Snapshots.OGRE;
 import static com.dota2coach.analysis.support.Snapshots.SNIPER;
 import static com.dota2coach.analysis.support.Snapshots.match;
 import static com.dota2coach.analysis.support.Snapshots.snapshot;
 
 import com.dota2coach.core.enums.Position;
+import com.dota2coach.core.model.HeroVersus;
 import com.dota2coach.core.model.MatchDetail;
 import com.dota2coach.core.model.MatchRecord;
+import com.dota2coach.core.model.ProfileSnapshot;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,5 +32,14 @@ public final class MatchAnalysisCalculatorTestSupport {
                     List.of(new MatchDetail.Death(300, 30))));
         }
         return new XRayCalculator().calculate(snapshot(53, matches, details), Position.MID);
+    }
+
+    /** Raio-X com histórico recente: 8 partidas contra Axe (2 vitórias) e 6 contra Ogre Magi (3 vitórias). */
+    public static ProfileXRay xRayWithVersus() {
+        ProfileSnapshot base = snapshot(53, List.of(match(1, SNIPER, true, 1)));
+        ProfileSnapshot withVersus = new ProfileSnapshot(base.player(), base.matches(), base.heroes(), base.items(),
+                base.heroMeta(), base.itemPopularity(), base.benchmarks(), base.matchDetails(), base.collectedAt(),
+                Map.of(AXE, new HeroVersus(AXE, 8, 2, 1, 1), OGRE, new HeroVersus(OGRE, 6, 3, 5, 3)));
+        return new XRayCalculator().calculate(withVersus, Position.MID);
     }
 }

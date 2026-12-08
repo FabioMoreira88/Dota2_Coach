@@ -80,6 +80,16 @@ public class OpenDotaClient {
                 new ParameterizedTypeReference<OpenDotaWinLossResponse>() {});
     }
 
+    /**
+     * Heróis das últimas {@code limit} partidas significativas: jogados, contra e com o jogador.
+     */
+    public List<OpenDotaPlayerHeroResponse> getRecentHeroes(long accountId, int limit) {
+        List<OpenDotaPlayerHeroResponse> heroes = get(
+                uri -> uri.path("/players/{id}/heroes").queryParam("limit", limit).build(accountId),
+                new ParameterizedTypeReference<List<OpenDotaPlayerHeroResponse>>() {});
+        return heroes == null ? List.of() : heroes;
+    }
+
     public List<OpenDotaPlayerHeroResponse> getHeroes(long accountId) {
         List<OpenDotaPlayerHeroResponse> heroes = get(
                 uri -> uri.path("/players/{id}/heroes").build(accountId),
