@@ -34,13 +34,18 @@ final class FocusGoalMarkdown {
         md.append('\n');
     }
 
-    static void match(StringBuilder md, List<FocusGoalCheck> checks) {
+    static void match(StringBuilder md, List<FocusGoalCheck> checks, boolean fromGsi) {
         if (checks == null || checks.isEmpty()) {
             return;
         }
         md.append("## Seus focos nesta partida\n\n");
         md.append("Metas do seu último diagnóstico, conferidas pelo app com os números desta partida. ")
-                .append("Uma partida sozinha não fecha uma meta de média: veja como um sinal.\n\n");
+                .append("Uma partida sozinha não fecha uma meta de média: veja como um sinal.");
+        if (fromGsi) {
+            md.append(" Como o replay ainda não foi analisado, last hits e denies aos 10 min, mortes por fase e ")
+                    .append("tempo morto vêm da sua gravação do GSI.");
+        }
+        md.append("\n\n");
         md.append("| Foco | Métrica | Meta | Nesta partida | Resultado |\n|---|---|---:|---:|---|\n");
         for (FocusGoalCheck c : checks) {
             md.append("| ").append(c.ordinal()).append(". ").append(escape(c.title()))

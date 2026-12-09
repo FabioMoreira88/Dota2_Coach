@@ -7,6 +7,7 @@ import static com.dota2coach.analysis.report.XRayMarkdownRenderer.percentile;
 
 import com.dota2coach.analysis.evolution.AreaTrend;
 import com.dota2coach.analysis.evolution.FocusGoalCheck;
+import com.dota2coach.analysis.evolution.FocusGoalChecker;
 import com.dota2coach.analysis.metric.MatchAnalysis;
 import com.dota2coach.analysis.metric.ProfileXRay;
 import com.dota2coach.analysis.metric.MatchAnalysis.Context;
@@ -72,15 +73,22 @@ public class MatchAnalysisMarkdownRenderer {
         StringBuilder md = new StringBuilder();
         header(md, a);
         summary(md, a);
-        FocusGoalMarkdown.match(md, goals);
+        FocusGoalMarkdown.match(md, goals, FocusGoalChecker.usesGsi(a, goals == null ? List.of() : goals));
         AreaTrendMarkdown.render(md, "Suas notas por área nas partidas anteriores",
                 "Notas de 0 a 10 que o coach deu nas partidas que você revisou antes desta.", areaTrends);
         context(md, a);
         gsi(md, a);
         if (!a.replayParsed()) {
-            md.append("## Replay ainda não analisado\n\n")
-                    .append("A OpenDota ainda não analisou o replay desta partida, então fase de rotas, mortes, ")
-                    .append("itens e visão ficam de fora. A análise foi pedida: rode de novo em uns 15 minutos.\n");
+            md.append("## Replay ainda não analisado\n\n");
+            if (a.gsi() == null) {
+                md.append("A OpenDota ainda não analisou o replay desta partida, então fase de rotas, mortes, ")
+                        .append("itens e visão ficam de fora.");
+            } else {
+                md.append("A OpenDota ainda não analisou o replay desta partida. Farm, mortes e itens aparecem ")
+                        .append("pela sua gravação acima; a rota contra o adversário, a visão, o dano recebido e ")
+                        .append("as lutas ficam de fora.");
+            }
+            md.append(" A análise foi pedida: rode de novo em uns 15 minutos.\n");
             return md.toString();
         }
         percentiles(md, a);

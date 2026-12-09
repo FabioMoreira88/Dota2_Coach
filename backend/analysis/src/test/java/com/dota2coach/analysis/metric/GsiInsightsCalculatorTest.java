@@ -4,15 +4,21 @@ import static com.dota2coach.analysis.support.Matches.ACCOUNT;
 import static com.dota2coach.analysis.support.Matches.MATCH_ID;
 import static com.dota2coach.analysis.support.Matches.sniperMid;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 
+import com.dota2coach.analysis.evolution.FocusGoalCheck;
+import com.dota2coach.analysis.evolution.FocusGoalCheck.Status;
+import com.dota2coach.analysis.evolution.FocusGoalChecker;
 import com.dota2coach.analysis.metric.MatchAnalysis.GsiDeath;
 import com.dota2coach.analysis.metric.MatchAnalysis.GsiInsights;
 import com.dota2coach.analysis.metric.MatchAnalysis.GsiItem;
 import com.dota2coach.analysis.report.MatchAnalysisMarkdownRenderer;
 import com.dota2coach.analysis.support.Snapshots;
+import com.dota2coach.core.enums.FocusMetric;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.enums.Side;
+import com.dota2coach.core.model.FocusGoal;
 import com.dota2coach.core.model.GsiTimeline;
 import com.dota2coach.core.model.GsiTimeline.Sample;
 import java.time.ZoneId;
@@ -59,6 +65,49 @@ class GsiInsightsCalculatorTest {
         assertThat(g.minutesWithoutLastHit()).as("10:00 a 11:00 sem last hit; o minuto seguinte tem a morte").isEqualTo(1);
         assertThat(g.items()).as("a bota já estava no início; Power Treads é item principal")
                 .contains(new GsiItem("Power Treads", 480));
+        assertThat(g.lastHitsAt10()).isEqualTo(60);
+        assertThat(g.deniesAt10()).isZero();
+        assertThat(g.wholeMatch()).as("a gravação para aos 12:00 de uma partida de 40 min").isFalse();
+    }
+
+    /** A mesma partida gravada até o fim (40 min), vivo depois da morte aos 11:00. */
+    private static GsiTimeline wholeTimeline() {
+        List<Sample> samples = new ArrayList<>(timeline().samples());
+        for (int t = 721; t <= 2400; t += 10) {
+            samples.add(sample(t, 1000, 60, true, 3000, -1500, List.of("power_treads")));
+        }
+        return new GsiTimeline(MATCH_ID, Snapshots.SNIPER, Side.RADIANT, false, samples);
+    }
+
+    @Test
+    void semReplayOsFocosUsamAGravacao() {
+        MatchAnalysis partial = calculator.analyze(sniperMid(false), ACCOUNT, Position.MID, null, timeline());
+        MatchAnalysis whole = calculator.analyze(sniperMid(false), ACCOUNT, Position.MID, null, wholeTimeline());
+        List<FocusGoal> goals = List.of(
+                new FocusGoal(null, 1, "Rota", FocusMetric.LAST_HITS_AT_10, null, 40.0, 50),
+                new FocusGoal(null, 2, "Mortes", FocusMetric.DEATHS_10_20, null, 2.0, 1),
+                new FocusGoal(null, 3, "Tempo morto", FocusMetric.SECONDS_DEAD, null, 120.0, 60));
+
+        assertThat(FocusGoalChecker.checkMatch(whole, goals)).extracting(FocusGoalCheck::current,
+                FocusGoalCheck::status).containsExactly(
+                        tuple(60.0, Status.REACHED), tuple(1.0, Status.REACHED), tuple(41.0, Status.REACHED));
+        assertThat(FocusGoalChecker.checkMatch(partial, goals))
+                .as("gravação incompleta: mortes e tempo morto ficam sem dados").extracting(FocusGoalCheck::status)
+                .containsExactly(Status.REACHED, Status.NO_DATA, Status.NO_DATA);
+
+        String md = new MatchAnalysisMarkdownRenderer(ZoneId.of("UTC"))
+                .render(whole, FocusGoalChecker.checkMatch(whole, goals));
+        assertThat(md).contains("vêm da sua gravação do GSI", "| 1. Rota | Last hits aos 10 min | ≥ 50,0 | 60,0 |",
+                "Farm, mortes e itens aparecem pela sua gravação acima");
+    }
+
+    @Test
+    void comReplayOsFocosNaoDizemQueVieramDaGravacao() {
+        MatchAnalysis parsed = calculator.analyze(sniperMid(true), ACCOUNT, Position.MID, null, wholeTimeline());
+        List<FocusGoal> goals = List.of(new FocusGoal(null, 1, "Mortes", FocusMetric.DEATHS_10_20, null, 2.0, 1));
+
+        assertThat(new MatchAnalysisMarkdownRenderer(ZoneId.of("UTC"))
+                .render(parsed, FocusGoalChecker.checkMatch(parsed, goals))).doesNotContain("vêm da sua gravação");
     }
 
     @Test

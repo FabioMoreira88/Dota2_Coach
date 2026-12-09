@@ -406,6 +406,14 @@ public record MatchAnalysis(
      * @param minutesWithoutLastHit minutos inteiros, a partir do 10º, vivo e sem nenhum last hit
      * @param items segundo em que cada item principal apareceu no inventário ou no estoque
      */
+    /**
+     * O que a gravação do GSI mostra.
+     *
+     * @param wholeMatch se a gravação cobre a partida do início ao fim; só assim mortes por fase e tempo morto
+     *     servem como número da partida
+     * @param lastHitsAt10 last hits aos 10 min pela gravação, ou nulo se ela não tem esse momento
+     * @param deniesAt10 denies aos 10 min pela gravação, ou nulo se ela não tem esse momento
+     */
     public record GsiInsights(
             List<GsiPhase> phases,
             int secondsAlive,
@@ -413,7 +421,10 @@ public record MatchAnalysis(
             int secondsUnspent,
             List<GsiDeath> deaths,
             int minutesWithoutLastHit,
-            List<GsiItem> items) {
+            List<GsiItem> items,
+            boolean wholeMatch,
+            Integer lastHitsAt10,
+            Integer deniesAt10) {
 
         public GsiInsights {
             phases = List.copyOf(phases);

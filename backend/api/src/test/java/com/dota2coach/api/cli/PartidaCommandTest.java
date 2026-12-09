@@ -145,10 +145,7 @@ class PartidaCommandTest {
         return new XRayReport(ACCOUNT, Position.MID, NOW, 3, objectMapper.writeValueAsString(xRay), "# Raio-X");
     }
 
-    @Test
-    void usaAGravacaoDoGsiQuandoExiste() throws Exception {
-        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(true)));
-        when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
+    private void writeGsiRecording() throws Exception {
         Files.createDirectories(dir.resolve("gsi"));
         String line = "{\"map\":{\"matchid\":\"" + MATCH + "\",\"game_state\":"
                 + "\"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS\",\"clock_time\":%d,\"win_team\":\"none\"},"
@@ -158,6 +155,13 @@ class PartidaCommandTest {
                 + ".jsonl.gz")))) {
             out.write((line.formatted(0) + line.formatted(1)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
+    }
+
+    @Test
+    void usaAGravacaoDoGsiQuandoExiste() throws Exception {
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(true)));
+        when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
+        writeGsiRecording();
 
         command(ACCOUNT).run(new DefaultApplicationArguments());
 
@@ -246,6 +250,19 @@ class PartidaCommandTest {
 
         verify(reviews).saveReview(any());
         assertThat(prompts).isEmpty();
+    }
+
+    @Test
+    void semReplayMasComGravacaoDoGsiOCoachComenta() throws Exception {
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(false)));
+        when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
+        writeGsiRecording();
+
+        command(ACCOUNT, true, "chave").run(new DefaultApplicationArguments());
+
+        assertThat(prompts).hasSize(1);
+        assertThat(prompts.get(0).user()).contains("## Da sua gravação (GSI)", "## Replay ainda não analisado");
+        verify(reviews).saveComment(any());
     }
 
     @Test
