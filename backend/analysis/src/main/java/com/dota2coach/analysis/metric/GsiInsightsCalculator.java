@@ -24,10 +24,16 @@ final class GsiInsightsCalculator {
     /** A partir deste minuto, um minuto inteiro vivo sem last hit conta como minuto sem farm. */
     static final int FARM_FROM_MINUTE = 10;
     static final int[] PHASE_LIMITS_MIN = {10, 20, 30};
+    /** Folga, em segundos, para a gravação contar como a partida inteira e para achar o ponto dos 10 min. */
+    static final int WHOLE_MATCH_SLACK = 60;
+    static final int AT_10_SLACK = 5;
 
     private GsiInsightsCalculator() {}
 
-    static GsiInsights calculate(GsiTimeline timeline, Map<String, Item> itemsByKey) {
+    /**
+     * @param durationSeconds duração da partida, para saber se a gravação cobre a partida inteira
+     */
+    static GsiInsights calculate(GsiTimeline timeline, Map<String, Item> itemsByKey, long durationSeconds) {
         List<Sample> playing = timeline.samples().stream().filter(s -> s.clock() >= 0).toList();
         if (playing.isEmpty()) {
             return null;
@@ -65,8 +71,24 @@ final class GsiInsightsCalculator {
                 .filter(e -> e.getValue() > 0)
                 .map(e -> new GsiItem(e.getKey(), e.getValue()))
                 .toList();
+        boolean wholeMatch = playing.get(0).clock() <= WHOLE_MATCH_SLACK
+                && playing.get(playing.size() - 1).clock() >= durationSeconds - WHOLE_MATCH_SLACK;
+        Sample at10 = at(playing, FARM_FROM_MINUTE * 60);
         return new GsiInsights(phases(playing), secondsAlive, secondsDead, secondsUnspent, deaths,
-                minutesWithoutLastHit(playing), items);
+                minutesWithoutLastHit(playing), items, wholeMatch, at10 == null ? null : at10.lastHits(),
+                at10 == null ? null : at10.denies());
+    }
+
+    /** O ponto mais perto do segundo pedido, até {@link #AT_10_SLACK} segundos de distância; nulo se não houver. */
+    private static Sample at(List<Sample> playing, int clock) {
+        Sample best = null;
+        for (Sample s : playing) {
+            int distance = Math.abs(s.clock() - clock);
+            if (distance <= AT_10_SLACK && (best == null || distance < Math.abs(best.clock() - clock))) {
+                best = s;
+            }
+        }
+        return best;
     }
 
     /** Ouro médio na mão (vivo) e last hits por minuto em cada fase. */

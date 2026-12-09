@@ -5,6 +5,7 @@ import com.dota2coach.analysis.evolution.XRayEvolution.Format;
 import com.dota2coach.analysis.evolution.XRayEvolution.Trend;
 import com.dota2coach.analysis.metric.MatchAnalysis;
 import com.dota2coach.analysis.metric.MatchAnalysis.DeathLine;
+import com.dota2coach.analysis.metric.MatchAnalysis.GsiInsights;
 import com.dota2coach.analysis.metric.ProfileXRay;
 import com.dota2coach.analysis.metric.ProfileXRay.DeathPhase;
 import com.dota2coach.analysis.metric.ProfileXRay.HeroBenchmarkLine;
@@ -131,10 +132,15 @@ public final class FocusGoalChecker {
                 .map(MetricComparison::playerValue).findFirst().orElse(null);
     }
 
-    /** Valor da métrica numa partida; mortes por fase, tempo morto e rota só com replay analisado. */
+    /**
+     * Valor da métrica numa partida. Mortes por fase, tempo morto e rota vêm do replay analisado; sem ele, da
+     * gravação do GSI (mortes e tempo morto só se ela cobre a partida inteira).
+     */
     public static Double matchValue(MatchAnalysis a, FocusMetric metric) {
         double minutes = a.duration().toSeconds() / 60.0;
         MatchAnalysis.Line line = a.line();
+        GsiInsights gsi = a.gsi();
+        boolean gsiWhole = gsi != null && gsi.wholeMatch();
         return switch (metric) {
             case WIN_RATE -> null;
             case GOLD_PER_MIN -> (double) line.goldPerMin();
@@ -143,13 +149,43 @@ public final class FocusGoalChecker {
             case HERO_DAMAGE_PER_MIN -> minutes <= 0 ? null : line.heroDamage() / minutes;
             case DEATHS_PER_MATCH -> (double) line.deaths();
             case KDA -> (line.kills() + line.assists()) / (double) Math.max(1, line.deaths());
-            case LAST_HITS_AT_10 -> a.laning().lastHitsAt10() == null ? null : a.laning().lastHitsAt10().doubleValue();
-            case DENIES_AT_10 -> a.laning().deniesAt10() == null ? null : a.laning().deniesAt10().doubleValue();
-            case SECONDS_DEAD -> !a.replayParsed() ? null
-                    : (double) a.deaths().stream().mapToInt(DeathLine::secondsDead).sum();
-            case DEATHS_0_10, DEATHS_10_20, DEATHS_20_30, DEATHS_30_PLUS -> !a.replayParsed() ? null
-                    : a.deathsByPhase().stream().filter(p -> p.phase().equals(metric.deathPhase()))
-                            .map(p -> (double) p.deaths()).findFirst().orElse(0.0);
+            case LAST_HITS_AT_10 -> a.laning().lastHitsAt10() != null ? Double.valueOf(a.laning().lastHitsAt10())
+                    : gsi == null || gsi.lastHitsAt10() == null ? null : Double.valueOf(gsi.lastHitsAt10());
+            case DENIES_AT_10 -> a.laning().deniesAt10() != null ? Double.valueOf(a.laning().deniesAt10())
+                    : gsi == null || gsi.deniesAt10() == null ? null : Double.valueOf(gsi.deniesAt10());
+            case SECONDS_DEAD -> a.replayParsed()
+                    ? Double.valueOf(a.deaths().stream().mapToInt(DeathLine::secondsDead).sum())
+                    : gsiWhole ? Double.valueOf(gsi.secondsDead()) : null;
+            case DEATHS_0_10, DEATHS_10_20, DEATHS_20_30, DEATHS_30_PLUS -> a.replayParsed()
+                    ? a.deathsByPhase().stream().filter(p -> p.phase().equals(metric.deathPhase()))
+                            .map(p -> (double) p.deaths()).findFirst().orElse(0.0)
+                    : gsiWhole ? Double.valueOf(gsi.deaths().stream().filter(d -> inPhase(d.clock(), metric)).count())
+                    : null;
         };
+    }
+
+    /** Se o segundo da partida cai na fase da métrica de mortes (0-10, 10-20, 20-30, 30 ou mais). */
+    static boolean inPhase(int clock, FocusMetric metric) {
+        int minute = clock / 60;
+        return switch (metric) {
+            case DEATHS_0_10 -> minute < 10;
+            case DEATHS_10_20 -> minute >= 10 && minute < 20;
+            case DEATHS_20_30 -> minute >= 20 && minute < 30;
+            case DEATHS_30_PLUS -> minute >= 30;
+            default -> false;
+        };
+    }
+
+    /** Se algum número da partida veio da gravação do GSI porque o replay ainda não foi analisado. */
+    public static boolean usesGsi(MatchAnalysis a, List<FocusGoalCheck> checks) {
+        if (a.replayParsed() || a.gsi() == null) {
+            return false;
+        }
+        // Sem replay, a rota e as mortes por fase só podem ter vindo da gravação.
+        return checks.stream().anyMatch(c -> c.current() != null && switch (c.metric()) {
+            case LAST_HITS_AT_10, DENIES_AT_10, SECONDS_DEAD, DEATHS_0_10, DEATHS_10_20, DEATHS_20_30,
+                    DEATHS_30_PLUS -> true;
+            default -> false;
+        });
     }
 }

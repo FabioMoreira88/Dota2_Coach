@@ -146,8 +146,14 @@ public final class CoachPromptFactory {
             (com poucos já escolhidos, não dava para saber); e o ponto fraco mais importante das composições. \
             Apresente isso como aprendizado para os próximos drafts e lembre que o encaixe é só uma parte: \
             conforto com o herói e execução pesam mais.
-            - Sem replay analisado, diga que a revisão fica limitada ao resumo e não tire conclusões de rota, \
-            mortes ou itens.
+            - Sem replay analisado e sem a seção "Da sua gravação (GSI)", diga que a revisão fica limitada ao \
+            resumo e não tire conclusões de rota, mortes ou itens.
+            - Sem replay analisado mas com a seção "Da sua gravação (GSI)", diga no começo que é uma revisão \
+            parcial, feita com a gravação, e que a completa sai quando o replay for analisado. Comente farm, ouro \
+            parado, mortes e itens pela gravação. Não fale da rota contra o adversário, de visão, de dano recebido \
+            nem de lutas, e pule as seções "Momentos para rever no replay" e "O que eu faria diferente nos itens" \
+            se não houver números para apoiá-las. Em "Notas por área", dê nota só para Rota, Itens e \
+            Sobrevivência; em Lutas e Visão escreva "—" no lugar da nota e "sem replay" na justificativa.
             - Não sugira picks durante o draft nem nada para usar dentro de uma partida em andamento. A análise é \
             sempre feita depois do jogo.
             - Feche com um ponto positivo da partida, apoiado nos números.

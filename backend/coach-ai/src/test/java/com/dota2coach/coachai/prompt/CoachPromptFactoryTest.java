@@ -46,7 +46,7 @@ class CoachPromptFactoryTest {
                 "Lutas que mais mexeram no ouro", "Itens dos dois times",
                 "O que eu faria diferente nos itens", "Picos de força dele", "estimada pela rota",
                 "Seu histórico contra estes adversários", "Revisão do draft", "aprendizado para os próximos drafts",
-                "Da sua gravação (GSI)");
+                "Da sua gravação (GSI)", "revisão parcial, feita com a gravação", "escreva \"—\" no lugar da nota");
     }
 
     @Test

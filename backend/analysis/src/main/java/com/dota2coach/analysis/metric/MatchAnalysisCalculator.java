@@ -93,7 +93,7 @@ public class MatchAnalysisCalculator {
                 recordVsEnemies(match, me, latestXRay),
                 DraftReviewCalculator.calculate(snapshot, me, context, latestXRay),
                 gsi != null && gsi.matchId() == match.matchId() && gsi.heroId() == me.heroId()
-                        ? GsiInsightsCalculator.calculate(gsi, itemsByKey) : null);
+                        ? GsiInsightsCalculator.calculate(gsi, itemsByKey, match.duration().toSeconds()) : null);
     }
 
     /** Seu histórico recente contra os heróis adversários desta partida, do mais enfrentado para o menos. */

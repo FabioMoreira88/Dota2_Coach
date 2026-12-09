@@ -131,6 +131,10 @@ public class PartidaCommand implements ApplicationRunner {
         if (properties.comment()) {
             if (analysis.replayParsed()) {
                 comment(review, currentDiagnosis, output);
+            } else if (analysis.gsi() != null) {
+                log.info("Partida: o replay ainda não foi analisado; o coach comenta com a sua gravação do GSI."
+                        + " Rode de novo com o replay pronto para a revisão completa.");
+                comment(review, currentDiagnosis, output);
             } else {
                 log.warn("Partida: sem replay analisado o coach teria só o resumo; o comentário fica para quando"
                         + " você rodar de novo, com o replay pronto.");
