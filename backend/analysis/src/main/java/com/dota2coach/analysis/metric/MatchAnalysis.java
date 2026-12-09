@@ -405,10 +405,6 @@ public record MatchAnalysis(
      * @param secondsUnspent segundos vivo com {@code 2000} de ouro ou mais na mão
      * @param minutesWithoutLastHit minutos inteiros, a partir do 10º, vivo e sem nenhum last hit
      * @param items segundo em que cada item principal apareceu no inventário ou no estoque
-     */
-    /**
-     * O que a gravação do GSI mostra.
-     *
      * @param wholeMatch se a gravação cobre a partida do início ao fim; só assim mortes por fase e tempo morto
      *     servem como número da partida
      * @param lastHitsAt10 last hits aos 10 min pela gravação, ou nulo se ela não tem esse momento
