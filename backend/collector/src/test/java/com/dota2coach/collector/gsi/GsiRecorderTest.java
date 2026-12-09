@@ -95,16 +95,44 @@ class GsiRecorderTest {
     }
 
     @Test
-    void fechaNoFimDaPartidaEReabrirAcrescentaNoMesmoArquivo() throws IOException {
+    void fechaNoFimDaPartidaEIgnoraORestoDoPosJogo() throws IOException {
         try (GsiRecorder recorder = recorder()) {
             recorder.receive(message(TOKEN, "123", ACCOUNT, "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", 100));
             recorder.receive(message(TOKEN, "123", ACCOUNT, GsiRecorder.POST_GAME, 101));
             // Depois de fechado, a gravação já pode ser lida inteira.
             assertThat(read(dir.resolve("123.jsonl.gz"))).hasSize(2);
-            recorder.receive(message(TOKEN, "123", ACCOUNT, GsiRecorder.POST_GAME, 102));
+            assertThat(recorder.receive(message(TOKEN, "123", ACCOUNT, GsiRecorder.POST_GAME, 102)))
+                    .isEqualTo(Result.IGNORED);
         }
         assertThat(read(dir.resolve("123.jsonl.gz"))).extracting(n -> n.path("map").path("clock_time").asInt())
-                .containsExactly(100, 101, 102);
+                .containsExactly(100, 101);
+    }
+
+    @Test
+    void reabrirAMesmaPartidaAcrescentaNoMesmoArquivo() throws IOException {
+        try (GsiRecorder recorder = recorder()) {
+            recorder.receive(message(TOKEN, "123", ACCOUNT, "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", 100));
+        }
+        try (GsiRecorder recorder = recorder()) {
+            recorder.receive(message(TOKEN, "123", ACCOUNT, "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", 101));
+        }
+        assertThat(read(dir.resolve("123.jsonl.gz"))).extracting(n -> n.path("map").path("clock_time").asInt())
+                .containsExactly(100, 101);
+    }
+
+    @Test
+    void naoGravaOChat() throws IOException {
+        String body = """
+                {"auth":{"token":"%s"},"map":{"matchid":"5","game_state":"x","clock_time":1},
+                 "player":{"accountid":"%d"},
+                 "events":[{"event_type":"chat_message","message":"oi"},{"event_type":"roshan_killed"}]}
+                """.formatted(TOKEN, ACCOUNT);
+        try (GsiRecorder recorder = recorder()) {
+            recorder.receive(body);
+        }
+        assertThat(read(dir.resolve("5.jsonl.gz")).get(0).path("events")).hasSize(1);
+        assertThat(read(dir.resolve("5.jsonl.gz")).get(0).path("events").get(0).path("event_type").asText())
+                .isEqualTo("roshan_killed");
     }
 
     @Test

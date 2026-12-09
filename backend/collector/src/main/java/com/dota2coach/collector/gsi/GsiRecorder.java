@@ -3,6 +3,7 @@ package com.dota2coach.collector.gsi;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -26,8 +27,9 @@ import org.slf4j.LoggerFactory;
  * análise depois do jogo. Só grava: nada é mostrado nem calculado durante a partida.
  *
  * <p>Cada partida vira um arquivo {@code <match_id>.jsonl.gz} com um JSON por linha, na ordem em que chegaram. O
- * token, que vem em toda mensagem, não é gravado, e os campos {@code previously} e {@code added} (diferenças em
- * relação à mensagem anterior) também ficam de fora. Mensagens do menu, de partidas assistidas ou de outra conta
+ * token, que vem em toda mensagem, não é gravado; os campos {@code previously} e {@code added} (diferenças em
+ * relação à mensagem anterior) e as mensagens do chat também ficam de fora. Depois da primeira mensagem do
+ * pós-jogo, as seguintes da mesma partida são ignoradas. Mensagens do menu, de partidas assistidas ou de outra conta
  * são ignoradas.
  */
 public class GsiRecorder implements AutoCloseable {
@@ -47,6 +49,8 @@ public class GsiRecorder implements AutoCloseable {
     private final Duration idleTimeout;
 
     private Session session;
+    /** Partida cujo fim já foi gravado: as mensagens seguintes do pós-jogo são ignoradas. */
+    private String finishedMatchId;
 
     /**
      * @param directory pasta das gravações (criada se não existir)
@@ -86,17 +90,23 @@ public class GsiRecorder implements AutoCloseable {
                 || !accountId.equals(root.path("player").path("accountid").asText(""))) {
             return Result.IGNORED;
         }
+        boolean postGame = POST_GAME.equals(root.path("map").path("game_state").asText(""));
+        if (postGame && matchId.equals(finishedMatchId)) {
+            return Result.IGNORED;
+        }
         ObjectNode line = root.deepCopy();
         line.remove("auth");
         line.remove("previously");
         line.remove("added");
+        dropChat(line);
         line.put("received_at", now.toString());
         try {
             sessionFor(matchId, now).write(objectMapper.writeValueAsString(line), now);
         } catch (IOException e) {
             throw new UncheckedIOException("Não foi possível gravar a partida " + matchId, e);
         }
-        if (POST_GAME.equals(root.path("map").path("game_state").asText(""))) {
+        if (postGame) {
+            finishedMatchId = matchId;
             closeSession("fim da partida");
         }
         return Result.RECORDED;
@@ -110,6 +120,17 @@ public class GsiRecorder implements AutoCloseable {
     @Override
     public synchronized void close() {
         closeSession("aplicação encerrada");
+    }
+
+    /** Mensagens do chat são dos outros jogadores e não servem à análise: não são gravadas. */
+    private static void dropChat(ObjectNode line) {
+        if (line.get("events") instanceof ArrayNode events) {
+            for (int i = events.size() - 1; i >= 0; i--) {
+                if ("chat_message".equals(events.get(i).path("event_type").asText(""))) {
+                    events.remove(i);
+                }
+            }
+        }
     }
 
     private boolean authorized(String received) {
