@@ -148,6 +148,11 @@ Antes de jogar, com o banco no ar, na pasta `backend`:
 Deixe a janela aberta enquanto joga. Cada partida vira `gsi/<match-id>.jsonl.gz` na raiz do repositório (fora do
 Git). O log mostra "GSI: gravando a partida ..." quando a partida começa e "... fechada" no fim.
 
+Depois, a análise da partida (abaixo) acha a gravação sozinha e acrescenta a seção **Da sua gravação (GSI)**:
+ouro na mão e last hits por minuto em cada fase, tempo com 2000 de ouro ou mais parado, minutos sem last hit,
+cada morte com a região aproximada do mapa, ouro na mão e buyback, e o segundo em que cada item ficou pronto. Essa
+seção sai mesmo sem o replay analisado. `--dota2coach.partida.gsi-dir=...` muda a pasta das gravações.
+
 ## Comparativo de IA (linha de comando)
 
 Manda o Raio-X de uma conta para cada modelo configurado e salva os textos às cegas, para você dar notas antes

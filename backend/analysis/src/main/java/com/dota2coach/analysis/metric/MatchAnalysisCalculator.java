@@ -11,6 +11,7 @@ import com.dota2coach.analysis.metric.MatchAnalysis.Usual;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.enums.Side;
 import com.dota2coach.core.model.AnalyzedMatch;
+import com.dota2coach.core.model.GsiTimeline;
 import com.dota2coach.core.model.Item;
 import com.dota2coach.core.model.MatchPlayer;
 import com.dota2coach.core.model.MatchSnapshot;
@@ -38,6 +39,17 @@ public class MatchAnalysisCalculator {
      * @throws IllegalArgumentException se a conta não aparece na partida
      */
     public MatchAnalysis analyze(MatchSnapshot snapshot, long accountId, Position position, ProfileXRay latestXRay) {
+        return analyze(snapshot, accountId, position, latestXRay, null);
+    }
+
+    /**
+     * Como {@link #analyze(MatchSnapshot, long, Position, ProfileXRay)}, usando também a gravação do GSI do
+     * jogador, quando ela é desta partida e do mesmo herói.
+     *
+     * @param gsi linha do tempo gravada pelo GSI, ou nulo
+     */
+    public MatchAnalysis analyze(MatchSnapshot snapshot, long accountId, Position position, ProfileXRay latestXRay,
+            GsiTimeline gsi) {
         AnalyzedMatch match = snapshot.match();
         MatchPlayer me = match.player(accountId).orElseThrow(() -> new IllegalArgumentException(
                 "A conta " + accountId + " não aparece na partida " + match.matchId()
@@ -79,7 +91,9 @@ public class MatchAnalysisCalculator {
                 MatchItemTimingCalculator.calculate(snapshot, me, direct, itemsByKey),
                 MatchPlayCalculator.calculate(snapshot, me, itemsByKey),
                 recordVsEnemies(match, me, latestXRay),
-                DraftReviewCalculator.calculate(snapshot, me, context, latestXRay));
+                DraftReviewCalculator.calculate(snapshot, me, context, latestXRay),
+                gsi != null && gsi.matchId() == match.matchId() && gsi.heroId() == me.heroId()
+                        ? GsiInsightsCalculator.calculate(gsi, itemsByKey) : null);
     }
 
     /** Seu histórico recente contra os heróis adversários desta partida, do mais enfrentado para o menos. */

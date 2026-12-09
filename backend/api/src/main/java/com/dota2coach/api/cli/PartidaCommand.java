@@ -14,9 +14,11 @@ import com.dota2coach.api.config.PartidaProperties;
 import com.dota2coach.coachai.client.CoachReply;
 import com.dota2coach.coachai.prompt.AreaScoreTable;
 import com.dota2coach.coachai.prompt.CoachPromptFactory;
+import com.dota2coach.collector.gsi.GsiRecordingReader;
 import com.dota2coach.collector.service.MatchDataService;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.model.CoachDiagnosis;
+import com.dota2coach.core.model.GsiTimeline;
 import com.dota2coach.core.model.MatchAreaScore;
 import com.dota2coach.core.model.MatchReview;
 import com.dota2coach.core.model.MatchReviewComment;
@@ -112,7 +114,7 @@ public class PartidaCommand implements ApplicationRunner {
         }
 
         MatchAnalysis analysis = calculator.analyze(snapshot, properties.accountId(), properties.position(),
-                latestXRay);
+                latestXRay, gsiTimeline(matchId));
         CoachDiagnosis currentDiagnosis = latestReport == null || latestReport.getId() == null ? null
                 : history.diagnoses(latestReport.getId()).stream().findFirst().orElse(null);
         List<FocusGoalCheck> goals = currentDiagnosis == null || currentDiagnosis.getId() == null ? List.of()
@@ -188,6 +190,21 @@ public class PartidaCommand implements ApplicationRunner {
         } catch (ExternalServiceUnavailableException e) {
             log.warn("Partida: o replay ainda não foi analisado e não foi possível pedir a análise: {}",
                     e.getMessage());
+        }
+    }
+
+    /** Gravação do GSI desta partida, se existir na pasta das gravações. */
+    private GsiTimeline gsiTimeline(long matchId) {
+        Path file = Path.of(properties.gsiDir()).resolve(matchId + ".jsonl.gz");
+        try {
+            GsiTimeline timeline = new GsiRecordingReader(objectMapper).read(file).orElse(null);
+            if (timeline != null) {
+                log.info("Partida: usando a gravação do GSI em {}.", file);
+            }
+            return timeline;
+        } catch (IOException | UncheckedIOException e) {
+            log.warn("Partida: não foi possível ler a gravação do GSI ({}); seguindo sem ela.", e.getMessage());
+            return null;
         }
     }
 

@@ -76,6 +76,7 @@ public class MatchAnalysisMarkdownRenderer {
         AreaTrendMarkdown.render(md, "Suas notas por área nas partidas anteriores",
                 "Notas de 0 a 10 que o coach deu nas partidas que você revisou antes desta.", areaTrends);
         context(md, a);
+        gsi(md, a);
         if (!a.replayParsed()) {
             md.append("## Replay ainda não analisado\n\n")
                     .append("A OpenDota ainda não analisou o replay desta partida, então fase de rotas, mortes, ")
@@ -217,6 +218,54 @@ public class MatchAnalysisMarkdownRenderer {
             for (PhasePower p : c.power()) {
                 md.append("| ").append(p.phase()).append(" | ").append(p.yourTeam() == null ? NONE : pct(p.yourTeam()))
                         .append(" | ").append(p.enemyTeam() == null ? NONE : pct(p.enemyTeam())).append(" |\n");
+            }
+            md.append('\n');
+        }
+    }
+
+    private static void gsi(StringBuilder md, MatchAnalysis a) {
+        MatchAnalysis.GsiInsights g = a.gsi();
+        if (g == null) {
+            return;
+        }
+        md.append("## Da sua gravação (GSI)\n\n");
+        md.append("Números gravados pelo Game State Integration no seu computador durante a partida, segundo a ")
+                .append("segundo. Não dependem do replay.\n\n");
+        if (!g.phases().isEmpty()) {
+            md.append("| Fase | Ouro médio na mão (vivo) | Maior ouro na mão | Last hits por minuto |\n")
+                    .append("|---|---:|---:|---:|\n");
+            for (MatchAnalysis.GsiPhase p : g.phases()) {
+                md.append("| ").append(p.label()).append(" | ").append(Math.round(p.averageGold())).append(" | ")
+                        .append(p.maxGold()).append(" | ").append(dec(p.lastHitsPerMinute())).append(" |\n");
+            }
+            md.append('\n');
+        }
+        md.append("- Tempo com 2000 de ouro ou mais na mão, vivo: ").append(minutes(g.secondsUnspent()))
+                .append(" de ").append(minutes(g.secondsAlive())).append(" vivo.\n");
+        md.append("- Minutos inteiros, a partir do 10º, vivo e sem nenhum last hit: ")
+                .append(g.minutesWithoutLastHit()).append(".\n");
+        md.append("- Tempo morto: ").append(minutes(g.secondsDead())).append(".\n\n");
+        if (!g.deaths().isEmpty()) {
+            md.append("### Suas mortes pela gravação\n\n");
+            md.append("Região aproximada pela posição um segundo antes da morte.\n\n");
+            md.append("| Tempo | Onde | Ouro na mão | Buyback | Renasceu em | Com smoke |\n")
+                    .append("|---|---|---:|---|---:|---|\n");
+            for (MatchAnalysis.GsiDeath d : g.deaths()) {
+                md.append("| ").append(clock(d.clock())).append(" | ").append(d.region()).append(" | ")
+                        .append(d.gold()).append(" | ")
+                        .append(d.buybackAvailable() ? "disponível (" + d.buybackCost() + ")"
+                                : "indisponível (" + d.buybackCost() + ")")
+                        .append(" | ").append(d.respawnSeconds()).append(" s | ").append(d.smoked() ? "sim" : "não")
+                        .append(" |\n");
+            }
+            md.append('\n');
+        }
+        if (!g.items().isEmpty()) {
+            md.append("### Itens prontos pela gravação\n\n");
+            md.append("Segundo em que cada item principal apareceu no seu inventário ou no estoque.\n\n");
+            md.append("| Item | Pronto aos |\n|---|---:|\n");
+            for (MatchAnalysis.GsiItem i : g.items()) {
+                md.append("| ").append(escape(i.name())).append(" | ").append(clock(i.readySeconds())).append(" |\n");
             }
             md.append('\n');
         }

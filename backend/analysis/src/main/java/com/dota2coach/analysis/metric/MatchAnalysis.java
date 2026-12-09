@@ -57,7 +57,8 @@ public record MatchAnalysis(
         List<ItemTimingLine> itemTimings,
         PlayDetails play,
         List<ProfileXRay.VersusLine> recordVsEnemies,
-        DraftReview draftReview) {
+        DraftReview draftReview,
+        GsiInsights gsi) {
 
     public MatchAnalysis {
         percentiles = Map.copyOf(percentiles);
@@ -397,4 +398,42 @@ public record MatchAnalysis(
             int knownEnemiesWithData,
             WinLoss yourRecent,
             Double bracketWinRate) {}
+
+    /**
+     * O que a gravação do GSI do jogador mostra, ou nulo sem gravação da partida.
+     *
+     * @param secondsUnspent segundos vivo com {@code 2000} de ouro ou mais na mão
+     * @param minutesWithoutLastHit minutos inteiros, a partir do 10º, vivo e sem nenhum last hit
+     * @param items segundo em que cada item principal apareceu no inventário ou no estoque
+     */
+    public record GsiInsights(
+            List<GsiPhase> phases,
+            int secondsAlive,
+            int secondsDead,
+            int secondsUnspent,
+            List<GsiDeath> deaths,
+            int minutesWithoutLastHit,
+            List<GsiItem> items) {
+
+        public GsiInsights {
+            phases = List.copyOf(phases);
+            deaths = List.copyOf(deaths);
+            items = List.copyOf(items);
+        }
+    }
+
+    /** Ouro na mão (vivo) e last hits por minuto numa fase da partida. */
+    public record GsiPhase(String label, double averageGold, int maxGold, double lastHitsPerMinute) {}
+
+    /**
+     * Uma morte vista pela gravação.
+     *
+     * @param region região aproximada do mapa onde estava um segundo antes
+     * @param gold ouro na mão ao morrer
+     * @param buybackAvailable se tinha ouro e o buyback estava pronto
+     */
+    public record GsiDeath(int clock, String region, int gold, boolean buybackAvailable, int buybackCost,
+            int respawnSeconds, boolean smoked) {}
+
+    public record GsiItem(String name, int readySeconds) {}
 }

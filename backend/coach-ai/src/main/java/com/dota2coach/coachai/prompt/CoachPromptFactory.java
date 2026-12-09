@@ -136,6 +136,10 @@ public final class CoachPromptFactory {
             - Se vier a seção "Seu histórico contra estes adversários", comente em uma frase os adversários \
             contra quem ele costuma perder, citando as partidas e a vitória, e ligue isso ao que a partida mostrou \
             quando os números permitirem. Com menos de 5 partidas contra um herói, não tire conclusão.
+            - Se vier a seção "Da sua gravação (GSI)", use-a: são dados exatos do computador do jogador, segundo \
+            a segundo. Ouro parado muito tempo, mortes na selva inimiga ou com buyback disponível e não usado, e \
+            minutos sem last hit são bons pontos concretos. Com ela, mortes e itens podem ser comentados mesmo sem \
+            replay analisado. A região da morte é aproximada.
             - Se vier a seção "Revisão do draft", escreva uma seção chamada "Revisão do draft" com no máximo 4 \
             frases: se o pick dele encaixava bem contra estes adversários, citando a vitória média; se um herói do \
             pool dele encaixava melhor, considerando quantos adversários já estavam escolhidos quando ele escolheu \
