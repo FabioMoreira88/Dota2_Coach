@@ -96,7 +96,8 @@ class PartidaCommandTest {
 
     private PartidaCommand command(Long accountId, boolean comment, String apiKey) {
         PartidaProperties props = new PartidaProperties(MATCH, accountId, Position.MID,
-                dir.resolve("fase0/partida-{matchId}.md").toString(), ZoneId.of("UTC"), comment, null);
+                dir.resolve("fase0/partida-{matchId}.md").toString(), ZoneId.of("UTC"), comment, null,
+                dir.resolve("gsi").toString());
         CoachProperties coach = new CoachProperties(null, null, null, null, Map.of("claude",
                 new CoachProperties.Provider(ProviderType.ANTHROPIC, null, apiKey, "claude-opus-5-5", true, true,
                         "high", 4.0, 20.0, null)));
@@ -142,6 +143,26 @@ class PartidaCommandTest {
                 Map.of(SNIPER, new Hero(SNIPER, "Sniper", "agi", List.of())), Map.of(), Map.of(), Map.of(), Map.of(),
                 Map.of(), NOW), Position.MID);
         return new XRayReport(ACCOUNT, Position.MID, NOW, 3, objectMapper.writeValueAsString(xRay), "# Raio-X");
+    }
+
+    @Test
+    void usaAGravacaoDoGsiQuandoExiste() throws Exception {
+        when(matchDataService.collect(eq(MATCH), eq(ACCOUNT), anyList())).thenReturn(Optional.of(snapshot(true)));
+        when(history.latest(ACCOUNT)).thenReturn(Optional.empty());
+        Files.createDirectories(dir.resolve("gsi"));
+        String line = "{\"map\":{\"matchid\":\"" + MATCH + "\",\"game_state\":"
+                + "\"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS\",\"clock_time\":%d,\"win_team\":\"none\"},"
+                + "\"player\":{\"team_name\":\"radiant\",\"gold\":100},"
+                + "\"hero\":{\"id\":" + SNIPER + ",\"alive\":true,\"xpos\":0,\"ypos\":0}}\n";
+        try (var out = new java.util.zip.GZIPOutputStream(Files.newOutputStream(dir.resolve("gsi/" + MATCH
+                + ".jsonl.gz")))) {
+            out.write((line.formatted(0) + line.formatted(1)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        command(ACCOUNT).run(new DefaultApplicationArguments());
+
+        assertThat(Files.readString(dir.resolve("fase0/partida-9083198111.md")))
+                .contains("## Da sua gravação (GSI)");
     }
 
     @Test
