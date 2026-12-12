@@ -7,21 +7,32 @@ import { POSITION_LABELS, POSITIONS, type Position } from "@/lib/labels";
 import { JobProgress } from "./JobProgress";
 import { useCurrentJob } from "./useCurrentJob";
 
-/** Analisa uma partida pelo id, com a posição informada (editável) e o comentário opcional do coach. */
-export function AnalisarPartida({ position }: { position?: Position }) {
-  const [matchId, setMatchId] = useState("");
+/**
+ * Analisa uma partida, com a posição informada (editável) e o comentário opcional do coach. Sem {@code matchId} o
+ * jogador digita o id; com ele, o formulário vem sem a caixa (lista de partidas, tela da análise).
+ */
+export function AnalisarPartida({
+  position,
+  matchId: fixedMatchId,
+  bare = false,
+}: {
+  position?: Position;
+  matchId?: number;
+  bare?: boolean;
+}) {
+  const [matchId, setMatchId] = useState(fixedMatchId != null ? String(fixedMatchId) : "");
   const [matchPosition, setMatchPosition] = useState<Position | undefined>(position);
   const [comment, setComment] = useState(true);
   const usage = useAiUsage();
   const start = useStartMatch();
-  const { jobId, setStarted, anyRunning } = useCurrentJob("PARTIDA");
+  const { jobId, setStarted, anyRunning } = useCurrentJob("PARTIDA", fixedMatchId);
   const remaining = usage.data?.remaining;
   const noAi = remaining === 0;
   const id = Number(matchId);
   const validId = /^\d{6,12}$/.test(matchId) && Number.isSafeInteger(id);
 
-  return (
-    <Card title="Analisar uma partida">
+  const content = (
+    <>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -35,16 +46,18 @@ export function AnalisarPartida({ position }: { position?: Position }) {
         }}
       >
         <div className="flex flex-wrap gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Id da partida
-            <input
-              inputMode="numeric"
-              value={matchId}
-              onChange={(e) => setMatchId(e.target.value.trim())}
-              placeholder="9129262678"
-              className="w-44 rounded border border-border bg-background px-2 py-1.5"
-            />
-          </label>
+          {fixedMatchId == null && (
+            <label className="flex flex-col gap-1 text-sm">
+              Id da partida
+              <input
+                inputMode="numeric"
+                value={matchId}
+                onChange={(e) => setMatchId(e.target.value.trim())}
+                placeholder="9129262678"
+                className="w-44 rounded border border-border bg-background px-2 py-1.5"
+              />
+            </label>
+          )}
           <label className="flex flex-col gap-1 text-sm">
             Sua posição nesta partida
             <select
@@ -75,9 +88,11 @@ export function AnalisarPartida({ position }: { position?: Position }) {
             </span>
           )}
         </label>
-        <p className="text-xs text-muted">
-          O id aparece no histórico de partidas do Dota, no Dotabuff e na OpenDota. Só partidas já terminadas.
-        </p>
+        {fixedMatchId == null && (
+          <p className="text-xs text-muted">
+            O id aparece no histórico de partidas do Dota, no Dotabuff e na OpenDota. Só partidas já terminadas.
+          </p>
+        )}
         {start.isError && (
           <p role="alert" className="text-sm text-bad">
             {start.error.message}
@@ -96,6 +111,7 @@ export function AnalisarPartida({ position }: { position?: Position }) {
           <JobProgress id={jobId} />
         </div>
       )}
-    </Card>
+    </>
   );
+  return bare ? content : <Card title="Analisar uma partida">{content}</Card>;
 }

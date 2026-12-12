@@ -28,6 +28,9 @@ export function AccountMenu() {
         <Link href="/raio-x" className="hover:underline">
           Raio-X
         </Link>
+        <Link href="/partidas" className="hover:underline">
+          Partidas
+        </Link>
       </nav>
       <span className="text-muted">{me.data.profile?.personaName ?? `Conta ${me.data.accountId}`}</span>
       <button

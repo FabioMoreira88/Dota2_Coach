@@ -1,0 +1,35 @@
+package com.dota2coach.api.service;
+
+import com.dota2coach.api.dto.response.MatchReviewSummaryResponse;
+import com.dota2coach.api.dto.response.RecentMatchResponse;
+import com.dota2coach.collector.service.RecentMatchService;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+
+/** Partidas recentes do jogador (OpenDota) marcando as que já têm análise no app. */
+@Service
+public class MyMatchesService {
+
+    private final RecentMatchService recent;
+    private final MeReadService read;
+
+    public MyMatchesService(RecentMatchService recent, MeReadService read) {
+        this.recent = recent;
+        this.read = read;
+    }
+
+    public List<RecentMatchResponse> recentMatches(long accountId) {
+        Map<Long, MatchReviewSummaryResponse> reviews = read.matchReviews(accountId).stream()
+                .collect(Collectors.toMap(MatchReviewSummaryResponse::matchId, Function.identity(), (a, b) -> a));
+        Map<Integer, String> heroes = recent.heroNames();
+        return recent.recent(accountId).stream().map(m -> {
+            MatchReviewSummaryResponse review = reviews.get(m.matchId());
+            return new RecentMatchResponse(m.matchId(), m.startTime(), m.duration().toSeconds(), m.heroId(),
+                    heroes.get(m.heroId()), m.won(), m.kills(), m.deaths(), m.assists(), m.ranked(), m.parsed(),
+                    review != null, review != null && review.commented());
+        }).toList();
+    }
+}
