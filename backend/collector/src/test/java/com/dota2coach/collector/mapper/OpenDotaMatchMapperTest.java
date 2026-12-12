@@ -147,8 +147,10 @@ class OpenDotaMatchMapperTest {
         assertThat(me.observersPlaced()).isEqualTo(1);
         assertThat(me.sentriesPlaced()).isEqualTo(2);
         assertThat(me.laneEfficiencyPct()).isEqualTo(78);
-        assertThat(me.benchmarkPercentiles()).containsEntry(BenchmarkMetric.GOLD_PER_MIN, 0.62)
-                .doesNotContainKey(BenchmarkMetric.DEATHS_PER_MIN);
+        assertThat(me.benchmarkPercentiles()).containsEntry(BenchmarkMetric.GOLD_PER_MIN, 0.62);
+        assertThat(me.benchmarkPercentiles().get(BenchmarkMetric.DEATHS_PER_MIN))
+                .as("a OpenDota dá pct 0,99 para quem morre pouco; aqui vira percentil baixo")
+                .isCloseTo(0.01, org.assertj.core.api.Assertions.within(1e-9));
         assertThat(me.lastHitsAt10Percentile()).isEqualTo(0.45);
         assertThat(me.killLog()).containsExactly(new MatchPlayer.Kill(700, 74));
         assertThat(match.players().get(1).accountId()).isNull();

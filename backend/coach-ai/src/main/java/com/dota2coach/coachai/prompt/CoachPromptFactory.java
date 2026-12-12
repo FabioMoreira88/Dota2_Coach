@@ -132,7 +132,8 @@ public final class CoachPromptFactory {
             - Se os focos atuais do jogador vierem junto, diga em uma frase por foco se esta partida avançou, \
             ficou igual ou recuou nele, citando o número. Quando a análise tiver a seção "Seus focos nesta \
             partida", use os números e o resultado dela, que foram calculados pelo app; um foco marcado como "não \
-            se aplica" (outro herói, por exemplo) fica sem dados novos nesta partida.
+            se aplica" (outro herói, por exemplo) fica sem dados novos nesta partida. Repita o resultado com as \
+            mesmas palavras da tabela (por exemplo, "atingiu a meta"), sem trocar por "avançou".
             - Se vier a seção "Seu histórico contra estes adversários", comente em uma frase os adversários \
             contra quem ele costuma perder, citando as partidas e a vitória, e ligue isso ao que a partida mostrou \
             quando os números permitirem. Com menos de 5 partidas contra um herói, não tire conclusão.
