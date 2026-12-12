@@ -27,7 +27,7 @@ const COMMON = {
 };
 
 describe("Partidas", () => {
-  it("lista as partidas marcando as analisadas e abre o Analisar com a posição informada", async () => {
+  it("lista as partidas e abre o Analisar com a posição estimada, que o jogador pode trocar", async () => {
     stubApi({
       ...COMMON,
       "GET /api/v1/me/partidas": {
@@ -44,7 +44,15 @@ describe("Partidas", () => {
             analyzed: true,
             commented: true,
           },
-          { matchId: 9128000000, heroName: "Puck", won: false, replayParsed: false, analyzed: false },
+          {
+            matchId: 9128000000,
+            heroName: "Puck",
+            won: false,
+            replayParsed: false,
+            analyzed: false,
+            estimatedPosition: "SOFT_SUPPORT",
+            estimatedBasis: "rota difícil, farm de suporte",
+          },
         ],
       },
     });
@@ -57,8 +65,18 @@ describe("Partidas", () => {
     expect(screen.getByRole("link", { name: "Puck" })).toHaveAttribute("href", "/partidas/9128000000");
     expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Analisar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analisar de novo" }));
     expect(screen.getByLabelText("Sua posição nesta partida")).toHaveValue("MID");
+    expect(screen.queryByText("estimada")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Analisar de novo" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Analisar" }));
+    const select = screen.getByLabelText("Sua posição nesta partida");
+    expect(select).toHaveValue("SOFT_SUPPORT");
+    expect(screen.getByText("estimada")).toBeInTheDocument();
+    expect(screen.getByText(/rota difícil, farm de suporte/)).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: "HARD_SUPPORT" } });
+    expect(screen.queryByText("estimada")).not.toBeInTheDocument();
   });
 
   it("carrega mais partidas em páginas de 20", async () => {
