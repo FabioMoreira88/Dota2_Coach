@@ -56,6 +56,11 @@ dota2coach:
     connect-timeout: 5s
     read-timeout: 30s
     cache-ttl: 15m
+  # Raio-X e análise de partida pedidos pelo navegador.
+  jobs:
+    # Diagnósticos e comentários do coach (IA paga) por conta e por dia.
+    ai-daily-limit: ${AI_DAILY_LIMIT:5}
+    threads: 2
   coach:
     providers:
       claude:

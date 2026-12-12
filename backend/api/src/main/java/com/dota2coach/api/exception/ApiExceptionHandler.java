@@ -1,6 +1,7 @@
 package com.dota2coach.api.exception;
 
 import com.dota2coach.api.dto.response.ErrorResponse;
+import com.dota2coach.api.service.JobRejectedException;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.exception.PlayerNotFoundException;
 import com.dota2coach.core.exception.ResourceNotFoundException;
@@ -8,6 +9,7 @@ import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -44,6 +46,16 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse invalidRequest(Exception e) {
         return new ErrorResponse("INVALID_REQUEST", "Parâmetro inválido.");
+    }
+
+    @ExceptionHandler(JobRejectedException.class)
+    public ResponseEntity<ErrorResponse> jobRejected(JobRejectedException e) {
+        HttpStatus status = switch (e.reason()) {
+            case POSITION_REQUIRED, ALREADY_RUNNING -> HttpStatus.CONFLICT;
+            case AI_LIMIT_REACHED -> HttpStatus.TOO_MANY_REQUESTS;
+            case AI_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+        };
+        return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
     }
 
     @ExceptionHandler(ExternalServiceUnavailableException.class)

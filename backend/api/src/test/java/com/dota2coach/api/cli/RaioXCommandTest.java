@@ -15,6 +15,8 @@ import com.dota2coach.analysis.report.XRayMarkdownRenderer;
 import com.dota2coach.api.config.CoachConfig.CoachClientFactory;
 import com.dota2coach.api.config.CoachProperties;
 import com.dota2coach.api.config.RaioXProperties;
+import com.dota2coach.api.service.CoachProviders;
+import com.dota2coach.api.service.XRayGenerationService;
 import com.dota2coach.coachai.client.CoachModelClient;
 import com.dota2coach.coachai.client.CoachReply;
 import com.dota2coach.coachai.enums.ProviderType;
@@ -91,9 +93,11 @@ class RaioXCommandTest {
                 return new CoachReply(replyText, "claude-opus-5-5", 5000, 4000, Duration.ofSeconds(40));
             }
         };
-        return new RaioXCommand(snapshotService, new XRayCalculator(), new XRayMarkdownRenderer(props.zone()), props,
-                history, reviews, JsonMapper.builder().findAndAddModules().build(), coach, factory,
+        XRayGenerationService generation = new XRayGenerationService(snapshotService, new XRayCalculator(),
+                new XRayMarkdownRenderer(props.zone()), history, reviews,
+                JsonMapper.builder().findAndAddModules().build(), new CoachProviders(coach, factory),
                 Clock.fixed(Instant.parse("2026-11-13T12:00:00Z"), ZoneOffset.UTC));
+        return new RaioXCommand(generation, props);
     }
 
     private static ProfileSnapshot emptySnapshot() {

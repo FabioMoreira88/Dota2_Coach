@@ -46,6 +46,15 @@ Depois do login pela Steam (passo 6), no mesmo navegador:
 - `GET /api/v1/me/partidas/analises` e `GET /api/v1/me/partidas/{matchId}/analise`: partidas analisadas, com o comentário do coach e as notas.
 - `PUT /api/v1/me/posicao` com `{"position":"MID"}`: posição principal (`CARRY`, `MID`, `OFFLANE`, `SOFT_SUPPORT`, `HARD_SUPPORT`). Precisa do cabeçalho `X-XSRF-TOKEN` com o valor do cookie `XSRF-TOKEN`.
 
+Pelo navegador também dá para começar as tarefas longas, que rodam em segundo plano (uma por conta de cada vez):
+
+- `POST /api/v1/me/raio-x` com `{"diagnose":true}`: gera um Raio-X com a posição informada e, com `diagnose`, o diagnóstico do coach.
+- `POST /api/v1/me/partidas/{matchId}/analise` com `{"comment":true}` (e `"position"` opcional; sem ela vale a posição principal): analisa a partida.
+- As duas respondem `202` com o job. `GET /api/v1/jobs/{id}` mostra o andamento (`QUEUED`, `RUNNING`, `DONE` ou `FAILED`), o passo atual, a mensagem final e o `resultId` (id do Raio-X ou da partida). `GET /api/v1/me/jobs` lista os últimos.
+- `GET /api/v1/me/uso-ia`: quantas vezes o coach foi usado hoje. O limite diário por conta é `AI_DAILY_LIMIT` no `.env` (padrão 5); acima dele a API responde `429`. Sem a chave da IA, os pedidos com coach respondem `503` antes de gastar qualquer coisa.
+
+Os comandos de linha de comando usam os mesmos serviços e não contam no limite.
+
 O contrato OpenAPI fica em <http://localhost:8080/v3/api-docs>; o front gera os tipos a partir dele.
 
 ## Raio-X do perfil (linha de comando)
