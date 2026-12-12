@@ -145,7 +145,8 @@ public class XRayCalculator {
                             average(games, MatchRecord::goldPerMin),
                             average(games, MatchRecord::xpPerMin),
                             meta.winRate(heroId),
-                            meta.pickRate(heroId));
+                            meta.pickRate(heroId),
+                            mainLane(games));
                 })
                 .sorted(Comparator.comparingInt((HeroLine h) -> h.recent().games()).reversed()
                         .thenComparing(Comparator.comparingInt((HeroLine h) -> h.allTime().games()).reversed())
@@ -301,6 +302,22 @@ public class XRayCalculator {
 
     private static List<Integer> concat(List<Integer> a, List<Integer> b) {
         return Stream.concat(a.stream(), b.stream()).toList();
+    }
+
+    /** Rota mais jogada nas partidas com rota conhecida; no empate, a da partida mais recente. Nulo sem nenhuma. */
+    static Lane mainLane(List<MatchRecord> games) {
+        Map<Lane, Integer> count = new EnumMap<>(Lane.class);
+        Lane best = null;
+        for (MatchRecord m : games) {
+            if (m.lane() == null || m.lane() == Lane.UNKNOWN) {
+                continue;
+            }
+            int n = count.merge(m.lane(), 1, Integer::sum);
+            if (best == null || n > count.get(best)) {
+                best = m.lane();
+            }
+        }
+        return best;
     }
 
     /**

@@ -66,6 +66,8 @@ public record ProfileXRay(
      *
      * @param bracketWinRate taxa de vitória do herói na faixa do jogador (meta), ou nulo sem dados
      * @param bracketPickRate fração das partidas da faixa em que o herói aparece, ou nulo sem dados
+     * @param mainLane rota em que o jogador mais jogou com o herói nas partidas recentes com replay analisado, ou
+     *     nulo quando nenhuma tem a rota (e nos Raio-X antigos)
      */
     public record HeroLine(
             int heroId,
@@ -76,7 +78,14 @@ public record ProfileXRay(
             double goldPerMin,
             double xpPerMin,
             Double bracketWinRate,
-            Double bracketPickRate) {}
+            Double bracketPickRate,
+            Lane mainLane) {
+
+        /** Se o herói conta no pool da posição; veja {@link PatchMetaCalculator#playedIn}. */
+        public boolean playedIn(Position position) {
+            return PatchMetaCalculator.playedIn(this, position);
+        }
+    }
 
     public record LaneLine(Lane lane, WinLoss result) {}
 
