@@ -1,0 +1,227 @@
+package com.dota2coach.api.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.dota2coach.api.config.JobProperties;
+import com.dota2coach.api.service.JobRejectedException.Reason;
+import com.dota2coach.core.enums.JobStatus;
+import com.dota2coach.core.enums.JobType;
+import com.dota2coach.core.enums.Position;
+import com.dota2coach.core.exception.ExternalServiceUnavailableException;
+import com.dota2coach.core.model.Job;
+import com.dota2coach.core.model.MatchReview;
+import com.dota2coach.core.model.XRayReport;
+import com.dota2coach.core.repository.JobRepository;
+import com.dota2coach.core.service.PlayerProfileService;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+
+/** Regras dos jobs com o banco de verdade (H2 com as migrações) e a fila rodando na hora. */
+@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+class JobServiceTest {
+
+    private static final long ACCOUNT = 34839344L;
+    private static final long MATCH = 9129262678L;
+    // 20:00 UTC = 17:00 em São Paulo; o "dia" do limite começa às 03:00 UTC.
+    private static final Instant NOW = Instant.parse("2026-12-12T20:00:00Z");
+
+    @Autowired
+    private JobRepository jobs;
+
+    private final PlayerProfileService profiles = mock(PlayerProfileService.class);
+    private final XRayGenerationService xRays = mock(XRayGenerationService.class);
+    private final MatchAnalysisService matches = mock(MatchAnalysisService.class);
+    private final CoachProviders coach = mock(CoachProviders.class);
+    private JobService service;
+
+    @BeforeEach
+    void setUp() {
+        JobProperties props = new JobProperties(2, ZoneId.of("America/Sao_Paulo"), null, null, null, "gsi");
+        service = new JobService(jobs, profiles, xRays, matches, coach, props, Runnable::run,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        when(profiles.position(ACCOUNT)).thenReturn(Optional.of(Position.MID));
+        XRayReport report = mock(XRayReport.class);
+        when(report.getId()).thenReturn(42L);
+        when(xRays.generate(eq(ACCOUNT), any(), anyInt(), any()))
+                .thenReturn(new XRayGenerationService.Generated(report, null, null, 0));
+    }
+
+    private Job reload(Job job) {
+        return jobs.findById(job.getId()).orElseThrow();
+    }
+
+    private MatchAnalysisService.Analyzed analyzed(boolean parsed, boolean gsi) {
+        return new MatchAnalysisService.Analyzed(mock(MatchReview.class), null, parsed, gsi);
+    }
+
+    @Test
+    void raioXSemDiagnosticoTerminaComOIdDoRelatorio() {
+        Job job = reload(service.startXRay(ACCOUNT, false));
+
+        assertThat(job.getStatus()).isEqualTo(JobStatus.DONE);
+        assertThat(job.getType()).isEqualTo(JobType.RAIO_X);
+        assertThat(job.getPosition()).isEqualTo(Position.MID);
+        assertThat(job.getResultId()).isEqualTo(42L);
+        assertThat(job.getMessage()).isEqualTo("Raio-X pronto.");
+        assertThat(job.isUsesAi()).isFalse();
+        verify(xRays, never()).diagnose(any(), any(), any());
+        assertThat(service.aiUsage(ACCOUNT).usedToday()).isZero();
+    }
+
+    @Test
+    void raioXComDiagnosticoChamaOCoachEContaNoLimite() {
+        Job job = reload(service.startXRay(ACCOUNT, true));
+
+        assertThat(job.getStatus()).isEqualTo(JobStatus.DONE);
+        assertThat(job.getMessage()).isEqualTo("Raio-X e diagnóstico prontos.");
+        verify(xRays).diagnose(any(), eq("claude"), any());
+        assertThat(service.aiUsage(ACCOUNT)).isEqualTo(new JobService.AiUsage(2, 1));
+    }
+
+    @Test
+    void semPosicaoInformadaNaoComeca() {
+        when(profiles.position(ACCOUNT)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.startXRay(ACCOUNT, false))
+                .isInstanceOfSatisfying(JobRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.POSITION_REQUIRED));
+        assertThat(jobs.count()).isZero();
+    }
+
+    @Test
+    void umJobPorContaDeCadaVez() {
+        jobs.save(new Job(ACCOUNT, JobType.RAIO_X, null, Position.MID, false, NOW));
+
+        assertThatThrownBy(() -> service.startXRay(ACCOUNT, false))
+                .isInstanceOfSatisfying(JobRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.ALREADY_RUNNING));
+        // Outra conta não é afetada.
+        when(profiles.position(1L)).thenReturn(Optional.of(Position.CARRY));
+        when(xRays.generate(eq(1L), any(), anyInt(), any())).thenThrow(new IllegalStateException("x"));
+        assertThat(service.startXRay(1L, false)).isNotNull();
+    }
+
+    @Test
+    void limiteDiarioDaIaContaSoHojeESemAsFalhas() {
+        Job yesterday = new Job(ACCOUNT, JobType.RAIO_X, null, Position.MID, true,
+                Instant.parse("2026-12-12T02:59:00Z"));
+        yesterday.done("ok", NOW);
+        Job failed = new Job(ACCOUNT, JobType.RAIO_X, null, Position.MID, true, NOW);
+        failed.fail("erro", NOW);
+        jobs.save(yesterday);
+        jobs.save(failed);
+        assertThat(service.aiUsage(ACCOUNT).usedToday()).isZero();
+
+        when(matches.analyze(anyLong(), anyLong(), any(), any(), any())).thenReturn(analyzed(true, false));
+        service.startXRay(ACCOUNT, true);
+        service.startMatch(ACCOUNT, MATCH, null, false);
+        service.startMatch(ACCOUNT, MATCH, null, true);
+
+        assertThat(service.aiUsage(ACCOUNT)).isEqualTo(new JobService.AiUsage(2, 2));
+        assertThatThrownBy(() -> service.startXRay(ACCOUNT, true))
+                .isInstanceOfSatisfying(JobRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED));
+        // Sem IA continua liberado.
+        assertThat(reload(service.startXRay(ACCOUNT, false)).getStatus()).isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void iaSemChaveRecusaAntesDeComecar() {
+        doThrow(new IllegalStateException("Falta a chave do provedor 'claude' no .env")).when(coach).require("claude");
+
+        assertThatThrownBy(() -> service.startXRay(ACCOUNT, true))
+                .isInstanceOfSatisfying(JobRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(Reason.AI_UNAVAILABLE);
+                    assertThat(e.getMessage()).doesNotContain(".env");
+                });
+        assertThat(jobs.count()).isZero();
+    }
+
+    @Test
+    void falhaDaOpenDotaViraMensagemParaOJogador() {
+        when(xRays.generate(eq(ACCOUNT), any(), anyInt(), any()))
+                .thenThrow(new ExternalServiceUnavailableException("OpenDota", new RuntimeException("timeout")));
+
+        Job job = reload(service.startXRay(ACCOUNT, true));
+
+        assertThat(job.getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(job.getMessage()).isEqualTo("A OpenDota não respondeu agora. Tente de novo em alguns minutos.");
+        assertThat(service.aiUsage(ACCOUNT).usedToday()).as("falha não gasta o limite").isZero();
+    }
+
+    @Test
+    void partidaUsaAPosicaoInformadaParaElaOuAPrincipal() {
+        when(matches.analyze(anyLong(), anyLong(), any(), any(), any())).thenReturn(analyzed(true, false));
+
+        Job job = reload(service.startMatch(ACCOUNT, MATCH, Position.SOFT_SUPPORT, false));
+        Job other = reload(service.startMatch(ACCOUNT, MATCH, null, false));
+
+        assertThat(job.getPosition()).isEqualTo(Position.SOFT_SUPPORT);
+        assertThat(job.getResultId()).isEqualTo(MATCH);
+        assertThat(job.getMessage()).isEqualTo("Análise pronta.");
+        assertThat(other.getPosition()).isEqualTo(Position.MID);
+        verify(matches).analyze(eq(MATCH), eq(ACCOUNT), eq(Position.SOFT_SUPPORT), any(), any());
+    }
+
+    @Test
+    void partidaSemReplayNemGsiNaoChamaOCoachENaoGastaOLimite() {
+        when(matches.analyze(anyLong(), anyLong(), any(), any(), any())).thenReturn(analyzed(false, false));
+
+        Job job = reload(service.startMatch(ACCOUNT, MATCH, null, true));
+
+        assertThat(job.getStatus()).isEqualTo(JobStatus.DONE);
+        assertThat(job.isUsesAi()).isFalse();
+        assertThat(job.getMessage()).contains("sem o comentário do coach").contains("15 minutos");
+        verify(matches, never()).comment(any(), any(), any());
+        assertThat(service.aiUsage(ACCOUNT).usedToday()).isZero();
+    }
+
+    @Test
+    void contaQueNaoEstaNaPartidaFalhaComAMensagemDoApp() {
+        when(matches.analyze(anyLong(), anyLong(), any(), any(), any())).thenThrow(new IllegalArgumentException(
+                "A conta 34839344 não aparece na partida 1 (ou está com os dados públicos desligados)."));
+
+        Job job = reload(service.startMatch(ACCOUNT, 1L, null, true));
+
+        assertThat(job.getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(job.getMessage()).startsWith("A conta 34839344 não aparece na partida 1");
+    }
+
+    @Test
+    void jobDeOutraContaNaoAparece() {
+        Job job = service.startXRay(ACCOUNT, false);
+
+        assertThat(service.find(ACCOUNT, job.getId())).isPresent();
+        assertThat(service.find(1L, job.getId())).isEmpty();
+        assertThat(service.recent(1L)).isEmpty();
+        assertThat(service.recent(ACCOUNT)).hasSize(1);
+    }
+
+    @Test
+    void jobsInterrompidosPeloReinicioViramFalha() {
+        Job queued = jobs.save(new Job(ACCOUNT, JobType.RAIO_X, null, Position.MID, true, NOW));
+
+        service.failInterrupted();
+
+        Job job = reload(queued);
+        assertThat(job.getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(job.getMessage()).contains("reiniciou");
+    }
+}

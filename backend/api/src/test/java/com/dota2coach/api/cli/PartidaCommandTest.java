@@ -18,6 +18,8 @@ import com.dota2coach.analysis.report.MatchAnalysisMarkdownRenderer;
 import com.dota2coach.api.config.CoachConfig.CoachClientFactory;
 import com.dota2coach.api.config.CoachProperties;
 import com.dota2coach.api.config.PartidaProperties;
+import com.dota2coach.api.service.CoachProviders;
+import com.dota2coach.api.service.MatchAnalysisService;
 import com.dota2coach.coachai.client.CoachModelClient;
 import com.dota2coach.coachai.client.CoachReply;
 import com.dota2coach.coachai.enums.ProviderType;
@@ -113,9 +115,10 @@ class PartidaCommandTest {
                 return new CoachReply(replyText, "claude-opus-5-5", 4000, 2000, Duration.ofSeconds(30));
             }
         };
-        return new PartidaCommand(matchDataService, new MatchAnalysisCalculator(),
-                new MatchAnalysisMarkdownRenderer(props.zone()), props, history, reviews, objectMapper, coach,
-                factory, Clock.fixed(Instant.parse("2026-11-14T20:00:00Z"), ZoneOffset.UTC));
+        MatchAnalysisService analysis = new MatchAnalysisService(matchDataService, new MatchAnalysisCalculator(),
+                new MatchAnalysisMarkdownRenderer(props.zone()), history, reviews, objectMapper,
+                new CoachProviders(coach, factory), Clock.fixed(Instant.parse("2026-11-14T20:00:00Z"), ZoneOffset.UTC));
+        return new PartidaCommand(analysis, props);
     }
 
     private static MatchSnapshot snapshot(boolean parsed) {

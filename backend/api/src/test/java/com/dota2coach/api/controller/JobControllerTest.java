@@ -1,0 +1,157 @@
+package com.dota2coach.api.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.dota2coach.api.config.SecurityConfig;
+import com.dota2coach.api.security.SteamPrincipal;
+import com.dota2coach.api.service.JobRejectedException;
+import com.dota2coach.api.service.JobRejectedException.Reason;
+import com.dota2coach.api.service.JobService;
+import com.dota2coach.core.enums.JobType;
+import com.dota2coach.core.enums.Position;
+import com.dota2coach.core.model.Job;
+import com.dota2coach.core.model.SteamId;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+@WebMvcTest(JobController.class)
+@Import(SecurityConfig.class)
+class JobControllerTest {
+
+    private static final long ACCOUNT = 34839344L;
+    private static final Instant NOW = Instant.parse("2026-12-12T20:00:00Z");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private JobService jobs;
+
+    private static RequestPostProcessor player() {
+        return authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new SteamPrincipal(SteamId.fromAccountId(ACCOUNT).steamId64()), null,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER"))));
+    }
+
+    private static Job job(long id, JobType type, Long matchId, boolean ai) {
+        Job job = new Job(ACCOUNT, type, matchId, Position.MID, ai, NOW);
+        ReflectionTestUtils.setField(job, "id", id);
+        return job;
+    }
+
+    @Test
+    void semLoginOuSemCsrfNadaComeca() throws Exception {
+        mvc.perform(post("/api/v1/me/raio-x").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/me/raio-x").with(player()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/jobs/1")).andExpect(status().isUnauthorized());
+        verify(jobs, never()).startXRay(anyLong(), anyBoolean());
+    }
+
+    @Test
+    void comecaORaioXEDevolveOJobNaFila() throws Exception {
+        when(jobs.startXRay(ACCOUNT, true)).thenReturn(job(5, JobType.RAIO_X, null, true));
+
+        mvc.perform(post("/api/v1/me/raio-x").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"diagnose\":true}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.type").value("RAIO_X"))
+                .andExpect(jsonPath("$.status").value("QUEUED"))
+                .andExpect(jsonPath("$.usesAi").value(true));
+    }
+
+    @Test
+    void comecaAAnaliseComAPosicaoDaPartida() throws Exception {
+        when(jobs.startMatch(ACCOUNT, 9129262678L, Position.SOFT_SUPPORT, false))
+                .thenReturn(job(6, JobType.PARTIDA, 9129262678L, false));
+
+        mvc.perform(post("/api/v1/me/partidas/9129262678/analise").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"position\":\"SOFT_SUPPORT\",\"comment\":false}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.matchId").value(9129262678L));
+    }
+
+    @Test
+    void recusasViramStatusComAMensagem() throws Exception {
+        when(jobs.startXRay(ACCOUNT, true)).thenThrow(new JobRejectedException(Reason.AI_LIMIT_REACHED, "limite"));
+        when(jobs.startXRay(ACCOUNT, false)).thenThrow(new JobRejectedException(Reason.ALREADY_RUNNING, "andamento"));
+        when(jobs.startMatch(anyLong(), anyLong(), any(), anyBoolean()))
+                .thenThrow(new JobRejectedException(Reason.AI_UNAVAILABLE, "indisponível"));
+
+        mvc.perform(post("/api/v1/me/raio-x").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"diagnose\":true}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("AI_LIMIT_REACHED"))
+                .andExpect(jsonPath("$.message").value("limite"));
+        mvc.perform(post("/api/v1/me/raio-x").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"diagnose\":false}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/me/partidas/1/analise").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":true}"))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void posicaoInvalidaOuPartidaInvalidaSao400() throws Exception {
+        mvc.perform(post("/api/v1/me/partidas/1/analise").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"position\":\"JUNGLE\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/me/partidas/0/analise").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void andamentoSoDaPropriaConta() throws Exception {
+        Job done = job(5, JobType.RAIO_X, null, false);
+        done.start(NOW);
+        done.result(42L);
+        done.done("Raio-X pronto.", NOW.plusSeconds(60));
+        when(jobs.find(ACCOUNT, 5)).thenReturn(Optional.of(done));
+        when(jobs.find(ACCOUNT, 6)).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/v1/jobs/5").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.resultId").value(42))
+                .andExpect(jsonPath("$.message").value("Raio-X pronto."));
+        mvc.perform(get("/api/v1/jobs/6").with(player())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void usoDaIaHoje() throws Exception {
+        when(jobs.aiUsage(ACCOUNT)).thenReturn(new JobService.AiUsage(5, 7));
+
+        mvc.perform(get("/api/v1/me/uso-ia").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dailyLimit").value(5))
+                .andExpect(jsonPath("$.usedToday").value(7))
+                .andExpect(jsonPath("$.remaining").value(0));
+    }
+}
