@@ -8,7 +8,7 @@ Coach pessoal de Dota 2: analisa o histórico público do jogador (heróis, role
 
 ```
 backend/    Java 21 + Spring Boot 3.5, Maven multi-módulo (core, collector, analysis, coach-ai, api)
-frontend/   Next.js + TypeScript (a partir da sprint 5)
+frontend/   Next.js + TypeScript (instruções em frontend/README.md)
 infra/      docker-compose para desenvolvimento local
 docs/adr/   decisões de arquitetura
 docs/fase0/ relatórios da fase de validação
@@ -34,9 +34,8 @@ Pré-requisitos: JDK 21, Docker Desktop, Node 22.
 4. Teste: <http://localhost:8080/api/v1/ping> deve responder `{"status":"ok", ...}`.
 5. Resumo público de um jogador pela OpenDota (account id de 32 bits, o "ID de amigo" do Dota):
    <http://localhost:8080/api/v1/players/34839344/summary>
-6. Login pela Steam: abra <http://localhost:8080/api/v1/auth/steam/login>, entre na Steam e, de volta
-   (o front ainda não existe, então a página de retorno em `localhost:3000` não abre), acesse
-   <http://localhost:8080/api/v1/me> no mesmo navegador para ver seu nome e medalha.
+6. Front-end: em outro terminal, `cd frontend`, `npm install` e `npm run dev` (precisa do Node 22 ou mais novo).
+   Abra <http://localhost:3000> e clique em "Entrar com a Steam"; de volta, o painel mostra seu nome.
 
 ## API do jogador logado
 
