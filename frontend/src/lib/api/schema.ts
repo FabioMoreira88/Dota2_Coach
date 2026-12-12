@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/evolucao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["evolution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{id}": {
         parameters: {
             query?: never;
@@ -468,6 +484,71 @@ export interface components {
             goals?: components["schemas"]["FocusGoalCheck"][];
             areaTrends?: components["schemas"]["AreaTrend"][];
             recentReviews?: components["schemas"]["MatchReviewSummaryResponse"][];
+        };
+        EvolutionResponse: {
+            xRays?: components["schemas"]["XRayPoint"][];
+            matchScores?: components["schemas"]["MatchScores"][];
+            goals?: components["schemas"]["GoalHistory"][];
+        };
+        GoalHistory: {
+            /** Format: date-time */
+            diagnosedAt?: string;
+            /** Format: int32 */
+            ordinal?: number;
+            title?: string;
+            /** @enum {string} */
+            metric?: "WIN_RATE" | "GOLD_PER_MIN" | "XP_PER_MIN" | "LAST_HITS_PER_MIN" | "HERO_DAMAGE_PER_MIN" | "DEATHS_PER_MATCH" | "KDA" | "LAST_HITS_AT_10" | "DENIES_AT_10" | "DEATHS_0_10" | "DEATHS_10_20" | "DEATHS_20_30" | "DEATHS_30_PLUS" | "SECONDS_DEAD";
+            heroName?: string;
+            /** Format: double */
+            baseline?: number;
+            /** Format: double */
+            target?: number;
+            /** Format: date-time */
+            reachedAt?: string;
+            /** Format: double */
+            current?: number;
+            /** @enum {string} */
+            status?: "REACHED" | "ADVANCED" | "SAME" | "WORSE" | "MISSED" | "NO_DATA" | "NOT_APPLICABLE";
+        };
+        MatchScores: {
+            /** Format: int64 */
+            matchId?: number;
+            /** Format: date-time */
+            scoredAt?: string;
+            /** Format: int32 */
+            lane?: number;
+            /** Format: int32 */
+            fights?: number;
+            /** Format: int32 */
+            items?: number;
+            /** Format: int32 */
+            vision?: number;
+            /** Format: int32 */
+            survival?: number;
+        };
+        XRayPoint: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: date-time */
+            collectedAt?: string;
+            /** Format: double */
+            winRate?: number;
+            /** Format: double */
+            goldPerMin?: number;
+            /** Format: double */
+            lastHitsAt10?: number;
+            /** Format: double */
+            deaths0to10?: number;
+            /** Format: double */
+            deaths10to20?: number;
+            /** Format: double */
+            deaths20to30?: number;
+            /** Format: double */
+            deaths30Plus?: number;
+            /** Format: double */
+            secondsDead?: number;
+            /** Format: double */
+            kda?: number;
         };
     };
     responses: never;
@@ -1123,6 +1204,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["JobResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    evolution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvolutionResponse"];
                 };
             };
             /** @description Bad Request */

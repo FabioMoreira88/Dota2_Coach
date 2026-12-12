@@ -31,6 +31,9 @@ export function AccountMenu() {
         <Link href="/partidas" className="hover:underline">
           Partidas
         </Link>
+        <Link href="/evolucao" className="hover:underline">
+          Evolução
+        </Link>
       </nav>
       <span className="text-muted">{me.data.profile?.personaName ?? `Conta ${me.data.accountId}`}</span>
       <button

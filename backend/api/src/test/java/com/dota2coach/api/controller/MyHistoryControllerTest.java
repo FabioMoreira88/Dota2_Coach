@@ -9,10 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.dota2coach.api.config.SecurityConfig;
+import com.dota2coach.api.dto.response.EvolutionResponse;
 import com.dota2coach.api.dto.response.PainelResponse;
 import com.dota2coach.api.dto.response.XRaySummaryResponse;
 import com.dota2coach.api.mapper.PlayerSummaryMapper;
 import com.dota2coach.api.security.SteamPrincipal;
+import com.dota2coach.api.service.EvolutionService;
 import com.dota2coach.api.service.MeReadService;
 import com.dota2coach.collector.service.PlayerDataService;
 import com.dota2coach.core.enums.Position;
@@ -44,6 +46,9 @@ class MyHistoryControllerTest {
 
     @MockitoBean
     private MeReadService read;
+
+    @MockitoBean
+    private EvolutionService evolution;
 
     @MockitoBean
     private PlayerProfileService profiles;
@@ -119,5 +124,17 @@ class MyHistoryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accountId").value(ACCOUNT))
                 .andExpect(jsonPath("$.position").value("OFFLANE"));
+    }
+
+    @Test
+    void evolucaoDaContaLogada() throws Exception {
+        when(evolution.evolution(ACCOUNT)).thenReturn(new EvolutionResponse(List.of(new EvolutionResponse.XRayPoint(7,
+                Instant.parse("2026-12-01T12:00:00Z"), 0.5, 512.0, 40.0, 1.2, 1.0, 0.8, 0.5, 180.0, 3.1)), List.of(),
+                List.of()));
+
+        mvc.perform(get("/api/v1/me/evolucao")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me/evolucao").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.xRays[0].goldPerMin").value(512.0));
     }
 }
