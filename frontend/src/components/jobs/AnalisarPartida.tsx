@@ -1,17 +1,31 @@
 "use client";
 
 import { useState } from "react";
+import { Badge } from "@/components/ui/Badge";
 import { useAiUsage, useStartMatch } from "@/lib/api/jobs";
 import { POSITION_LABELS, POSITIONS, type Position } from "@/lib/labels";
 import { JobProgress } from "./JobProgress";
 import { useCurrentJob } from "./useCurrentJob";
 
+/** Posição estimada pela rota e pelo farm da partida, e de onde veio. */
+export type EstimatedPosition = { position: Position; basis?: string };
+
 /**
- * Analisa uma partida já escolhida (na lista de partidas ou na tela da análise), com a posição informada (editável)
- * e o comentário opcional do coach.
+ * Analisa uma partida já escolhida (na lista de partidas ou na tela da análise), com a posição e o comentário
+ * opcional do coach. A posição vem da estimativa da partida, quando há, ou da posição principal; o jogador confere
+ * e troca se precisar, e a análise usa a que ele deixou.
  */
-export function AnalisarPartida({ position, matchId }: { position?: Position; matchId: number }) {
-  const [matchPosition, setMatchPosition] = useState<Position | undefined>(position);
+export function AnalisarPartida({
+  position,
+  matchId,
+  estimated,
+}: {
+  position?: Position;
+  matchId: number;
+  estimated?: EstimatedPosition;
+}) {
+  const [matchPosition, setMatchPosition] = useState<Position | undefined>(estimated?.position ?? position);
+  const showEstimate = estimated != null && matchPosition === estimated.position;
   const [comment, setComment] = useState(true);
   const usage = useAiUsage();
   const start = useStartMatch();
@@ -46,6 +60,12 @@ export function AnalisarPartida({ position, matchId }: { position?: Position; ma
               ))}
             </select>
           </label>
+          {showEstimate && (
+            <p className="self-end pb-1.5 text-xs text-muted">
+              <Badge>estimada</Badge> pela partida{estimated.basis ? ` (${estimated.basis})` : ""}. Confira antes de
+              analisar.
+            </p>
+          )}
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input

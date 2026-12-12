@@ -46,5 +46,7 @@ class MyMatchesServiceTest {
         assertThat(matches.get(1).replayParsed()).isFalse();
         assertThat(matches.get(0).heroName()).isEqualTo("Ogre Magi");
         assertThat(matches.get(0).durationSeconds()).isEqualTo(41 * 60);
+        assertThat(matches.get(0).estimatedPosition()).as("meio").isEqualTo(Position.MID);
+        assertThat(matches.get(0).estimatedBasis()).isEqualTo("meio");
     }
 }

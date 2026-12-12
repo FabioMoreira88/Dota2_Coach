@@ -1,6 +1,7 @@
 package com.dota2coach.api.service;
 
 import com.dota2coach.api.dto.response.MatchReviewSummaryResponse;
+import com.dota2coach.analysis.metric.PositionSuggestion;
 import com.dota2coach.api.dto.response.RecentMatchResponse;
 import com.dota2coach.collector.service.RecentMatchService;
 import java.util.List;
@@ -32,9 +33,11 @@ public class MyMatchesService {
         Map<Integer, String> heroes = recent.heroNames();
         return recent.recent(accountId, page).stream().map(m -> {
             MatchReviewSummaryResponse review = reviews.get(m.matchId());
+            PositionSuggestion suggestion = PositionSuggestion.of(m).orElse(null);
             return new RecentMatchResponse(m.matchId(), m.startTime(), m.duration().toSeconds(), m.heroId(),
                     heroes.get(m.heroId()), m.won(), m.kills(), m.deaths(), m.assists(), m.ranked(), m.parsed(),
-                    review != null, review != null && review.commented());
+                    review != null, review != null && review.commented(),
+                    suggestion == null ? null : suggestion.position(), suggestion == null ? null : suggestion.basis());
         }).toList();
     }
 }

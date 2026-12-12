@@ -157,7 +157,11 @@ function Linha({
       </div>
       {open && m.matchId != null && (
         <div className="mt-3 rounded border border-border p-3">
-          <AnalisarPartida matchId={m.matchId} position={position} />
+          <AnalisarPartida
+            matchId={m.matchId}
+            position={position}
+            estimated={m.estimatedPosition ? { position: m.estimatedPosition, basis: m.estimatedBasis } : undefined}
+          />
         </div>
       )}
     </li>

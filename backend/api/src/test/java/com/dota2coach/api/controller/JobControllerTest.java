@@ -163,7 +163,7 @@ class JobControllerTest {
     @Test
     void partidasRecentesDaContaLogada() throws Exception {
         when(myMatches.recentMatches(ACCOUNT, 0)).thenReturn(List.of(new RecentMatchResponse(9129262678L, NOW, 2460,
-                84, "Ogre Magi", true, 7, 3, 12, true, true, true, false)));
+                84, "Ogre Magi", true, 7, 3, 12, true, true, true, false, Position.MID, "meio")));
 
         mvc.perform(get("/api/v1/me/partidas")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/me/partidas").with(player()))

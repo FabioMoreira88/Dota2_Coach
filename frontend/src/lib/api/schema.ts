@@ -414,6 +414,9 @@ export interface components {
             replayParsed?: boolean;
             analyzed?: boolean;
             commented?: boolean;
+            /** @enum {string} */
+            estimatedPosition?: "CARRY" | "MID" | "OFFLANE" | "SOFT_SUPPORT" | "HARD_SUPPORT";
+            estimatedBasis?: string;
         };
         CommentResponse: {
             /** Format: date-time */
