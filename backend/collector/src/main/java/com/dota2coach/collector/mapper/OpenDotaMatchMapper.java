@@ -261,7 +261,9 @@ public final class OpenDotaMatchMapper {
             for (BenchmarkMetric metric : BenchmarkMetric.values()) {
                 var b = p.benchmarks().get(metric.openDotaKey());
                 if (b != null && b.pct() != null) {
-                    percentiles.put(metric, b.pct());
+                    // Em mortes a OpenDota inverte: pct alto é morrer menos. Aqui percentil alto é sempre o valor
+                    // mais alto, como nos benchmarks do Raio-X.
+                    percentiles.put(metric, metric.higherIsBetter() ? b.pct() : 1 - b.pct());
                 }
             }
             var lhTen = p.benchmarks().get("lhten");
