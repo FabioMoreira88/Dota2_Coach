@@ -66,7 +66,7 @@ public final class XRayEvolutionCalculator {
 
         return new XRayEvolution(previous.collectedAt(), previous.mainPosition(),
                 Math.max(0, current.overview().allTime().games() - previous.overview().allTime().games()),
-                current.recentWindow(), changes);
+                current.recentWindow(), changes, false);
     }
 
     private static void heroes(List<Change> changes, ProfileXRay previous, ProfileXRay current) {

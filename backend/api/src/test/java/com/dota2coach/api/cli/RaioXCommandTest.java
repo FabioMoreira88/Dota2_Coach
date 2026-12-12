@@ -152,14 +152,17 @@ class RaioXCommandTest {
         XRayReport previous = mock(XRayReport.class);
         when(previous.getId()).thenReturn(7L);
         when(previous.getMetricsJson()).thenReturn(previousJson);
-        when(history.latest(ACCOUNT)).thenReturn(Optional.of(previous));
-        when(history.diagnoses(7L)).thenReturn(List.of(new CoachDiagnosis(previous, "claude", "m",
+        XRayReport newerWithoutDiagnosis = mock(XRayReport.class);
+        when(history.latest(ACCOUNT)).thenReturn(Optional.of(newerWithoutDiagnosis));
+        when(history.latestDiagnosis(ACCOUNT)).thenReturn(Optional.of(new CoachDiagnosis(previous, "claude", "m",
                 Instant.parse("2026-11-01T12:00:00Z"), 1, 1, java.math.BigDecimal.ONE, "Meta: 45 last hits aos 10 min")));
 
         command(0, true, "chave").run(new DefaultApplicationArguments());
 
+        verify(newerWithoutDiagnosis, org.mockito.Mockito.never()).getMetricsJson();
         assertThat(Files.readString(dir.resolve("fase0/raio-x-34839344.md"))).contains(
-                "## Evolução desde o último Raio-X", "Nenhuma partida nova desde então",
+                "## Evolução desde o último Raio-X com diagnóstico", "o último que teve diagnóstico do coach",
+                "Nenhuma partida nova desde então",
                 "A posição informada mudou de Carry (posição 1) para Meio (posição 2)");
         assertThat(prompts.get(0).user()).contains("<diagnostico_anterior>\nMeta: 45 last hits aos 10 min");
     }
@@ -212,8 +215,8 @@ class RaioXCommandTest {
         CoachDiagnosis previousDiagnosis = mock(CoachDiagnosis.class);
         when(previousDiagnosis.getId()).thenReturn(9L);
         when(previousDiagnosis.getText()).thenReturn("## Foco 1");
-        when(history.latest(ACCOUNT)).thenReturn(Optional.of(previous));
-        when(history.diagnoses(7L)).thenReturn(List.of(previousDiagnosis));
+        when(previousDiagnosis.getReport()).thenReturn(previous);
+        when(history.latestDiagnosis(ACCOUNT)).thenReturn(Optional.of(previousDiagnosis));
         when(history.goals(9L)).thenReturn(List.of(
                 new FocusGoal(previousDiagnosis, 1, "Vencer mais", FocusMetric.WIN_RATE, null, 0.4, 0.5)));
 

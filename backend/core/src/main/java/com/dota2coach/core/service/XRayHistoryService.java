@@ -63,6 +63,12 @@ public class XRayHistoryService {
         return goals.findByDiagnosisIdOrderByOrdinal(diagnosisId);
     }
 
+    /** Diagnóstico mais recente da conta, de qualquer Raio-X; o Raio-X dele vem junto. */
+    @Transactional(readOnly = true)
+    public Optional<CoachDiagnosis> latestDiagnosis(long accountId) {
+        return diagnoses.findFirstByReportAccountIdOrderByGeneratedAtDesc(accountId);
+    }
+
     @Transactional(readOnly = true)
     public List<CoachDiagnosis> diagnoses(long reportId) {
         return diagnoses.findByReportIdOrderByGeneratedAtDesc(reportId);

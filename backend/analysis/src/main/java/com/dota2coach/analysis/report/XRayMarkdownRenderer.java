@@ -98,8 +98,14 @@ public class XRayMarkdownRenderer {
         if (e == null) {
             return;
         }
-        md.append("## Evolução desde o último Raio-X\n\n");
-        md.append("Comparação com o Raio-X de ").append(date(e.previousAt())).append(". ");
+        if (e.sinceDiagnosis()) {
+            md.append("## Evolução desde o último Raio-X com diagnóstico\n\n");
+            md.append("Comparação com o Raio-X de ").append(date(e.previousAt()))
+                    .append(", o último que teve diagnóstico do coach, para medir o que mudou desde os focos dele. ");
+        } else {
+            md.append("## Evolução desde o último Raio-X\n\n");
+            md.append("Comparação com o Raio-X de ").append(date(e.previousAt())).append(". ");
+        }
         if (e.newMatches() == 0) {
             md.append("Nenhuma partida nova desde então, então os números quase não mudam.\n\n");
         } else {

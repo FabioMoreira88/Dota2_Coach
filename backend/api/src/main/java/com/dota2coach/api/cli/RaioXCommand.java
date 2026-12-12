@@ -108,9 +108,14 @@ public class RaioXCommand implements ApplicationRunner {
         }
 
         ProfileXRay xRay = calculator.calculate(snapshot, properties.position());
-        XRayReport previous = history.latest(accountId).orElse(null);
+        // Evolução e metas medem o que mudou desde o último diagnóstico; sem diagnóstico, desde o último Raio-X.
+        CoachDiagnosis previousDiagnosis = history.latestDiagnosis(accountId).orElse(null);
+        XRayReport previous = previousDiagnosis != null ? previousDiagnosis.getReport()
+                : history.latest(accountId).orElse(null);
         XRayEvolution evolution = evolution(previous, xRay);
-        CoachDiagnosis previousDiagnosis = previous == null ? null : previousDiagnosis(previous);
+        if (evolution != null && previousDiagnosis != null) {
+            evolution = evolution.sinceDiagnosis(true);
+        }
         List<FocusGoalCheck> goals = previousDiagnosis == null || previousDiagnosis.getId() == null ? List.of()
                 : FocusGoalChecker.checkXRay(xRay, history.goals(previousDiagnosis.getId()));
         String markdown = renderer.render(xRay, evolution, goals,
@@ -143,13 +148,6 @@ public class RaioXCommand implements ApplicationRunner {
                     e.getMessage());
             return null;
         }
-    }
-
-    private CoachDiagnosis previousDiagnosis(XRayReport previous) {
-        if (previous.getId() == null) {
-            return null;
-        }
-        return history.diagnoses(previous.getId()).stream().findFirst().orElse(null);
     }
 
     private void diagnose(XRayReport report, ProfileXRay xRay, Path reportFile, String previousDiagnosis) {
