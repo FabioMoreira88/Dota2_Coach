@@ -162,7 +162,7 @@ class JobControllerTest {
 
     @Test
     void partidasRecentesDaContaLogada() throws Exception {
-        when(myMatches.recentMatches(ACCOUNT)).thenReturn(List.of(new RecentMatchResponse(9129262678L, NOW, 2460,
+        when(myMatches.recentMatches(ACCOUNT, 0)).thenReturn(List.of(new RecentMatchResponse(9129262678L, NOW, 2460,
                 84, "Ogre Magi", true, 7, 3, 12, true, true, true, false)));
 
         mvc.perform(get("/api/v1/me/partidas")).andExpect(status().isUnauthorized());
@@ -170,5 +170,19 @@ class JobControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].heroName").value("Ogre Magi"))
                 .andExpect(jsonPath("$[0].analyzed").value(true));
+    }
+
+    @Test
+    void partidasPorPagina() throws Exception {
+        when(myMatches.recentMatches(ACCOUNT, 3)).thenReturn(List.of());
+
+        mvc.perform(get("/api/v1/me/partidas").param("pagina", "3").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        verify(myMatches).recentMatches(ACCOUNT, 3);
+        mvc.perform(get("/api/v1/me/partidas").param("pagina", "-1").with(player()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/partidas").param("pagina", "25").with(player()))
+                .andExpect(status().isBadRequest());
     }
 }

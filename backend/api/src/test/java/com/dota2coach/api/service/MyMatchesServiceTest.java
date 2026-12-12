@@ -32,7 +32,7 @@ class MyMatchesServiceTest {
     void marcaAsPartidasJaAnalisadasEComComentario() {
         RecentMatchService recent = mock(RecentMatchService.class);
         MeReadService read = mock(MeReadService.class);
-        when(recent.recent(ACCOUNT)).thenReturn(List.of(match(1, true), match(2, false), match(3, true)));
+        when(recent.recent(ACCOUNT, 0)).thenReturn(List.of(match(1, true), match(2, false), match(3, true)));
         when(recent.heroNames()).thenReturn(Map.of(84, "Ogre Magi"));
         when(read.matchReviews(ACCOUNT)).thenReturn(List.of(
                 new MatchReviewSummaryResponse(1, NOW, Position.MID, true, "Ogre Magi", true, true),

@@ -1,63 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { Card } from "@/components/ui/Card";
 import { useAiUsage, useStartMatch } from "@/lib/api/jobs";
 import { POSITION_LABELS, POSITIONS, type Position } from "@/lib/labels";
 import { JobProgress } from "./JobProgress";
 import { useCurrentJob } from "./useCurrentJob";
 
 /**
- * Analisa uma partida, com a posição informada (editável) e o comentário opcional do coach. Sem {@code matchId} o
- * jogador digita o id; com ele, o formulário vem sem a caixa (lista de partidas, tela da análise).
+ * Analisa uma partida já escolhida (na lista de partidas ou na tela da análise), com a posição informada (editável)
+ * e o comentário opcional do coach.
  */
-export function AnalisarPartida({
-  position,
-  matchId: fixedMatchId,
-  bare = false,
-}: {
-  position?: Position;
-  matchId?: number;
-  bare?: boolean;
-}) {
-  const [matchId, setMatchId] = useState(fixedMatchId != null ? String(fixedMatchId) : "");
+export function AnalisarPartida({ position, matchId }: { position?: Position; matchId: number }) {
   const [matchPosition, setMatchPosition] = useState<Position | undefined>(position);
   const [comment, setComment] = useState(true);
   const usage = useAiUsage();
   const start = useStartMatch();
-  const { jobId, setStarted, anyRunning } = useCurrentJob("PARTIDA", fixedMatchId);
+  const { jobId, setStarted, anyRunning } = useCurrentJob("PARTIDA", matchId);
   const remaining = usage.data?.remaining;
   const noAi = remaining === 0;
-  const id = Number(matchId);
-  const validId = /^\d{6,12}$/.test(matchId) && Number.isSafeInteger(id);
 
-  const content = (
+  return (
     <>
       <form
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (validId) {
-            start.mutate(
-              { matchId: id, position: matchPosition, comment: comment && !noAi },
-              { onSuccess: (job) => setStarted(job.id) },
-            );
-          }
+          start.mutate(
+            { matchId, position: matchPosition, comment: comment && !noAi },
+            { onSuccess: (job) => setStarted(job.id) },
+          );
         }}
       >
         <div className="flex flex-wrap gap-3">
-          {fixedMatchId == null && (
-            <label className="flex flex-col gap-1 text-sm">
-              Id da partida
-              <input
-                inputMode="numeric"
-                value={matchId}
-                onChange={(e) => setMatchId(e.target.value.trim())}
-                placeholder="9129262678"
-                className="w-44 rounded border border-border bg-background px-2 py-1.5"
-              />
-            </label>
-          )}
           <label className="flex flex-col gap-1 text-sm">
             Sua posição nesta partida
             <select
@@ -88,11 +62,6 @@ export function AnalisarPartida({
             </span>
           )}
         </label>
-        {fixedMatchId == null && (
-          <p className="text-xs text-muted">
-            O id aparece no histórico de partidas do Dota, no Dotabuff e na OpenDota. Só partidas já terminadas.
-          </p>
-        )}
         {start.isError && (
           <p role="alert" className="text-sm text-bad">
             {start.error.message}
@@ -100,7 +69,7 @@ export function AnalisarPartida({
         )}
         <button
           type="submit"
-          disabled={!validId || start.isPending || anyRunning}
+          disabled={start.isPending || anyRunning}
           className="rounded bg-accent px-4 py-2 font-medium text-white disabled:opacity-50"
         >
           {start.isPending ? "Começando…" : "Analisar"}
@@ -113,5 +82,4 @@ export function AnalisarPartida({
       )}
     </>
   );
-  return bare ? content : <Card title="Analisar uma partida">{content}</Card>;
 }

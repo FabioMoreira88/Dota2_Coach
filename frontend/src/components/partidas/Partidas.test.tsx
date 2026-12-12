@@ -6,12 +6,18 @@ import { AnalisePartida } from "./AnalisePartida";
 import { PartidasLista } from "./PartidasLista";
 
 let routeId = "9129262678";
-vi.mock("next/navigation", () => ({ useParams: () => ({ matchId: routeId }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useParams: () => ({ matchId: routeId }), useRouter: () => ({ push }) }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
   routeId = "9129262678";
+  push.mockReset();
 });
+
+function match(id: number) {
+  return { matchId: id, heroName: `Herói ${id}`, won: true, replayParsed: true, analyzed: false };
+}
 
 const ME = { steamId64: "1", accountId: 34839344, position: "MID" };
 const COMMON = {
@@ -48,10 +54,42 @@ describe("Partidas", () => {
     expect(screen.getByText("analisada com coach")).toBeInTheDocument();
     expect(screen.getByText("replay pendente")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver análise" })).toHaveAttribute("href", "/partidas/9129262678");
+    expect(screen.getByRole("link", { name: "Puck" })).toHaveAttribute("href", "/partidas/9128000000");
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Analisar" }));
     expect(screen.getByLabelText("Sua posição nesta partida")).toHaveValue("MID");
-    expect(screen.queryByLabelText("Id da partida")).not.toBeInTheDocument();
+  });
+
+  it("carrega mais partidas em páginas de 20", async () => {
+    const calls = stubApi({
+      ...COMMON,
+      "GET /api/v1/me/partidas?pagina=0": { body: Array.from({ length: 20 }, (_, i) => match(1000000 + i)) },
+      "GET /api/v1/me/partidas?pagina=1": { body: [match(2000000)] },
+    });
+    renderWithClient(<PartidasLista />);
+
+    expect(await screen.findByText("Herói 1000019")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Carregar mais" }));
+    expect(await screen.findByText("Herói 2000000")).toBeInTheDocument();
+    expect(screen.getByText("Herói 1000000")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
+    expect(calls.filter((r) => r.url.includes("/me/partidas")).map((r) => new URL(r.url).search)).toEqual([
+      "?pagina=0",
+      "?pagina=1",
+    ]);
+  });
+
+  it("abre uma partida antiga pelo id", async () => {
+    stubApi({ ...COMMON, "GET /api/v1/me/partidas": { body: [] } });
+    renderWithClient(<PartidasLista />);
+
+    const open = await screen.findByRole("button", { name: "Abrir" });
+    fireEvent.change(screen.getByLabelText("Id da partida"), { target: { value: "abc" } });
+    expect(open).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Id da partida"), { target: { value: "8000000001" } });
+    fireEvent.click(open);
+    expect(push).toHaveBeenCalledWith("/partidas/8000000001");
   });
 
   it("análise mostra as notas, o comentário e o relatório", async () => {

@@ -78,7 +78,7 @@ public class CollectorConfig {
     public RecentMatchService recentMatchService(OpenDotaClient client) {
         return new RecentMatchService(client,
                 Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(2)).maximumSize(10_000)
-                        .<Long, List<MatchRecord>>build(),
+                        .<RecentMatchService.Page, List<MatchRecord>>build(),
                 Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1)
                         .<String, Map<Integer, String>>build());
     }

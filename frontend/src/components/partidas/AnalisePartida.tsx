@@ -40,7 +40,7 @@ function Analise({ matchId, position }: { matchId: number; position?: Position }
         {back}
         <h1 className="text-2xl font-semibold">Partida {matchId}</h1>
         <Card title="Esta partida ainda não foi analisada">
-          <AnalisarPartida bare matchId={matchId} position={position} />
+          <AnalisarPartida matchId={matchId} position={position} />
         </Card>
       </div>
     );
@@ -70,7 +70,7 @@ function Analise({ matchId, position }: { matchId: number; position?: Position }
             Sem o replay a análise mostra só o resumo da partida. A OpenDota costuma levar uns 15 minutos; depois disso,
             analise de novo para ver rotas, mortes e itens.
           </p>
-          <AnalisarPartida bare matchId={matchId} position={summary?.position ?? position} />
+          <AnalisarPartida matchId={matchId} position={summary?.position ?? position} />
         </Card>
       )}
 
@@ -97,9 +97,7 @@ function Analise({ matchId, position }: { matchId: number; position?: Position }
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-muted">Esta análise foi feita sem o comentário do coach.</p>
-            {summary?.replayParsed && (
-              <AnalisarPartida bare matchId={matchId} position={summary.position ?? position} />
-            )}
+            {summary?.replayParsed && <AnalisarPartida matchId={matchId} position={summary.position ?? position} />}
           </div>
         )}
       </Card>

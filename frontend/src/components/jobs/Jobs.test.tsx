@@ -79,7 +79,7 @@ describe("GerarRaioX", () => {
 });
 
 describe("AnalisarPartida", () => {
-  it("manda o id, a posição escolhida e o comentário", async () => {
+  it("manda a partida, a posição escolhida e o comentário", async () => {
     const calls = stubApi({
       "GET /api/v1/me/uso-ia": { body: USO },
       "GET /api/v1/me/jobs": { body: [] },
@@ -89,12 +89,9 @@ describe("AnalisarPartida", () => {
       },
       "GET /api/v1/jobs/7": { body: { id: 7, type: "PARTIDA", status: "FAILED", message: "A conta não aparece." } },
     });
-    renderWithClient(<AnalisarPartida position="MID" />);
+    renderWithClient(<AnalisarPartida position="MID" matchId={9129262678} />);
 
     const analyze = screen.getByRole("button", { name: "Analisar" });
-    fireEvent.change(screen.getByLabelText("Id da partida"), { target: { value: "abc" } });
-    expect(analyze).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Id da partida"), { target: { value: "9129262678" } });
     fireEvent.change(screen.getByLabelText("Sua posição nesta partida"), { target: { value: "SOFT_SUPPORT" } });
     await waitFor(() => expect(analyze).toBeEnabled());
     fireEvent.click(analyze);

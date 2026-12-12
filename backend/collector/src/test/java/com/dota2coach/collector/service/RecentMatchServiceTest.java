@@ -1,6 +1,7 @@
 package com.dota2coach.collector.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.client.ExpectedCount.once;
@@ -36,7 +37,7 @@ class RecentMatchServiceTest {
         OpenDotaProperties props = new OpenDotaProperties(BASE, "", 6000, 1, null, null, null, null);
         OpenDotaClient client = new OpenDotaClient(
                 builder.build(), props, new RequestRateLimiter(6000, () -> 0L, d -> { }), d -> { });
-        service = new RecentMatchService(client, Caffeine.newBuilder().<Long, List<MatchRecord>>build(),
+        service = new RecentMatchService(client, Caffeine.newBuilder().<RecentMatchService.Page, List<MatchRecord>>build(),
                 Caffeine.newBuilder().<String, Map<Integer, String>>build());
     }
 
@@ -45,6 +46,7 @@ class RecentMatchServiceTest {
         server.expect(once(), requestTo(allOf(
                         containsString(BASE + "/players/" + ACCOUNT + "/matches?"),
                         containsString("limit=" + RecentMatchService.LIMIT),
+                        containsString("offset=0"),
                         containsString("project=match_id"))))
                 .andRespond(withSuccess(new ClassPathResource("opendota/matches.json"), MediaType.APPLICATION_JSON));
 
@@ -54,6 +56,24 @@ class RecentMatchServiceTest {
         assertThat(first).hasSize(3).isSameAs(second);
         assertThat(first.get(0).matchId()).isEqualTo(9083198111L);
         server.verify();
+    }
+
+    @Test
+    void paginaPulaAsPartidasDasPaginasAnteriores() {
+        server.expect(once(), requestTo(allOf(
+                        containsString("limit=" + RecentMatchService.LIMIT),
+                        containsString("offset=" + 2 * RecentMatchService.LIMIT))))
+                .andRespond(withSuccess(new ClassPathResource("opendota/matches.json"), MediaType.APPLICATION_JSON));
+
+        assertThat(service.recent(ACCOUNT, 2)).hasSize(3);
+        server.verify();
+    }
+
+    @Test
+    void paginaForaDoIntervaloERecusada() {
+        assertThatThrownBy(() -> service.recent(ACCOUNT, -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.recent(ACCOUNT, RecentMatchService.MAX_PAGE + 1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

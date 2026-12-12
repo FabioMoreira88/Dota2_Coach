@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AnalisarPartida } from "@/components/jobs/AnalisarPartida";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
@@ -22,35 +23,94 @@ function duration(seconds: number | undefined) {
 function Lista({ position }: { position?: Position }) {
   const matches = useRecentMatches();
   const [open, setOpen] = useState<number | null>(null);
+  const list = matches.data?.pages.flat() ?? [];
 
   return (
     <section className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Suas partidas</h1>
-        <p className="text-sm text-muted">As 20 mais recentes na OpenDota. Escolha uma para analisar depois do jogo.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Suas partidas</h1>
+          <p className="text-sm text-muted">
+            Escolha uma partida para ver ou fazer a análise. As mais recentes vêm da OpenDota.
+          </p>
+        </div>
+        <AbrirPorId />
       </div>
       {matches.isPending ? (
         <p className="text-muted">Carregando…</p>
-      ) : matches.isError ? (
+      ) : matches.isError && list.length === 0 ? (
         <p role="alert">{SERVER_ERROR}</p>
-      ) : matches.data.length === 0 ? (
+      ) : list.length === 0 ? (
         <p className="text-sm text-muted">
           Nenhuma partida encontrada. Confira se &quot;Expor dados públicos de partidas&quot; está ligado no Dota 2.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {matches.data.map((m) => (
-            <Linha
-              key={m.matchId}
-              match={m}
-              position={position}
-              open={open === m.matchId}
-              onToggle={() => setOpen(open === m.matchId ? null : (m.matchId ?? null))}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            {list.map((m) => (
+              <Linha
+                key={m.matchId}
+                match={m}
+                position={position}
+                open={open === m.matchId}
+                onToggle={() => setOpen(open === m.matchId ? null : (m.matchId ?? null))}
+              />
+            ))}
+          </ul>
+          {matches.isFetchNextPageError && (
+            <p role="alert" className="text-sm text-bad">
+              {SERVER_ERROR}
+            </p>
+          )}
+          {matches.hasNextPage && (
+            <button
+              type="button"
+              onClick={() => matches.fetchNextPage()}
+              disabled={matches.isFetchingNextPage}
+              className="rounded border border-border px-4 py-2 text-sm hover:border-accent disabled:opacity-50"
+            >
+              {matches.isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+            </button>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+/** Abre uma partida pelo id, para as que não aparecem na lista. */
+function AbrirPorId() {
+  const router = useRouter();
+  const [value, setValue] = useState("");
+  const valid = /^\d{6,12}$/.test(value) && Number.isSafeInteger(Number(value));
+  return (
+    <form
+      className="flex items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) {
+          router.push(`/partidas/${value}`);
+        }
+      }}
+    >
+      <label className="flex flex-col gap-1 text-sm">
+        Id da partida
+        <input
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => setValue(e.target.value.trim())}
+          placeholder="9129262678"
+          className="w-44 rounded border border-border bg-background px-2 py-1.5"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={!valid}
+        className="rounded border border-border px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50"
+      >
+        Abrir
+      </button>
+    </form>
   );
 }
 
@@ -69,7 +129,9 @@ function Linha({
     <li className="px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm">
-          <span className="font-medium">{m.heroName ?? `Herói ${m.heroId}`}</span>{" "}
+          <Link href={`/partidas/${m.matchId}`} className="font-medium underline-offset-2 hover:underline">
+            {m.heroName ?? `Herói ${m.heroId}`}
+          </Link>{" "}
           <span className="text-muted">
             {m.kills}/{m.deaths}/{m.assists} · {duration(m.durationSeconds)} · {formatDateTime(m.startTime)}
           </span>
@@ -95,7 +157,7 @@ function Linha({
       </div>
       {open && m.matchId != null && (
         <div className="mt-3 rounded border border-border p-3">
-          <AnalisarPartida bare matchId={m.matchId} position={position} />
+          <AnalisarPartida matchId={m.matchId} position={position} />
         </div>
       )}
     </li>

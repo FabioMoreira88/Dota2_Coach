@@ -1049,7 +1049,9 @@ export interface operations {
     };
     recentMatches: {
         parameters: {
-            query?: never;
+            query?: {
+                pagina?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

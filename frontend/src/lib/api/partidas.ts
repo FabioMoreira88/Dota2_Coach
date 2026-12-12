@@ -1,24 +1,34 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { components } from "./schema";
 
 export type RecentMatch = components["schemas"]["RecentMatchResponse"];
 export type MatchReviewDetail = components["schemas"]["MatchReviewDetailResponse"];
 
-/** Partidas recentes da OpenDota, marcando as que já têm análise. */
+/** Quantas partidas o servidor manda por página. */
+export const PAGE_SIZE = 20;
+/** Última página que o servidor aceita (contando da 0). */
+const MAX_PAGE = 24;
+
+/** Partidas da OpenDota em páginas de 20, da mais recente para a mais antiga, marcando as que já têm análise. */
 export function useRecentMatches(enabled = true) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["partidas", "recentes"],
     enabled,
-    queryFn: async (): Promise<RecentMatch[]> => {
-      const { data, response } = await api.GET("/api/v1/me/partidas");
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }): Promise<RecentMatch[]> => {
+      const { data, response } = await api.GET("/api/v1/me/partidas", {
+        params: { query: { pagina: pageParam } },
+      });
       if (!data) {
         throw new Error(`Falha ao carregar as partidas (${response.status}).`);
       }
       return data;
     },
+    getNextPageParam: (last, pages) =>
+      last.length === PAGE_SIZE && pages.length <= MAX_PAGE ? pages.length : undefined,
   });
 }
 

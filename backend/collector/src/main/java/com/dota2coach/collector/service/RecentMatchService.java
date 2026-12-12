@@ -15,26 +15,40 @@ import java.util.stream.Collectors;
  */
 public class RecentMatchService {
 
-    /** Quantas partidas a lista mostra. */
+    /** Quantas partidas cada página da lista mostra. */
     public static final int LIMIT = 20;
+
+    /** Última página que a lista pode pedir (contando da 0), para não varrer o histórico inteiro. */
+    public static final int MAX_PAGE = 24;
 
     private static final String HEROES = "heroes";
 
     private final OpenDotaClient openDotaClient;
-    private final Cache<Long, List<MatchRecord>> recent;
+    private final Cache<Page, List<MatchRecord>> recent;
     private final Cache<String, Map<Integer, String>> heroNames;
 
-    public RecentMatchService(OpenDotaClient openDotaClient, Cache<Long, List<MatchRecord>> recent,
+    public RecentMatchService(OpenDotaClient openDotaClient, Cache<Page, List<MatchRecord>> recent,
             Cache<String, Map<Integer, String>> heroNames) {
         this.openDotaClient = openDotaClient;
         this.recent = recent;
         this.heroNames = heroNames;
     }
 
-    /** Até {@link #LIMIT} partidas, da mais recente para a mais antiga. */
+    /** Chave do cache: a conta e a página. */
+    public record Page(long accountId, int page) {}
+
+    /** As {@link #LIMIT} partidas mais recentes, da mais recente para a mais antiga. */
     public List<MatchRecord> recent(long accountId) {
-        return recent.get(accountId, id -> OpenDotaMatchMapper.toMatchRecords(
-                openDotaClient.getRecentMatches(id, LIMIT)));
+        return recent(accountId, 0);
+    }
+
+    /** Até {@link #LIMIT} partidas da página {@code page} (0 é a mais recente), da mais recente para a mais antiga. */
+    public List<MatchRecord> recent(long accountId, int page) {
+        if (page < 0 || page > MAX_PAGE) {
+            throw new IllegalArgumentException("Página fora do intervalo: " + page);
+        }
+        return recent.get(new Page(accountId, page), key -> OpenDotaMatchMapper.toMatchRecords(
+                openDotaClient.getRecentMatches(key.accountId(), LIMIT, key.page() * LIMIT)));
     }
 
     /** Nome de cada herói pelo id. */
