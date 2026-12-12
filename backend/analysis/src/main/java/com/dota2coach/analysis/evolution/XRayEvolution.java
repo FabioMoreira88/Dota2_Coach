@@ -12,16 +12,23 @@ import java.util.List;
  * @param newMatches partidas significativas jogadas entre os dois Raio-X
  * @param recentWindow tamanho do recorte recente; com menos partidas novas que isso, os recortes se sobrepõem
  * @param changes métricas comparadas, na ordem do relatório
+ * @param sinceDiagnosis se o Raio-X anterior é o último que teve diagnóstico do coach (e não só o mais recente)
  */
 public record XRayEvolution(
         Instant previousAt,
         Position previousPosition,
         int newMatches,
         int recentWindow,
-        List<Change> changes) {
+        List<Change> changes,
+        boolean sinceDiagnosis) {
 
     public XRayEvolution {
         changes = List.copyOf(changes);
+    }
+
+    /** A mesma comparação, marcada como feita contra o Raio-X do último diagnóstico. */
+    public XRayEvolution sinceDiagnosis(boolean value) {
+        return new XRayEvolution(previousAt, previousPosition, newMatches, recentWindow, changes, value);
     }
 
     /**

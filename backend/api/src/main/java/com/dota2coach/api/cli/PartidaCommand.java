@@ -115,8 +115,8 @@ public class PartidaCommand implements ApplicationRunner {
 
         MatchAnalysis analysis = calculator.analyze(snapshot, properties.accountId(), properties.position(),
                 latestXRay, gsiTimeline(matchId));
-        CoachDiagnosis currentDiagnosis = latestReport == null || latestReport.getId() == null ? null
-                : history.diagnoses(latestReport.getId()).stream().findFirst().orElse(null);
+        // Os focos atuais são os do último diagnóstico, mesmo que haja um Raio-X mais novo sem diagnóstico.
+        CoachDiagnosis currentDiagnosis = history.latestDiagnosis(properties.accountId()).orElse(null);
         List<FocusGoalCheck> goals = currentDiagnosis == null || currentDiagnosis.getId() == null ? List.of()
                 : FocusGoalChecker.checkMatch(analysis, history.goals(currentDiagnosis.getId()));
         List<AreaTrend> areaTrends = AreaTrendCalculator.trends(reviews.scores(properties.accountId()), matchId);

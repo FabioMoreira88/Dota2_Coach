@@ -57,6 +57,23 @@ class XRayHistoryServiceTest {
     }
 
     @Test
+    void ultimoDiagnosticoDaContaMesmoComRaioXMaisNovoSemDiagnostico() {
+        XRayReport old = report(Position.MID, "2026-11-10T12:00:00Z");
+        XRayReport diagnosed = report(Position.MID, "2026-11-12T12:00:00Z");
+        report(Position.MID, "2026-11-14T12:00:00Z");
+        history.saveDiagnosis(new CoachDiagnosis(old, "claude", "m", Instant.parse("2026-11-10T12:01:00Z"), 1, 1,
+                BigDecimal.ONE, "## Antigo"));
+        history.saveDiagnosis(new CoachDiagnosis(diagnosed, "claude", "m", Instant.parse("2026-11-12T12:01:00Z"), 1,
+                1, BigDecimal.ONE, "## Atual"));
+
+        assertThat(history.latestDiagnosis(ACCOUNT)).get().satisfies(d -> {
+            assertThat(d.getText()).isEqualTo("## Atual");
+            assertThat(d.getReport().getId()).isEqualTo(diagnosed.getId());
+        });
+        assertThat(history.latestDiagnosis(999L)).isEmpty();
+    }
+
+    @Test
     void metasDosFocosFicamLigadasAoDiagnosticoNaOrdem() {
         XRayReport report = report(Position.MID, "2026-11-13T12:00:00Z");
         CoachDiagnosis diagnosis = history.saveDiagnosis(new CoachDiagnosis(report, "claude", "claude-opus-5-5",

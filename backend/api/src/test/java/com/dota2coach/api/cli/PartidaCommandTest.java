@@ -203,7 +203,7 @@ class PartidaCommandTest {
         CoachDiagnosis diagnosis = new CoachDiagnosis(report, "claude", "claude-opus-5-5", NOW,
                 1, 1, BigDecimal.ONE, "## Foco 1: last hits aos 10 min");
         org.springframework.test.util.ReflectionTestUtils.setField(diagnosis, "id", 9L);
-        when(history.diagnoses(7L)).thenReturn(List.of(diagnosis));
+        when(history.latestDiagnosis(ACCOUNT)).thenReturn(Optional.of(diagnosis));
         when(history.goals(9L)).thenReturn(List.of(new FocusGoal(diagnosis, 1, "Morrer menos",
                 FocusMetric.DEATHS_PER_MATCH, null, 8.0, 5)));
 
