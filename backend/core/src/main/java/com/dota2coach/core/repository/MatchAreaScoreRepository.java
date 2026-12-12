@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface MatchAreaScoreRepository extends JpaRepository<MatchAreaScore, Long> {
 
     List<MatchAreaScore> findByAccountIdOrderByScoredAtDesc(long accountId);
+
+    List<MatchAreaScore> findByCommentIdOrderByIdAsc(long commentId);
 }

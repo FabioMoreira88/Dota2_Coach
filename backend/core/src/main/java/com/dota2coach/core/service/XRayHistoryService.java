@@ -47,6 +47,12 @@ public class XRayHistoryService {
         return reports.findFirstByAccountIdOrderByCollectedAtDesc(accountId);
     }
 
+    /** Um Raio-X da conta; vazio se não existe ou é de outra conta. */
+    @Transactional(readOnly = true)
+    public Optional<XRayReport> report(long accountId, long reportId) {
+        return reports.findByIdAndAccountId(reportId, accountId);
+    }
+
     @Transactional(readOnly = true)
     public long count(long accountId) {
         return reports.countByAccountId(accountId);

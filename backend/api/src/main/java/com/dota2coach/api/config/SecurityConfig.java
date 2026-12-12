@@ -48,7 +48,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/steam/login",
                                 "/api/v1/auth/steam/callback",
                                 "/api/v1/players/*/summary",
-                                "/actuator/health").permitAll()
+                                "/actuator/health",
+                                // Contrato da API, de onde o front gera os tipos. Não expõe dados.
+                                "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         // O Dota não tem sessão: o gravador confere o token do GSI no corpo da mensagem.
                         .requestMatchers(HttpMethod.POST, "/gsi").permitAll()
                         .requestMatchers("/error").permitAll()

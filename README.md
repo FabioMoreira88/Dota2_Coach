@@ -38,6 +38,17 @@ Pré-requisitos: JDK 21, Docker Desktop, Node 22.
    (o front ainda não existe, então a página de retorno em `localhost:3000` não abre), acesse
    <http://localhost:8080/api/v1/me> no mesmo navegador para ver seu nome e medalha.
 
+## API do jogador logado
+
+Depois do login pela Steam (passo 6), no mesmo navegador:
+
+- `GET /api/v1/me/painel`: focos atuais com as metas conferidas, notas por área, último Raio-X e últimas partidas analisadas.
+- `GET /api/v1/me/raio-x` e `GET /api/v1/me/raio-x/{id}`: lista e detalhe (números, Markdown, diagnóstico e metas).
+- `GET /api/v1/me/partidas/analises` e `GET /api/v1/me/partidas/{matchId}/analise`: partidas analisadas, com o comentário do coach e as notas.
+- `PUT /api/v1/me/posicao` com `{"position":"MID"}`: posição principal (`CARRY`, `MID`, `OFFLANE`, `SOFT_SUPPORT`, `HARD_SUPPORT`). Precisa do cabeçalho `X-XSRF-TOKEN` com o valor do cookie `XSRF-TOKEN`.
+
+O contrato OpenAPI fica em <http://localhost:8080/v3/api-docs>; o front gera os tipos a partir dele.
+
 ## Raio-X do perfil (linha de comando)
 
 Gera um relatório em Markdown com heróis, funções, rotas, fundamentos, itens e aderência ao meta de uma conta,
