@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountMenu } from "@/components/AccountMenu";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -11,7 +13,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
+    <html lang="pt-BR" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <Providers>
           <header className="border-b border-border">
@@ -19,7 +24,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/" className="font-semibold">
                 Dota 2 Coach
               </Link>
-              <AccountMenu />
+              <div className="flex items-center gap-3">
+                <AccountMenu />
+                <ThemeToggle />
+              </div>
             </div>
           </header>
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
