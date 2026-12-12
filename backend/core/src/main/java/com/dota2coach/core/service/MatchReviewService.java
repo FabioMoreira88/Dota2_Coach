@@ -51,6 +51,12 @@ public class MatchReviewService {
         return scores.saveAll(areaScores);
     }
 
+    /** Notas por área de um comentário, na ordem da tabela. */
+    @Transactional(readOnly = true)
+    public List<MatchAreaScore> scoresOfComment(long commentId) {
+        return scores.findByCommentIdOrderByIdAsc(commentId);
+    }
+
     /** Notas por área de todas as partidas comentadas da conta, da mais recente para a mais antiga. */
     @Transactional(readOnly = true)
     public List<MatchAreaScore> scores(long accountId) {

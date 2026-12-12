@@ -12,4 +12,6 @@ public interface XRayReportRepository extends JpaRepository<XRayReport, Long> {
     Optional<XRayReport> findFirstByAccountIdOrderByCollectedAtDesc(long accountId);
 
     long countByAccountId(long accountId);
+
+    Optional<XRayReport> findByIdAndAccountId(long id, long accountId);
 }

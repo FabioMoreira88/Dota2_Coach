@@ -45,6 +45,9 @@ class AuthFlowTest {
     @MockitoBean
     private PlayerDataService playerDataService;
 
+    @MockitoBean
+    private com.dota2coach.core.service.PlayerProfileService profiles;
+
     private String stateFrom(MvcResult login) {
         String location = login.getResponse().getHeader("Location");
         String marker = "state%3D";
