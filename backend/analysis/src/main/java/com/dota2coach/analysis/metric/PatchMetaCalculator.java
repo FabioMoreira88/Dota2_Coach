@@ -61,16 +61,27 @@ final class PatchMetaCalculator {
                 .toList();
 
         List<HeroLine> pool = heroes.stream().filter(h -> h.recent().games() >= POOL_GAMES).toList();
-        List<MetaHero> yours = pool.stream()
+        List<HeroLine> poolForPosition = pool.stream().filter(h -> playedIn(h, position)).toList();
+        List<MetaHero> yours = poolForPosition.stream()
                 .limit(YOUR_HEROES)
                 .filter(h -> meta.winRate(h.heroId()) != null)
                 .map(h -> metaHero(h.heroId(), h.name(), meta, laneMeta, h.recent()))
                 .toList();
 
         List<PoolSuggestion> suggestions = position == null ? List.of()
-                : suggestions(snapshot, candidates, pool, patch.enemyMatchups());
+                : suggestions(snapshot, candidates, pool, poolForPosition, patch.enemyMatchups());
         return new PatchMetaView(patch.patch(), patch.patchSince(), lane, laneTotal > 0,
                 candidates.stream().limit(TOP_FOR_POSITION).toList(), yours, suggestions);
+    }
+
+    /**
+     * Se o herói do pool conta para a posição: nas posições 1 a 3, só quando o jogador mais jogou com ele na rota
+     * da posição. Sem rota conhecida (partidas sem replay analisado, Raio-X antigo), conta, para não esconder o
+     * herói sem motivo. Nos suportes, rota não separa a posição 4 da 3 nem a 5 da 1, então todos contam.
+     */
+    static boolean playedIn(HeroLine hero, Position position) {
+        Lane lane = lane(position);
+        return lane == null || hero.mainLane() == null || hero.mainLane() == lane;
     }
 
     static Lane lane(Position position) {
@@ -115,16 +126,16 @@ final class PatchMetaCalculator {
      * vencem você.
      */
     private static List<PoolSuggestion> suggestions(ProfileSnapshot snapshot, List<MetaHero> candidates,
-            List<HeroLine> pool, Map<Integer, HeroMatchups> enemyMatchups) {
+            List<HeroLine> pool, List<HeroLine> poolForPosition, Map<Integer, HeroMatchups> enemyMatchups) {
         Set<Integer> inPool = new HashSet<>();
         pool.forEach(h -> inPool.add(h.heroId()));
-        List<HeroLine> best = pool.stream()
+        List<HeroLine> best = poolForPosition.stream()
                 .filter(h -> h.recent().games() >= 5 && h.recent().winRate() >= 0.5)
                 .sorted(Comparator.comparingDouble((HeroLine h) -> h.recent().winRate()).reversed())
                 .limit(3)
                 .toList();
         if (best.isEmpty()) {
-            best = pool.stream().limit(3).toList();
+            best = poolForPosition.stream().limit(3).toList();
         }
 
         List<Scored> scored = new ArrayList<>();

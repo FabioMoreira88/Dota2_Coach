@@ -16,6 +16,7 @@ import com.dota2coach.coachai.prompt.AreaScoreTable;
 import com.dota2coach.coachai.prompt.CoachPromptFactory;
 import com.dota2coach.collector.gsi.GsiRecordingReader;
 import com.dota2coach.collector.service.MatchDataService;
+import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.model.CoachDiagnosis;
 import com.dota2coach.core.model.GsiTimeline;
@@ -106,7 +107,7 @@ public class PartidaCommand implements ApplicationRunner {
         XRayReport latestReport = history.latest(properties.accountId()).orElse(null);
         ProfileXRay latestXRay = xRayOf(latestReport);
         log.info("Partida: buscando a partida {} na OpenDota...", matchId);
-        MatchSnapshot snapshot = matchDataService.collect(matchId, properties.accountId(), poolHeroes(latestXRay))
+        MatchSnapshot snapshot = matchDataService.collect(matchId, properties.accountId(), poolHeroes(latestXRay, properties.position()))
                 .orElseThrow(() -> new IllegalStateException(
                 "A OpenDota ainda não tem o resultado da partida " + matchId + ". Confira o id."));
         if (!snapshot.match().replayParsed()) {
@@ -212,13 +213,17 @@ public class PartidaCommand implements ApplicationRunner {
         }
     }
 
-    /** Heróis do pool recente (3 partidas ou mais no último Raio-X), para a revisão do draft. */
-    static List<Integer> poolHeroes(ProfileXRay xRay) {
+    /**
+     * Heróis do pool recente (3 partidas ou mais no último Raio-X) que contam para a posição informada, para a
+     * revisão do draft. Nas posições 1 a 3 fica de fora o herói que o jogador costuma jogar em outra rota.
+     */
+    static List<Integer> poolHeroes(ProfileXRay xRay, Position position) {
         if (xRay == null) {
             return List.of();
         }
         return xRay.heroes().stream()
                 .filter(h -> h.recent().games() >= POOL_GAMES)
+                .filter(h -> h.playedIn(position))
                 .map(ProfileXRay.HeroLine::heroId)
                 .toList();
     }

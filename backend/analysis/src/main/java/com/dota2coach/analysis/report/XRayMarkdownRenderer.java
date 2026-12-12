@@ -519,6 +519,9 @@ public class XRayMarkdownRenderer {
         }
         if (!pm.yourHeroes().isEmpty()) {
             md.append("### Seus heróis neste patch\n\n");
+            if (pm.lane() != null) {
+                md.append("Nas posições 1 a 3 ficam de fora os heróis que você costuma jogar em outra rota.\n\n");
+            }
             md.append("| Herói | Suas partidas recentes | Sua vitória | Vitória na faixa | No patch |\n")
                     .append("|---|---:|---:|---:|---|\n");
             for (ProfileXRay.MetaHero h : pm.yourHeroes()) {

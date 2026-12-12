@@ -101,6 +101,28 @@ class PatchMetaCalculatorTest {
     }
 
     @Test
+    void naPosicaoDeCoreOPoolSoTemHeroisJogadosNaRotaDela() {
+        ProfileSnapshot base = snapshotWithMeta();
+        List<MatchRecord> matches = new java.util.ArrayList<>(base.matches());
+        // Ogre jogado 3 vezes na rota difícil (suporte); Sniper sem rota conhecida continua contando.
+        matches.add(match(6, OGRE, true, 6, Lane.OFF_LANE, List.of()));
+        matches.add(match(7, OGRE, false, 7, Lane.OFF_LANE, List.of()));
+        matches.add(match(8, OGRE, true, 8, Lane.MID_LANE, List.of()));
+        ProfileSnapshot withOgre = new ProfileSnapshot(base.player(), matches, base.heroes(), base.items(),
+                base.heroMeta(), base.itemPopularity(), base.benchmarks(), base.matchDetails(), base.collectedAt(),
+                Map.of(), base.patchMeta());
+
+        ProfileXRay mid = new XRayCalculator().calculate(withOgre, Position.MID);
+        ProfileXRay.HeroLine ogre = mid.heroes().stream().filter(h -> h.heroId() == OGRE).findFirst().orElseThrow();
+        assertThat(ogre.mainLane()).isEqualTo(Lane.OFF_LANE);
+        assertThat(mid.patchMeta().yourHeroes()).extracting(MetaHero::name).containsExactly("Sniper");
+
+        ProfileXRay offlane = new XRayCalculator().calculate(withOgre, Position.OFFLANE);
+        assertThat(offlane.patchMeta().yourHeroes()).extracting(MetaHero::name).contains("Ogre Magi");
+        assertThat(ogre.playedIn(Position.HARD_SUPPORT)).as("nos suportes a rota não decide").isTrue();
+    }
+
+    @Test
     void similaridadePelasFuncoesOficiais() {
         Hero a = new Hero(1, "A", "agi", List.of("Carry", "Nuker"));
         Hero b = new Hero(2, "B", "agi", List.of("Carry", "Nuker", "Escape", "Disabler"));
