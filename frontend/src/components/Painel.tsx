@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { STEAM_LOGIN_URL } from "@/lib/api/client";
 import { POSITION_LABELS, useMe, usePainel } from "@/lib/api/me";
+import { AnalisarPartida } from "./jobs/AnalisarPartida";
+import { GerarRaioX } from "./jobs/GerarRaioX";
 import { Focos } from "./painel/Focos";
 import { NotasPorArea } from "./painel/NotasPorArea";
 import { UltimasPartidas } from "./painel/UltimasPartidas";
@@ -58,6 +60,10 @@ export function Painel() {
         <p role="alert">{SERVER_ERROR}</p>
       ) : (
         <>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <GerarRaioX first={!painel.data.latestXRay} />
+            <AnalisarPartida position={position} />
+          </div>
           <Focos painel={painel.data} />
           <NotasPorArea painel={painel.data} />
           <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
