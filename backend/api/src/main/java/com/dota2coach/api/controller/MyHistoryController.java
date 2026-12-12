@@ -1,11 +1,13 @@
 package com.dota2coach.api.controller;
 
+import com.dota2coach.api.dto.response.EvolutionResponse;
 import com.dota2coach.api.dto.response.MatchReviewDetailResponse;
 import com.dota2coach.api.dto.response.MatchReviewSummaryResponse;
 import com.dota2coach.api.dto.response.PainelResponse;
 import com.dota2coach.api.dto.response.XRayDetailResponse;
 import com.dota2coach.api.dto.response.XRaySummaryResponse;
 import com.dota2coach.api.security.SteamPrincipal;
+import com.dota2coach.api.service.EvolutionService;
 import com.dota2coach.api.service.MeReadService;
 import com.dota2coach.core.exception.ResourceNotFoundException;
 import jakarta.validation.constraints.Positive;
@@ -24,9 +26,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class MyHistoryController {
 
     private final MeReadService read;
+    private final EvolutionService evolution;
 
-    public MyHistoryController(MeReadService read) {
+    public MyHistoryController(MeReadService read, EvolutionService evolution) {
         this.read = read;
+        this.evolution = evolution;
+    }
+
+    /** Séries dos Raio-X, notas por partida e histórico das metas, para os gráficos. */
+    @GetMapping("/evolucao")
+    public EvolutionResponse evolution(@AuthenticationPrincipal SteamPrincipal principal) {
+        return evolution.evolution(accountId(principal));
     }
 
     @GetMapping("/painel")

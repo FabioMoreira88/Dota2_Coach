@@ -74,7 +74,7 @@ export function useJob(id: number | undefined) {
       if (!isActive(data)) {
         // Terminou: o que a tarefa gerou aparece no painel, nas listas e no uso da IA.
         await Promise.all(
-          ["painel", "raio-x", "partidas", "uso-ia", "jobs"].map((key) =>
+          ["painel", "raio-x", "partidas", "uso-ia", "jobs", "evolucao"].map((key) =>
             client.invalidateQueries({ queryKey: [key] }),
           ),
         );
