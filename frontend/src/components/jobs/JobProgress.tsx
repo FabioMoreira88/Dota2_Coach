@@ -19,11 +19,7 @@ export function JobProgress({ id }: { id: number }) {
     );
   }
   const href =
-    data.resultId == null
-      ? null
-      : data.type === "RAIO_X"
-        ? `/raio-x/${data.resultId}`
-        : null; /* A tela da análise da partida chega no próximo passo. */
+    data.resultId == null ? null : data.type === "RAIO_X" ? `/raio-x/${data.resultId}` : `/partidas/${data.resultId}`;
   return (
     <div role="status" className={`text-sm ${data.status === "FAILED" ? "text-bad" : ""}`}>
       <p>{data.message ?? (data.status === "FAILED" ? "A tarefa falhou." : "Pronto.")}</p>

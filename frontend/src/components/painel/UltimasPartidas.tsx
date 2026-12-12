@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import type { Painel } from "@/lib/api/me";
@@ -6,7 +7,14 @@ import { formatDateTime, POSITION_LABELS } from "@/lib/labels";
 export function UltimasPartidas({ painel }: { painel: Painel }) {
   const reviews = painel.recentReviews ?? [];
   return (
-    <Card title="Últimas partidas analisadas">
+    <Card
+      title="Últimas partidas analisadas"
+      action={
+        <Link href="/partidas" className="text-sm text-muted hover:underline">
+          todas as partidas
+        </Link>
+      }
+    >
       {reviews.length === 0 ? (
         <p className="text-sm text-muted">Nenhuma partida analisada ainda.</p>
       ) : (
@@ -14,7 +22,9 @@ export function UltimasPartidas({ painel }: { painel: Painel }) {
           {reviews.map((r) => (
             <li key={r.matchId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <div>
-                <span className="font-medium">{r.heroName ?? "Herói desconhecido"}</span>{" "}
+                <Link href={`/partidas/${r.matchId}`} className="font-medium underline-offset-2 hover:underline">
+                  {r.heroName ?? "Herói desconhecido"}
+                </Link>{" "}
                 <span className="text-muted">
                   {r.position ? POSITION_LABELS[r.position] : ""} · partida {r.matchId} · {formatDateTime(r.analyzedAt)}
                 </span>

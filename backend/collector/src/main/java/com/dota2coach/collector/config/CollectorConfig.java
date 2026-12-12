@@ -5,13 +5,17 @@ import com.dota2coach.collector.client.steam.SteamOpenIdClient;
 import com.dota2coach.collector.service.MatchDataService;
 import com.dota2coach.collector.service.PlayerDataService;
 import com.dota2coach.collector.service.ProfileSnapshotService;
+import com.dota2coach.collector.service.RecentMatchService;
 import com.dota2coach.collector.support.RequestRateLimiter;
 import com.dota2coach.collector.support.Sleeper;
+import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerSummary;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
@@ -68,6 +72,15 @@ public class CollectorConfig {
                 .expireAfterWrite(properties.cacheTtl())
                 .maximumSize(10_000)
                 .<Long, PlayerSummary>build());
+    }
+
+    @Bean
+    public RecentMatchService recentMatchService(OpenDotaClient client) {
+        return new RecentMatchService(client,
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(2)).maximumSize(10_000)
+                        .<Long, List<MatchRecord>>build(),
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1)
+                        .<String, Map<Integer, String>>build());
     }
 
     @Bean

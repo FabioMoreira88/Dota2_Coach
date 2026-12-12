@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/partidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["recentMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/partidas/analises": {
         parameters: {
             query?: never;
@@ -360,6 +376,28 @@ export interface components {
             metrics?: components["schemas"]["JsonNode"];
             markdown?: string;
             diagnosis?: components["schemas"]["DiagnosisResponse"];
+        };
+        RecentMatchResponse: {
+            /** Format: int64 */
+            matchId?: number;
+            /** Format: date-time */
+            startTime?: string;
+            /** Format: int64 */
+            durationSeconds?: number;
+            /** Format: int32 */
+            heroId?: number;
+            heroName?: string;
+            won?: boolean;
+            /** Format: int32 */
+            kills?: number;
+            /** Format: int32 */
+            deaths?: number;
+            /** Format: int32 */
+            assists?: number;
+            ranked?: boolean;
+            replayParsed?: boolean;
+            analyzed?: boolean;
+            commented?: boolean;
         };
         CommentResponse: {
             /** Format: date-time */
@@ -897,6 +935,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["XRayDetailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recentMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecentMatchResponse"][];
                 };
             };
             /** @description Bad Request */

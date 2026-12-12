@@ -14,10 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.dota2coach.api.config.SecurityConfig;
+import com.dota2coach.api.dto.response.RecentMatchResponse;
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.api.service.JobRejectedException;
 import com.dota2coach.api.service.JobRejectedException.Reason;
 import com.dota2coach.api.service.JobService;
+import com.dota2coach.api.service.MyMatchesService;
 import com.dota2coach.core.enums.JobType;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.model.Job;
@@ -37,7 +39,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-@WebMvcTest(JobController.class)
+@WebMvcTest({JobController.class, MyMatchesController.class})
 @Import(SecurityConfig.class)
 class JobControllerTest {
 
@@ -49,6 +51,9 @@ class JobControllerTest {
 
     @MockitoBean
     private JobService jobs;
+
+    @MockitoBean
+    private MyMatchesService myMatches;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -153,5 +158,17 @@ class JobControllerTest {
                 .andExpect(jsonPath("$.dailyLimit").value(5))
                 .andExpect(jsonPath("$.usedToday").value(7))
                 .andExpect(jsonPath("$.remaining").value(0));
+    }
+
+    @Test
+    void partidasRecentesDaContaLogada() throws Exception {
+        when(myMatches.recentMatches(ACCOUNT)).thenReturn(List.of(new RecentMatchResponse(9129262678L, NOW, 2460,
+                84, "Ogre Magi", true, 7, 3, 12, true, true, true, false)));
+
+        mvc.perform(get("/api/v1/me/partidas")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me/partidas").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].heroName").value("Ogre Magi"))
+                .andExpect(jsonPath("$[0].analyzed").value(true));
     }
 }
