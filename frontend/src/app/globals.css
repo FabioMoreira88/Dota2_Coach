@@ -7,6 +7,8 @@
   --accent: #c23c2a;
   --card: #171a21;
   --border: #2a2f3a;
+  --good: #4caf6a;
+  --bad: #e0604f;
 }
 
 @theme inline {
@@ -16,6 +18,8 @@
   --color-accent: var(--accent);
   --color-card: var(--card);
   --color-border: var(--border);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
 }
 
 body {

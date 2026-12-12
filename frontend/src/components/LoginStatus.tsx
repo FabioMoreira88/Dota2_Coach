@@ -1,11 +1,21 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 
-/** Mensagem da volta do login da Steam (?login=erro). */
+/** Volta do login da Steam: ?login=ok segue para o painel, ?login=erro mostra o aviso. */
 export function LoginStatus() {
   const params = useSearchParams();
-  if (params.get("login") !== "erro") {
+  const router = useRouter();
+  const login = params.get("login");
+
+  useEffect(() => {
+    if (login === "ok") {
+      router.replace("/painel");
+    }
+  }, [login, router]);
+
+  if (login !== "erro") {
     return null;
   }
   return (
