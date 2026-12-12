@@ -32,3 +32,65 @@ body {
     Roboto,
     sans-serif;
 }
+
+/* Markdown dos relatórios (sem o plugin de tipografia, para manter o tema). */
+.markdown {
+  line-height: 1.6;
+}
+.markdown > * + * {
+  margin-top: 0.75rem;
+}
+.markdown h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.markdown h2 {
+  margin-top: 1.75rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.markdown h3 {
+  margin-top: 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.markdown ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.markdown ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.markdown a {
+  text-decoration: underline;
+}
+.markdown code {
+  border-radius: 0.25rem;
+  background: var(--card);
+  padding: 0 0.25rem;
+  font-size: 0.9em;
+}
+.markdown blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+  color: var(--muted);
+}
+.markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.markdown th,
+.markdown td {
+  border: 1px solid var(--border);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+.markdown th {
+  background: var(--card);
+}

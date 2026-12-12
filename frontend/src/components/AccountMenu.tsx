@@ -21,9 +21,15 @@ export function AccountMenu() {
   }
   return (
     <div className="flex items-center gap-3 text-sm">
-      <Link href="/painel" className="hover:underline">
-        {me.data.profile?.personaName ?? `Conta ${me.data.accountId}`}
-      </Link>
+      <nav className="flex items-center gap-3">
+        <Link href="/painel" className="hover:underline">
+          Painel
+        </Link>
+        <Link href="/raio-x" className="hover:underline">
+          Raio-X
+        </Link>
+      </nav>
+      <span className="text-muted">{me.data.profile?.personaName ?? `Conta ${me.data.accountId}`}</span>
       <button
         type="button"
         onClick={() => logout.mutate()}
