@@ -22,10 +22,15 @@ public class MyMatchesService {
     }
 
     public List<RecentMatchResponse> recentMatches(long accountId) {
+        return recentMatches(accountId, 0);
+    }
+
+    /** Uma página de partidas (0 é a mais recente), com {@link RecentMatchService#LIMIT} por página. */
+    public List<RecentMatchResponse> recentMatches(long accountId, int page) {
         Map<Long, MatchReviewSummaryResponse> reviews = read.matchReviews(accountId).stream()
                 .collect(Collectors.toMap(MatchReviewSummaryResponse::matchId, Function.identity(), (a, b) -> a));
         Map<Integer, String> heroes = recent.heroNames();
-        return recent.recent(accountId).stream().map(m -> {
+        return recent.recent(accountId, page).stream().map(m -> {
             MatchReviewSummaryResponse review = reviews.get(m.matchId());
             return new RecentMatchResponse(m.matchId(), m.startTime(), m.duration().toSeconds(), m.heroId(),
                     heroes.get(m.heroId()), m.won(), m.kills(), m.deaths(), m.assists(), m.ranked(), m.parsed(),

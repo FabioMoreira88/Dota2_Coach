@@ -112,11 +112,15 @@ public class OpenDotaClient {
         return matches == null ? List.of() : matches;
     }
 
-    /** As {@code limit} partidas mais recentes do jogador, da mais recente para a mais antiga. */
-    public List<OpenDotaMatchResponse> getRecentMatches(long accountId, int limit) {
+    /**
+     * Até {@code limit} partidas do jogador, da mais recente para a mais antiga, pulando as {@code offset} mais
+     * recentes.
+     */
+    public List<OpenDotaMatchResponse> getRecentMatches(long accountId, int limit, int offset) {
         List<OpenDotaMatchResponse> matches = get(
                 uri -> uri.path("/players/{id}/matches")
                         .queryParam("limit", limit)
+                        .queryParam("offset", offset)
                         .queryParam("project", OpenDotaMatchResponse.PROJECTED_FIELDS.toArray())
                         .build(accountId),
                 new ParameterizedTypeReference<List<OpenDotaMatchResponse>>() {});
