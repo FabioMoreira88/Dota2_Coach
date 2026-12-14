@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/constantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["constants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/steam/login": {
         parameters: {
             query?: never;
@@ -417,6 +433,9 @@ export interface components {
             replayParsed?: boolean;
             analyzed?: boolean;
             commented?: boolean;
+            items?: number[];
+            /** Format: int32 */
+            neutralItem?: number;
             /** @enum {string} */
             estimatedPosition?: "CARRY" | "MID" | "OFFLANE" | "SOFT_SUPPORT" | "HARD_SUPPORT";
             estimatedBasis?: string;
@@ -555,6 +574,16 @@ export interface components {
             secondsDead?: number;
             /** Format: double */
             kda?: number;
+        };
+        GameConstant: {
+            /** Format: int32 */
+            id?: number;
+            key?: string;
+            name?: string;
+        };
+        GameConstantsResponse: {
+            heroes?: components["schemas"]["GameConstant"][];
+            items?: components["schemas"]["GameConstant"][];
         };
     };
     responses: never;
@@ -1308,6 +1337,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    constants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GameConstantsResponse"];
                 };
             };
             /** @description Bad Request */

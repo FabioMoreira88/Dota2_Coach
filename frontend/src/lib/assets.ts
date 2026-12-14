@@ -45,3 +45,12 @@ export function rank(rankTier: number | null | undefined, leaderboardRank?: numb
     starsIcon: stars > 0 ? `${VALVE_CDN}/rank_icons/rank_star_${stars}.png` : null,
   };
 }
+/** Retrato do herói (paisagem, 256×144) pela chave, ex.: "sniper". */
+export function heroImage(key: string) {
+  return `${VALVE_CDN}/heroes/${key}.png`;
+}
+
+/** Ícone do item (88×64) pela chave interna, ex.: "blink". */
+export function itemImage(key: string) {
+  return `${VALVE_CDN}/items/${key}.png`;
+}
