@@ -94,7 +94,7 @@ public final class Snapshots {
     }
 
     public static PlayerSummary player(Integer rankTier) {
-        return new PlayerSummary(SteamId.fromAccountId(34839344L), "Heisenberg", null, rankTier, 0, 0, List.of());
+        return new PlayerSummary(SteamId.fromAccountId(34839344L), "Heisenberg", null, rankTier, null, false, 0, 0, List.of());
     }
 
     public static ProfileSnapshot snapshot(Integer rankTier, List<MatchRecord> matches) {

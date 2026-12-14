@@ -34,7 +34,7 @@ class PlayerControllerTest {
     @Test
     void devolveResumoDoJogador() throws Exception {
         when(playerDataService.getSummary(34839344L)).thenReturn(new PlayerSummary(
-                SteamId.fromAccountId(34839344L), "Jogador Teste", "https://a/b.jpg", 53, 3, 1,
+                SteamId.fromAccountId(34839344L), "Jogador Teste", "https://a/b.jpg", 53, 120, true, 3, 1,
                 List.of(new HeroStats(14, 4, 3))));
 
         mvc.perform(get("/api/v1/players/34839344/summary"))
@@ -43,6 +43,8 @@ class PlayerControllerTest {
                 .andExpect(jsonPath("$.totalMatches").value(4))
                 .andExpect(jsonPath("$.winRate").value(0.75))
                 .andExpect(jsonPath("$.publicMatchData").value(true))
+                .andExpect(jsonPath("$.dotaPlus").value(true))
+                .andExpect(jsonPath("$.leaderboardRank").value(120))
                 .andExpect(jsonPath("$.topHeroes[0].heroId").value(14));
     }
 

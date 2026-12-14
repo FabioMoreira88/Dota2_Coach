@@ -55,6 +55,8 @@ class PlayerDataServiceTest {
 
         assertThat(summary.personaName()).isEqualTo("Jogador Teste");
         assertThat(summary.rankTier()).isEqualTo(53);
+        assertThat(summary.dotaPlus()).isTrue();
+        assertThat(summary.leaderboardRank()).isNull();
         assertThat(summary.totalMatches()).isEqualTo(8824);
         assertThat(summary.winRate()).isBetween(0.496, 0.497);
         assertThat(summary.topHeroes()).extracting("heroId").containsExactly(14, 35, 84);

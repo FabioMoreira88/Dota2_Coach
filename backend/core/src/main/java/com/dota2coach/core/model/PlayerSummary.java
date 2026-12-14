@@ -2,12 +2,20 @@ package com.dota2coach.core.model;
 
 import java.util.List;
 
-/** Resumo público de um jogador: perfil, vitórias e derrotas e heróis mais jogados. */
+/**
+ * Resumo público de um jogador: perfil, vitórias e derrotas e heróis mais jogados.
+ *
+ * @param rankTier medalha atual: dezena é a medalha (1 Arauto a 8 Imortal), unidade as estrelas; null sem medalha
+ * @param leaderboardRank posição no leaderboard, só para Imortal; null fora dele
+ * @param dotaPlus se a conta tem Dota Plus
+ */
 public record PlayerSummary(
         SteamId steamId,
         String personaName,
         String avatarUrl,
         Integer rankTier,
+        Integer leaderboardRank,
+        boolean dotaPlus,
         int wins,
         int losses,
         List<HeroStats> topHeroes) {

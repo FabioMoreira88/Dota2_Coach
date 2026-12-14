@@ -322,6 +322,9 @@ export interface components {
             /** Format: int32 */
             rankTier?: number;
             /** Format: int32 */
+            leaderboardRank?: number;
+            dotaPlus?: boolean;
+            /** Format: int32 */
             wins?: number;
             /** Format: int32 */
             losses?: number;

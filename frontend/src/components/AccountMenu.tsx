@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { Avatar } from "@/components/perfil/Avatar";
+import { Medalha } from "@/components/perfil/Medalha";
 import { STEAM_LOGIN_URL } from "@/lib/api/client";
 import { useLogout, useMe } from "@/lib/api/me";
 
-/** Canto do cabeçalho: entrar pela Steam ou o nome do jogador com o botão de sair. */
+/** Canto do cabeçalho: entrar pela Steam, ou o menu com o avatar, o nome, a medalha e o botão de sair. */
 export function AccountMenu() {
   const me = useMe();
   const logout = useLogout();
@@ -19,8 +21,9 @@ export function AccountMenu() {
       </a>
     );
   }
+  const name = me.data.profile?.personaName ?? `Conta ${me.data.accountId}`;
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex flex-wrap items-center gap-3 text-sm">
       <nav className="flex items-center gap-3">
         <Link href="/painel" className="hover:underline">
           Painel
@@ -35,7 +38,16 @@ export function AccountMenu() {
           Evolução
         </Link>
       </nav>
-      <span className="text-muted">{me.data.profile?.personaName ?? `Conta ${me.data.accountId}`}</span>
+      <span className="flex items-center gap-2">
+        <Avatar url={me.data.profile?.avatarUrl} name={name} size={28} />
+        <span className="hidden text-muted sm:inline">{name}</span>
+        <Medalha
+          rankTier={me.data.profile?.rankTier}
+          leaderboardRank={me.data.profile?.leaderboardRank}
+          size={28}
+          compact
+        />
+      </span>
       <button
         type="button"
         onClick={() => logout.mutate()}

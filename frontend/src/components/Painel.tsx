@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { STEAM_LOGIN_URL } from "@/lib/api/client";
-import { POSITION_LABELS, useMe, usePainel } from "@/lib/api/me";
+import { useMe, usePainel } from "@/lib/api/me";
 import { GerarRaioX } from "./jobs/GerarRaioX";
 import { AnalisarPartidas } from "./painel/AnalisarPartidas";
 import { Focos } from "./painel/Focos";
 import { NotasPorArea } from "./painel/NotasPorArea";
+import { Perfil } from "./painel/Perfil";
 import { UltimasPartidas } from "./painel/UltimasPartidas";
 import { UltimoRaioX } from "./painel/UltimoRaioX";
 
@@ -45,15 +45,7 @@ export function Painel() {
   }
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">Olá, {me.data.profile?.personaName ?? `conta ${me.data.accountId}`}</h1>
-        <p className="text-sm text-muted">
-          Posição principal: {position ? POSITION_LABELS[position] : "ainda não informada"} ·{" "}
-          <Link href="/primeiro-acesso" className="underline">
-            trocar
-          </Link>
-        </p>
-      </header>
+      <Perfil me={me.data} position={position} />
       {painel.isPending ? (
         <p className="text-muted">Carregando o painel…</p>
       ) : painel.isError ? (

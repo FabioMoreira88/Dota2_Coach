@@ -32,6 +32,8 @@ public final class OpenDotaPlayerMapper {
                 profile.personaName(),
                 profile.avatarFull(),
                 player.rankTier(),
+                player.leaderboardRank(),
+                Boolean.TRUE.equals(profile.plus()),
                 winLoss == null ? 0 : winLoss.win(),
                 winLoss == null ? 0 : winLoss.lose(),
                 topHeroes);

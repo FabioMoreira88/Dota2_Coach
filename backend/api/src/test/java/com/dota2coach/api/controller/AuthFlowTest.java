@@ -81,7 +81,7 @@ class AuthFlowTest {
     void loginCompletoDaAcessoAoMe() throws Exception {
         when(steamOpenIdClient.isAssertionValid(anyMap())).thenReturn(true);
         when(playerDataService.getSummary(34839344L)).thenReturn(new PlayerSummary(
-                SteamId.fromAccountId(34839344L), "Jogador Teste", null, 53, 1, 0, List.of()));
+                SteamId.fromAccountId(34839344L), "Jogador Teste", null, 53, null, false, 1, 0, List.of()));
         MockHttpSession session = new MockHttpSession();
 
         MvcResult login = mvc.perform(get("/api/v1/auth/steam/login").session(session))

@@ -77,7 +77,7 @@ class EvolutionServiceTest {
                         Side.RADIANT, i < wins, GameMode.ALL_PICK, true, 1, false, 6, 4, 10, 500, 600, 200, 5, 24000,
                         2000, 0, Lane.MID_LANE, List.of(), 0, true))
                 .toList();
-        PlayerSummary player = new PlayerSummary(SteamId.fromAccountId(ACCOUNT), "Heisenberg", null, 53, 0, 0,
+        PlayerSummary player = new PlayerSummary(SteamId.fromAccountId(ACCOUNT), "Heisenberg", null, 53, null, false, 0, 0,
                 List.of());
         var x = new XRayCalculator().calculate(new ProfileSnapshot(player, matches,
                 Map.of(SNIPER, new Hero(SNIPER, "Sniper", "agi", List.of())), Map.of(), Map.of(), Map.of(), Map.of(),
