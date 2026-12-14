@@ -5,12 +5,14 @@ import com.dota2coach.collector.client.steam.SteamOpenIdClient;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.MatchDataService;
 import com.dota2coach.collector.service.PlayerDataService;
+import com.dota2coach.collector.service.PlayerHeroesService;
 import com.dota2coach.collector.service.ProfileSnapshotService;
 import com.dota2coach.collector.service.RecentMatchService;
 import com.dota2coach.collector.support.RequestRateLimiter;
 import com.dota2coach.collector.support.Sleeper;
 import com.dota2coach.core.model.GameConstant;
 import com.dota2coach.core.model.MatchRecord;
+import com.dota2coach.core.model.PlayerHero;
 import com.dota2coach.core.model.PlayerSummary;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.net.http.HttpClient;
@@ -89,6 +91,12 @@ public class CollectorConfig {
     public GameConstantsService gameConstantsService(OpenDotaClient client) {
         return new GameConstantsService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24))
                 .maximumSize(2).<String, List<GameConstant>>build());
+    }
+
+    @Bean
+    public PlayerHeroesService playerHeroesService(OpenDotaClient client) {
+        return new PlayerHeroesService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(10))
+                .maximumSize(10_000).<Long, List<PlayerHero>>build());
     }
 
     @Bean

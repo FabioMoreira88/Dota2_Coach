@@ -6,6 +6,7 @@ import com.dota2coach.collector.dto.opendota.OpenDotaBenchmarksResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroDurationResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroMatchupResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaHeroRankingResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroStatsResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemPopularityResponse;
@@ -90,6 +91,14 @@ public class OpenDotaClient {
                 uri -> uri.path("/players/{id}/heroes").queryParam("limit", limit).build(accountId),
                 new ParameterizedTypeReference<List<OpenDotaPlayerHeroResponse>>() {});
         return heroes == null ? List.of() : heroes;
+    }
+
+    /** Ranking do jogador em cada herói, comparado aos outros jogadores do mesmo herói. */
+    public List<OpenDotaHeroRankingResponse> getHeroRankings(long accountId) {
+        List<OpenDotaHeroRankingResponse> rankings = get(
+                uri -> uri.path("/players/{id}/rankings").build(accountId),
+                new ParameterizedTypeReference<List<OpenDotaHeroRankingResponse>>() {});
+        return rankings == null ? List.of() : rankings;
     }
 
     public List<OpenDotaPlayerHeroResponse> getHeroes(long accountId) {

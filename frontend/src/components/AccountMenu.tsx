@@ -34,6 +34,9 @@ export function AccountMenu() {
         <Link href="/partidas" className="hover:underline">
           Partidas
         </Link>
+        <Link href="/herois" className="hover:underline">
+          Heróis
+        </Link>
         <Link href="/evolucao" className="hover:underline">
           Evolução
         </Link>

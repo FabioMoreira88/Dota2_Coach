@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/herois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["heroes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/evolucao": {
         parameters: {
             query?: never;
@@ -509,6 +525,23 @@ export interface components {
             goals?: components["schemas"]["FocusGoalCheck"][];
             areaTrends?: components["schemas"]["AreaTrend"][];
             recentReviews?: components["schemas"]["MatchReviewSummaryResponse"][];
+        };
+        MyHeroResponse: {
+            /** Format: int32 */
+            heroId?: number;
+            heroName?: string;
+            /** Format: int32 */
+            games?: number;
+            /** Format: int32 */
+            wins?: number;
+            /** Format: double */
+            winRate?: number;
+            /** Format: date-time */
+            lastPlayed?: string;
+            /** Format: double */
+            percentRank?: number;
+            /** Format: int32 */
+            analyzed?: number;
         };
         EvolutionResponse: {
             xRays?: components["schemas"]["XRayPoint"][];
@@ -1241,6 +1274,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["JobResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heroes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyHeroResponse"][];
                 };
             };
             /** @description Bad Request */
