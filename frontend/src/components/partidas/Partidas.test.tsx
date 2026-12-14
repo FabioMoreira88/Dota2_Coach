@@ -30,6 +30,7 @@ const COMMON = {
       items: [
         { id: 1, key: "blink", name: "Blink Dagger" },
         { id: 116, key: "black_king_bar", name: "Black King Bar" },
+        { id: 63, key: "power_treads", name: "Power Treads" },
       ],
     },
   },
@@ -129,6 +130,21 @@ describe("Partidas", () => {
   it("análise mostra as notas, o comentário e o relatório", async () => {
     stubApi({
       ...COMMON,
+      "GET /api/v1/constantes/herois/84/itens": {
+        body: {
+          heroId: 84,
+          phases: [
+            { phase: "EARLY", items: [{ itemId: 63, purchases: 700 }] },
+            {
+              phase: "MID",
+              items: [
+                { itemId: 116, purchases: 300 },
+                { itemId: 1, purchases: 100 },
+              ],
+            },
+          ],
+        },
+      },
       "GET /api/v1/me/partidas/9129262678/analise": {
         body: {
           summary: { matchId: 9129262678, heroName: "Ogre Magi", won: true, position: "MID", replayParsed: true },
@@ -150,6 +166,12 @@ describe("Partidas", () => {
     expect(await screen.findByAltText("Black King Bar")).toBeInTheDocument();
     expect(screen.getByText("25:00")).toBeInTheDocument();
     expect(screen.getByText("costume 22 min")).toBeInTheDocument();
+
+    expect(await screen.findByText("Build comum de Ogre Magi")).toBeInTheDocument();
+    expect(screen.getByLabelText("você fez")).toBeInTheDocument();
+    expect(
+      screen.getByText("dos 2 itens mais comprados do meio e do fim de jogo", { exact: false }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Replay ainda não analisado")).not.toBeInTheDocument();
   });
 
