@@ -79,7 +79,7 @@ class MeReadServiceTest {
     private XRayReport latest;
 
     private String xRayJson() throws Exception {
-        PlayerSummary player = new PlayerSummary(SteamId.fromAccountId(ACCOUNT), "Heisenberg", null, 53, 0, 0,
+        PlayerSummary player = new PlayerSummary(SteamId.fromAccountId(ACCOUNT), "Heisenberg", null, 53, null, false, 0, 0,
                 List.of());
         return objectMapper.writeValueAsString(new XRayCalculator().calculate(new ProfileSnapshot(player, List.of(),
                 Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Instant.parse("2026-12-01T12:00:00Z")),

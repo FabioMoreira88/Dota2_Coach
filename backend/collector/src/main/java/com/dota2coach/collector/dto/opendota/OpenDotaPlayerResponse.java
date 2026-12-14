@@ -7,11 +7,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record OpenDotaPlayerResponse(
         @JsonProperty("profile") Profile profile,
-        @JsonProperty("rank_tier") Integer rankTier) {
+        @JsonProperty("rank_tier") Integer rankTier,
+        @JsonProperty("leaderboard_rank") Integer leaderboardRank) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Profile(
             @JsonProperty("account_id") Long accountId,
             @JsonProperty("personaname") String personaName,
-            @JsonProperty("avatarfull") String avatarFull) {}
+            @JsonProperty("avatarfull") String avatarFull,
+            @JsonProperty("plus") Boolean plus) {}
 }

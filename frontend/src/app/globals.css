@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f7f9;
-  --foreground: #1b1d22;
-  --muted: #5d6470;
-  --accent: #c23c2a;
-  --card: #ffffff;
-  --border: #dcdfe5;
+  --background: #f3efe8;
+  --foreground: #1d1a16;
+  --muted: #6b6358;
+  --accent: #b3301f;
+  --card: #fffdf9;
+  --border: #ddd3c4;
+  --gold: #8f6a22;
   --good: #2e7d46;
   --bad: #c0392b;
+  --glow: rgba(179, 48, 31, 0.1);
+  --texture: rgba(60, 40, 20, 0.025);
+  --header: rgba(255, 253, 249, 0.85);
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
@@ -18,14 +22,18 @@
 
 /* Escuro: escolhido no botão do cabeçalho, ou o do sistema enquanto não há escolha. */
 :root[data-theme="dark"] {
-  --background: #0f1115;
-  --foreground: #e8e6e3;
-  --muted: #9aa0a6;
-  --accent: #c23c2a;
-  --card: #171a21;
-  --border: #2a2f3a;
-  --good: #4caf6a;
+  --background: #0c0e12;
+  --foreground: #e9e4da;
+  --muted: #9c968c;
+  --accent: #c8372d;
+  --card: #15181e;
+  --border: #2c2a2a;
+  --gold: #c9a45c;
+  --good: #5aaa5f;
   --bad: #e0604f;
+  --glow: rgba(200, 55, 45, 0.18);
+  --texture: rgba(255, 255, 255, 0.018);
+  --header: rgba(8, 9, 12, 0.85);
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
@@ -35,14 +43,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0f1115;
-    --foreground: #e8e6e3;
-    --muted: #9aa0a6;
-    --accent: #c23c2a;
-    --card: #171a21;
-    --border: #2a2f3a;
-    --good: #4caf6a;
+    --background: #0c0e12;
+    --foreground: #e9e4da;
+    --muted: #9c968c;
+    --accent: #c8372d;
+    --card: #15181e;
+    --border: #2c2a2a;
+    --gold: #c9a45c;
+    --good: #5aaa5f;
     --bad: #e0604f;
+    --glow: rgba(200, 55, 45, 0.18);
+    --texture: rgba(255, 255, 255, 0.018);
+    --header: rgba(8, 9, 12, 0.85);
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
@@ -58,12 +70,18 @@
   --color-accent: var(--accent);
   --color-card: var(--card);
   --color-border: var(--border);
+  --color-gold: var(--gold);
   --color-good: var(--good);
   --color-bad: var(--bad);
+  --font-display: var(--font-cinzel), Georgia, serif;
 }
 
+/* Fundo próprio: um brilho vermelho no topo e uma trama diagonal discreta, sem arte do jogo. */
 body {
-  background: var(--background);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, var(--glow), transparent 70%),
+    repeating-linear-gradient(135deg, var(--texture) 0 2px, transparent 2px 9px), var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family:
     system-ui,
@@ -71,6 +89,26 @@ body {
     "Segoe UI",
     Roboto,
     sans-serif;
+}
+
+h1 {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+/* Cabeçalho escuro com um filete vermelho e dourado embaixo. */
+.app-header {
+  background: var(--header);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, var(--accent) 30%, var(--gold) 70%, transparent) 1;
+}
+
+/* Cartões com um brilho dourado fino no topo. */
+.card-edge {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--gold) 35%, transparent),
+    0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 /* Markdown dos relatórios (sem o plugin de tipografia, para manter o tema). */

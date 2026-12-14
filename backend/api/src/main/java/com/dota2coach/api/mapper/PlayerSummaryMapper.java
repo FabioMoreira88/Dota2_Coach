@@ -16,6 +16,8 @@ public class PlayerSummaryMapper {
                 summary.personaName(),
                 summary.avatarUrl(),
                 summary.rankTier(),
+                summary.leaderboardRank(),
+                summary.dotaPlus(),
                 summary.wins(),
                 summary.losses(),
                 summary.totalMatches(),

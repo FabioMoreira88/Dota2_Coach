@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Cinzel } from "next/font/google";
 import Link from "next/link";
 import { AccountMenu } from "@/components/AccountMenu";
+import { Emblema } from "@/components/ui/Emblema";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 import { Providers } from "./providers";
+
+// Fonte de títulos (licença OFL), com cara de fantasia sem usar as fontes do jogo.
+const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-cinzel" });
 
 export const metadata: Metadata = {
   title: "Dota 2 Coach",
@@ -13,16 +18,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className="h-full antialiased" suppressHydrationWarning>
+    <html lang="pt-BR" className={`h-full antialiased ${cinzel.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
         <Providers>
-          <header className="border-b border-border">
-            <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-              <Link href="/" className="font-semibold">
-                Dota 2 Coach
+          <header className="app-header sticky top-0 z-10">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold tracking-wider">
+                <Emblema />
+                <span>
+                  DOTA 2 <span className="text-gold">COACH</span>
+                </span>
               </Link>
               <div className="flex items-center gap-3">
                 <AccountMenu />
@@ -32,7 +40,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </header>
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
           <footer className="border-t border-border px-4 py-4 text-center text-xs text-muted">
-            Projeto não afiliado à Valve. Dota 2 é marca registrada da Valve Corporation.
+            Projeto não afiliado à Valve. Dota 2 é marca registrada da Valve Corporation. Imagens de heróis, itens e
+            medalhas © Valve Corporation. Dados de partidas da OpenDota.
           </footer>
         </Providers>
       </body>
