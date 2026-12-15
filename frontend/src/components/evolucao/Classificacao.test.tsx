@@ -1,9 +1,9 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rankStep } from "@/lib/assets";
 import { stubApi } from "@/test/fetchStub";
 import { renderWithClient } from "@/test/render";
-import { Classificacao } from "./Classificacao";
+import { Classificacao, monthTicks } from "./Classificacao";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,6 +14,22 @@ describe("Classificação", () => {
     expect(rankStep(21)).toBe(6);
     expect(rankStep(53)).toBe(23);
     expect(rankStep(80)).toBe(36);
+  });
+
+  it("marca o eixo no primeiro dia de cada mês", () => {
+    const ticks = monthTicks(new Date(2026, 0, 15).getTime(), new Date(2026, 3, 2).getTime());
+    expect(ticks.map((t) => new Date(t).getMonth())).toEqual([1, 2, 3]);
+    expect(ticks.every((t) => new Date(t).getDate() === 1)).toBe(true);
+  });
+
+  it("começa em 1 ano e deixa trocar o período", async () => {
+    stubApi({
+      "GET /api/v1/me/classificacao": { body: { changes: [{ at: "2026-11-01T20:00:00Z", rankTier: 53 }], mmr: [] } },
+    });
+    renderWithClient(<Classificacao />);
+    expect(await screen.findByRole("button", { name: "1 ano" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Tudo" }));
+    expect(screen.getByRole("button", { name: "Tudo" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("lista as trocas da mais recente para a mais antiga, com subiu e desceu", async () => {
