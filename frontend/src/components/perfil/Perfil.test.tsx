@@ -58,7 +58,9 @@ describe("Perfil", () => {
     expect(screen.getByRole("heading", { name: "Olá, Fabio" })).toBeInTheDocument();
     expect(screen.getByText("Dota Plus")).toBeInTheDocument();
     expect(screen.getByText("Lenda 3")).toBeInTheDocument();
-    expect(screen.getByText(/30 vitórias e 20 derrotas/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "60.0% de vitória" })).toBeInTheDocument();
+    expect(screen.getByText("30")).toHaveClass("text-good");
+    expect(screen.getByText("20")).toHaveClass("text-bad");
     expect(document.querySelector('img[src="https://avatars.example/full.jpg"]')).not.toBeNull();
   });
 });
