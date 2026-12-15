@@ -7,8 +7,10 @@ import com.dota2coach.collector.dto.opendota.OpenDotaWinLossResponse;
 import com.dota2coach.collector.mapper.OpenDotaPlayerMapper;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.exception.PlayerNotFoundException;
+import com.dota2coach.core.model.MmrRating;
 import com.dota2coach.core.model.PlayerSummary;
 import com.github.benmanes.caffeine.cache.Cache;
+import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +45,15 @@ public class PlayerDataService {
             summaryCache.put(accountId, loaded.summary());
         }
         return loaded.summary();
+    }
+
+    /** MMR antigo, do mais antigo para o mais recente, só com os registros que têm algum valor. */
+    public List<MmrRating> ratings(long accountId) {
+        return openDotaClient.getRatings(accountId).stream()
+                .filter(r -> r.time() != null && (r.soloCompetitiveRank() != null || r.competitiveRank() != null))
+                .map(r -> new MmrRating(r.time(), r.soloCompetitiveRank(), r.competitiveRank()))
+                .sorted(Comparator.comparing(MmrRating::at))
+                .toList();
     }
 
     /** Resumo e se todos os endpoints responderam; um resumo incompleto não vai para o cache. */

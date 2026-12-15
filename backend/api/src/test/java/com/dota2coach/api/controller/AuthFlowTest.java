@@ -48,6 +48,9 @@ class AuthFlowTest {
     @MockitoBean
     private com.dota2coach.core.service.PlayerProfileService profiles;
 
+    @MockitoBean
+    private com.dota2coach.api.service.RankHistoryService rankHistory;
+
     private String stateFrom(MvcResult login) {
         String location = login.getResponse().getHeader("Location");
         String marker = "state%3D";
@@ -97,6 +100,7 @@ class AuthFlowTest {
                 .andExpect(jsonPath("$.steamId64").value("76561197995105072"))
                 .andExpect(jsonPath("$.profile.personaName").value("Jogador Teste"))
                 .andExpect(jsonPath("$.profile.rankTier").value(53));
+        org.mockito.Mockito.verify(rankHistory).record(34839344L, 53, null);
     }
 
     @Test

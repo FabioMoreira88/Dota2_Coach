@@ -15,6 +15,7 @@ import com.dota2coach.api.dto.response.XRaySummaryResponse;
 import com.dota2coach.api.mapper.PlayerSummaryMapper;
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.api.service.EvolutionService;
+import com.dota2coach.api.service.RankHistoryService;
 import com.dota2coach.api.service.MeReadService;
 import com.dota2coach.collector.service.PlayerDataService;
 import com.dota2coach.core.enums.Position;
@@ -49,6 +50,9 @@ class MyHistoryControllerTest {
 
     @MockitoBean
     private EvolutionService evolution;
+
+    @MockitoBean
+    private RankHistoryService rankHistory;
 
     @MockitoBean
     private PlayerProfileService profiles;

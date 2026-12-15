@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { type Evolution, useEvolution } from "@/lib/api/evolucao";
 import { AREA_LABELS, formatMetric, GOAL_STATUS, METRICS, type ScoreArea } from "@/lib/labels";
+import { Classificacao } from "./Classificacao";
 import { type Ponto, SerieChart } from "./SerieChart";
 
 export function Evolucao() {
@@ -40,9 +41,11 @@ function Conteudo() {
       <div>
         <h1 className="text-2xl font-semibold">Sua evolução</h1>
         <p className="text-sm text-muted">
-          Números de cada Raio-X, notas do coach por partida e as metas dos seus focos ao longo do tempo.
+          Sua medalha, os números de cada Raio-X, as notas do coach por partida e as metas dos seus focos ao longo do
+          tempo.
         </p>
       </div>
+      <Classificacao />
       <RaioXSeries xRays={e.xRays ?? []} />
       <NotasPorPartida scores={e.matchScores ?? []} />
       <Metas goals={e.goals ?? []} />

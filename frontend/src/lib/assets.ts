@@ -54,3 +54,15 @@ export function heroImage(key: string) {
 export function itemImage(key: string) {
   return `${VALVE_CDN}/items/${key}.png`;
 }
+
+/**
+ * Degrau da medalha numa escala contínua para gráficos: Arauto 1 é 1, Arauto 5 é 5, Guardião 1 é 6 e assim por
+ * diante; o Imortal é 36.
+ */
+export function rankStep(rankTier: number) {
+  const medal = Math.min(8, Math.floor(rankTier / 10));
+  if (medal >= 8) {
+    return 36;
+  }
+  return (medal - 1) * 5 + Math.max(1, Math.min(5, rankTier % 10));
+}

@@ -4,11 +4,13 @@ import com.dota2coach.api.dto.response.EvolutionResponse;
 import com.dota2coach.api.dto.response.MatchReviewDetailResponse;
 import com.dota2coach.api.dto.response.MatchReviewSummaryResponse;
 import com.dota2coach.api.dto.response.PainelResponse;
+import com.dota2coach.api.dto.response.RankHistoryResponse;
 import com.dota2coach.api.dto.response.XRayDetailResponse;
 import com.dota2coach.api.dto.response.XRaySummaryResponse;
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.api.service.EvolutionService;
 import com.dota2coach.api.service.MeReadService;
+import com.dota2coach.api.service.RankHistoryService;
 import com.dota2coach.core.exception.ResourceNotFoundException;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
@@ -27,10 +29,18 @@ public class MyHistoryController {
 
     private final MeReadService read;
     private final EvolutionService evolution;
+    private final RankHistoryService rankHistory;
 
-    public MyHistoryController(MeReadService read, EvolutionService evolution) {
+    public MyHistoryController(MeReadService read, EvolutionService evolution, RankHistoryService rankHistory) {
         this.read = read;
         this.evolution = evolution;
+        this.rankHistory = rankHistory;
+    }
+
+    /** Medalha de cada momento conhecido (cada troca) e o MMR antigo da OpenDota, quando há. */
+    @GetMapping("/classificacao")
+    public RankHistoryResponse rankHistory(@AuthenticationPrincipal SteamPrincipal principal) {
+        return rankHistory.history(principal.steamId().accountId());
     }
 
     /** Séries dos Raio-X, notas por partida e histórico das metas, para os gráficos. */
