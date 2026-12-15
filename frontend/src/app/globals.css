@@ -13,6 +13,11 @@
   --glow: rgba(179, 48, 31, 0.1);
   --texture: rgba(60, 40, 20, 0.025);
   --header: rgba(255, 253, 249, 0.85);
+  --ember: rgba(205, 95, 40, 0.12);
+  --map-line: rgba(143, 106, 34, 0.16);
+  --map-fill: rgba(143, 106, 34, 0.05);
+  --map-river: rgba(60, 110, 160, 0.07);
+  --map-note: rgba(179, 48, 31, 0.2);
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
@@ -34,6 +39,11 @@
   --glow: rgba(200, 55, 45, 0.18);
   --texture: rgba(255, 255, 255, 0.018);
   --header: rgba(8, 9, 12, 0.85);
+  --ember: rgba(190, 50, 25, 0.22);
+  --map-line: rgba(201, 164, 92, 0.12);
+  --map-fill: rgba(201, 164, 92, 0.04);
+  --map-river: rgba(80, 140, 200, 0.07);
+  --map-note: rgba(220, 70, 55, 0.22);
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
@@ -55,6 +65,11 @@
     --glow: rgba(200, 55, 45, 0.18);
     --texture: rgba(255, 255, 255, 0.018);
     --header: rgba(8, 9, 12, 0.85);
+    --ember: rgba(190, 50, 25, 0.22);
+    --map-line: rgba(201, 164, 92, 0.12);
+    --map-fill: rgba(201, 164, 92, 0.04);
+    --map-river: rgba(80, 140, 200, 0.07);
+    --map-note: rgba(220, 70, 55, 0.22);
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
@@ -76,7 +91,8 @@
   --font-display: var(--font-cinzel), Georgia, serif;
 }
 
-/* Fundo próprio: um brilho vermelho no topo e uma trama diagonal discreta, sem arte do jogo. */
+/* Fundo próprio: um brilho vermelho no topo e uma trama diagonal discreta, sem arte do jogo. As brasas, as serras
+   e as faíscas ficam no componente Fundo, por trás de tudo. */
 body {
   background:
     radial-gradient(ellipse 80% 50% at 50% -10%, var(--glow), transparent 70%),
@@ -184,4 +200,82 @@ h1 {
   .anel-animado {
     animation: anel-encher 900ms ease-out both;
   }
+}
+
+/* Fundo desenhado (components/ui/Fundo.tsx): a prancheta tática, fixa, atrás do conteúdo e sem receber cliques. */
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fundo-brasa {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 110% 50% at 50% 110%, var(--ember), transparent 75%);
+}
+.fundo-mapa {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(120vh, 100vw);
+  height: min(120vh, 100vw);
+  transform: translate(-50%, -46%) rotate(-4deg);
+}
+.mapa-grade {
+  stroke: var(--map-line);
+  stroke-width: 0.6;
+  opacity: 0.45;
+}
+.mapa-traco {
+  fill: none;
+  stroke: var(--map-line);
+  stroke-width: 2;
+}
+.mapa-traco.fino {
+  stroke-width: 1;
+}
+.mapa-rio {
+  fill: none;
+  stroke: var(--map-river);
+  stroke-width: 70;
+  stroke-linecap: round;
+}
+.mapa-rota {
+  fill: none;
+  stroke: var(--map-line);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mapa-base {
+  fill: var(--map-fill);
+  stroke: var(--map-line);
+  stroke-width: 2;
+}
+.mapa-torre {
+  fill: var(--map-fill);
+  stroke: var(--map-line);
+  stroke-width: 2;
+}
+/* Anotações do coach: traço de giz tracejado. */
+.nota {
+  fill: none;
+  stroke: var(--map-note);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+  stroke-linecap: round;
+}
+.nota.forte {
+  stroke-dasharray: none;
+}
+.nota-seta {
+  fill: var(--map-note);
+}
+.nota-ward {
+  fill: none;
+  stroke: var(--map-note);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
 }

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Emblema } from "@/components/ui/Emblema";
+import { Fundo } from "@/components/ui/Fundo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
+        <Fundo />
         <Providers>
           <header className="app-header sticky top-0 z-10">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
