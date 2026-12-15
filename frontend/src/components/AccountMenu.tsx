@@ -1,14 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icone, type IconeMenu } from "@/components/ui/IconesMenu";
 import { Avatar } from "@/components/perfil/Avatar";
 import { Medalha } from "@/components/perfil/Medalha";
 import { STEAM_LOGIN_URL } from "@/lib/api/client";
 import { useLogout, useMe } from "@/lib/api/me";
 
+const LINKS: { href: string; label: string; icon: IconeMenu }[] = [
+  { href: "/painel", label: "Painel", icon: "painel" },
+  { href: "/raio-x", label: "Raio-X", icon: "raioX" },
+  { href: "/partidas", label: "Partidas", icon: "partidas" },
+  { href: "/herois", label: "Heróis", icon: "herois" },
+  { href: "/evolucao", label: "Evolução", icon: "evolucao" },
+];
+
 /** Canto do cabeçalho: entrar pela Steam, ou o menu com o avatar, o nome, a medalha e o botão de sair. */
 export function AccountMenu() {
   const me = useMe();
+  const pathname = usePathname() ?? "";
   const logout = useLogout();
 
   if (me.isPending) {
@@ -24,22 +35,18 @@ export function AccountMenu() {
   const name = me.data.profile?.personaName ?? `Conta ${me.data.accountId}`;
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
-      <nav className="flex items-center gap-3">
-        <Link href="/painel" className="hover:underline">
-          Painel
-        </Link>
-        <Link href="/raio-x" className="hover:underline">
-          Raio-X
-        </Link>
-        <Link href="/partidas" className="hover:underline">
-          Partidas
-        </Link>
-        <Link href="/herois" className="hover:underline">
-          Heróis
-        </Link>
-        <Link href="/evolucao" className="hover:underline">
-          Evolução
-        </Link>
+      <nav className="flex flex-wrap items-center gap-1">
+        {LINKS.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={pathname.startsWith(l.href) ? "page" : undefined}
+            className="flex items-center gap-1.5 rounded px-2 py-1 text-muted hover:bg-card hover:text-foreground aria-[current=page]:text-gold"
+          >
+            <Icone name={l.icon} />
+            <span>{l.label}</span>
+          </Link>
+        ))}
       </nav>
       <span className="flex items-center gap-2">
         <Avatar url={me.data.profile?.avatarUrl} name={name} size={28} />

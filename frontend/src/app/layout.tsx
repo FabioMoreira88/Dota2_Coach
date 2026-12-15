@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cinzel } from "next/font/google";
+import { Suspense } from "react";
 import Link from "next/link";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Emblema } from "@/components/ui/Emblema";
@@ -33,7 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </span>
               </Link>
               <div className="flex items-center gap-3">
-                <AccountMenu />
+                {/* O menu lê a rota atual; com Cache Components isso fica dentro de um Suspense. */}
+                <Suspense fallback={<span className="text-sm text-muted">Carregando…</span>}>
+                  <AccountMenu />
+                </Suspense>
                 <ThemeToggle />
               </div>
             </div>

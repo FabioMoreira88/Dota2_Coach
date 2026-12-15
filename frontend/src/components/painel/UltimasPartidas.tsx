@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeroiIcone } from "@/components/jogo/Imagens";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import type { Painel } from "@/lib/api/me";
@@ -21,7 +22,8 @@ export function UltimasPartidas({ painel }: { painel: Painel }) {
         <ul className="divide-y divide-border">
           {reviews.map((r) => (
             <li key={r.matchId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <div>
+              <div className="flex items-center gap-2">
+                <HeroiIcone hero={r.heroName} size={28} />
                 <Link href={`/partidas/${r.matchId}`} className="font-medium underline-offset-2 hover:underline">
                   {r.heroName ?? "Herói desconhecido"}
                 </Link>{" "}

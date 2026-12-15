@@ -1,29 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { Imagem } from "@/components/ui/Imagem";
 import { useGameConstants } from "@/lib/api/constantes";
-import { heroImage, itemImage } from "@/lib/assets";
+import { heroIcon, heroImage, itemImage } from "@/lib/assets";
 
-/** Retrato do herói pelo id ou pelo nome; sem imagem, nada (o nome já aparece ao lado). */
+/** Retrato do herói (paisagem) pelo id ou pelo nome; se não carregar, tenta o rosto e depois um espaço neutro. */
 export function HeroiRetrato({ hero, width = 72 }: { hero: number | string | null | undefined; width?: number }) {
   const constants = useGameConstants();
-  const [broken, setBroken] = useState(false);
   const found = constants.data?.hero(hero);
   const height = Math.round((width * 144) / 256);
-  if (!found?.key || broken) {
-    return <span aria-hidden className="inline-block shrink-0 rounded bg-border" style={{ width, height }} />;
+  const empty = <span aria-hidden className="inline-block shrink-0 rounded bg-border" style={{ width, height }} />;
+  if (!found?.key) {
+    return empty;
   }
   return (
-    // Imagens do CDN da Valve, sem passar pelo otimizador do Next.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={heroImage(found.key)}
+    <Imagem
+      sources={[...heroImage(found.key), ...heroIcon(found.key)]}
       alt={found.name ?? ""}
       width={width}
       height={height}
-      onError={() => setBroken(true)}
       className="shrink-0 rounded object-cover"
-      style={{ width, height }}
+      fallback={empty}
+    />
+  );
+}
+
+/** Rosto do herói (ícone quadrado e leve) para listas, tabelas e texto. */
+export function HeroiIcone({ hero, size = 24 }: { hero: number | string | null | undefined; size?: number }) {
+  const constants = useGameConstants();
+  const found = constants.data?.hero(hero);
+  const empty = (
+    <span aria-hidden className="inline-block shrink-0 rounded-sm bg-border" style={{ width: size, height: size }} />
+  );
+  if (!found?.key) {
+    return empty;
+  }
+  return (
+    <Imagem
+      sources={heroIcon(found.key)}
+      alt={found.name ?? ""}
+      width={size}
+      height={size}
+      className="inline-block shrink-0 rounded-sm object-cover align-middle"
+      fallback={empty}
     />
   );
 }
@@ -39,35 +58,35 @@ export function ItemIcone({
   caption?: string;
 }) {
   const constants = useGameConstants();
-  const [broken, setBroken] = useState(false);
   const found = constants.data?.item(item);
   const name = found?.name ?? (typeof item === "string" ? item : "");
   const height = Math.round((size * 64) / 88);
   const title = caption ? `${name} · ${caption}` : name;
+  const initials = (
+    <span
+      className="inline-flex items-center justify-center rounded-sm border border-border bg-card text-[10px] text-muted"
+      style={{ width: size, height }}
+    >
+      {name
+        .split(" ")
+        .map((w) => w[0])
+        .join("")
+        .slice(0, 3) || "?"}
+    </span>
+  );
   return (
     <span className="inline-flex flex-col items-center gap-0.5" title={title}>
-      {found?.key && !broken ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={itemImage(found.key)}
+      {found?.key ? (
+        <Imagem
+          sources={itemImage(found.key)}
           alt={name}
           width={size}
           height={height}
-          onError={() => setBroken(true)}
           className="rounded-sm border border-border"
-          style={{ width: size, height }}
+          fallback={initials}
         />
       ) : (
-        <span
-          className="inline-flex items-center justify-center rounded-sm border border-border bg-card text-[10px] text-muted"
-          style={{ width: size, height }}
-        >
-          {name
-            .split(" ")
-            .map((w) => w[0])
-            .join("")
-            .slice(0, 3) || "?"}
-        </span>
+        initials
       )}
       {caption && <span className="text-[10px] text-muted">{caption}</span>}
     </span>
