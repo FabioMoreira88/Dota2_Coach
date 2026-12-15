@@ -36,7 +36,7 @@ class OpenDotaReferenceMapperTest {
     @Test
     void montaMetaPorFaixaDeMedalha() {
         HeroMeta meta = OpenDotaReferenceMapper.toHeroMeta(new OpenDotaHeroStatsResponse(
-                35, Map.of(5, 5000, 8, 800), Map.of(5, 2600, 8, 380), 12, 5));
+                35, Map.of(5, 5000, 8, 800), Map.of(5, 2600, 8, 380), 12, 5, 3));
 
         assertThat(meta.in(RankBracket.LEGEND).winRate()).isEqualTo(0.52);
         assertThat(meta.in(RankBracket.HERALD).picks()).isZero();

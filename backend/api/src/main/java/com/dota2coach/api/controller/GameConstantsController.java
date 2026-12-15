@@ -3,6 +3,8 @@ package com.dota2coach.api.controller;
 import com.dota2coach.api.dto.response.GameConstantsResponse;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.HeroItemsService;
+import com.dota2coach.collector.service.MetaService;
+import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.HeroItemBuild;
 import jakarta.validation.constraints.Positive;
 import org.springframework.validation.annotation.Validated;
@@ -19,10 +21,12 @@ public class GameConstantsController {
 
     private final GameConstantsService constants;
     private final HeroItemsService heroItems;
+    private final MetaService meta;
 
-    public GameConstantsController(GameConstantsService constants, HeroItemsService heroItems) {
+    public GameConstantsController(GameConstantsService constants, HeroItemsService heroItems, MetaService meta) {
         this.constants = constants;
         this.heroItems = heroItems;
+        this.meta = meta;
     }
 
     @GetMapping
@@ -34,5 +38,11 @@ public class GameConstantsController {
     @GetMapping("/herois/{heroId}/itens")
     public HeroItemBuild heroItems(@PathVariable @Positive int heroId) {
         return heroItems.popular(heroId);
+    }
+
+    /** Meta do patch atual: escolhas e vitórias de cada herói por faixa de medalha e nos jogos profissionais. */
+    @GetMapping("/meta")
+    public CurrentMeta meta() {
+        return meta.current();
     }
 }

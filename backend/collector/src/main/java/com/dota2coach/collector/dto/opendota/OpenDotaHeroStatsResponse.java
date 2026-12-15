@@ -10,13 +10,15 @@ import java.util.Map;
  *
  * @param bracketPicks escolhas por faixa (1 = Arauto ... 8 = Imortal)
  * @param bracketWins vitórias por faixa
+ * @param proBan banimentos nos jogos profissionais
  */
 public record OpenDotaHeroStatsResponse(
         int id,
         Map<Integer, Integer> bracketPicks,
         Map<Integer, Integer> bracketWins,
         int proPick,
-        int proWin) {
+        int proWin,
+        int proBan) {
 
     static final int BRACKETS = 8;
 
@@ -34,7 +36,8 @@ public record OpenDotaHeroStatsResponse(
             wins.put(bracket, intValue(json.get(bracket + "_win")));
         }
         return new OpenDotaHeroStatsResponse(
-                intValue(json.get("id")), picks, wins, intValue(json.get("pro_pick")), intValue(json.get("pro_win")));
+                intValue(json.get("id")), picks, wins, intValue(json.get("pro_pick")), intValue(json.get("pro_win")),
+                intValue(json.get("pro_ban")));
     }
 
     private static int intValue(Object value) {
