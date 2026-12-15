@@ -5,12 +5,14 @@ import com.dota2coach.collector.client.steam.SteamOpenIdClient;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.HeroItemsService;
 import com.dota2coach.collector.service.MatchDataService;
+import com.dota2coach.collector.service.MetaService;
 import com.dota2coach.collector.service.PlayerDataService;
 import com.dota2coach.collector.service.PlayerHeroesService;
 import com.dota2coach.collector.service.ProfileSnapshotService;
 import com.dota2coach.collector.service.RecentMatchService;
 import com.dota2coach.collector.support.RequestRateLimiter;
 import com.dota2coach.collector.support.Sleeper;
+import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.GameConstant;
 import com.dota2coach.core.model.HeroItemBuild;
 import com.dota2coach.core.model.MatchRecord;
@@ -105,6 +107,12 @@ public class CollectorConfig {
     public HeroItemsService heroItemsService(OpenDotaClient client) {
         return new HeroItemsService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24))
                 .maximumSize(200).<Integer, HeroItemBuild>build());
+    }
+
+    @Bean
+    public MetaService metaService(OpenDotaClient client) {
+        return new MetaService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(6))
+                .maximumSize(1).<String, CurrentMeta>build());
     }
 
     @Bean

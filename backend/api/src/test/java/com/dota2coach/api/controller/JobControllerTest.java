@@ -22,8 +22,10 @@ import com.dota2coach.api.service.JobService;
 import com.dota2coach.api.service.MyMatchesService;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.HeroItemsService;
+import com.dota2coach.collector.service.MetaService;
 import com.dota2coach.core.enums.JobType;
 import com.dota2coach.core.enums.Position;
+import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.GameConstant;
 import com.dota2coach.core.model.HeroItemBuild;
 import com.dota2coach.core.model.Job;
@@ -64,6 +66,9 @@ class JobControllerTest {
 
     @MockitoBean
     private HeroItemsService heroItems;
+
+    @MockitoBean
+    private MetaService meta;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -219,5 +224,18 @@ class JobControllerTest {
                 .andExpect(jsonPath("$.phases[0].phase").value("MID"))
                 .andExpect(jsonPath("$.phases[0].items[0].itemId").value(116));
         mvc.perform(get("/api/v1/constantes/herois/0/itens").with(player())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void metaDoPatchAtual() throws Exception {
+        when(meta.current()).thenReturn(new CurrentMeta("7.40", Instant.parse("2026-11-20T00:00:00Z"), List.of(
+                new CurrentMeta.HeroStats(35, List.of(1, 2, 3, 4, 5, 6, 7, 8), List.of(1, 1, 1, 2, 2, 3, 3, 4), 12, 5, 30))));
+
+        mvc.perform(get("/api/v1/constantes/meta").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.patch").value("7.40"))
+                .andExpect(jsonPath("$.heroes[0].heroId").value(35))
+                .andExpect(jsonPath("$.heroes[0].picks[7]").value(8))
+                .andExpect(jsonPath("$.heroes[0].proBan").value(30));
     }
 }
