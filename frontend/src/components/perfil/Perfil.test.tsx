@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { rank } from "@/lib/assets";
 import { Perfil } from "@/components/painel/Perfil";
@@ -7,12 +7,23 @@ import { Medalha } from "./Medalha";
 describe("Medalha", () => {
   it("lê o rank_tier da OpenDota", () => {
     expect(rank(53)?.label).toBe("Lenda 3");
-    expect(rank(53)?.icon).toMatch(/rank_icon_5\.png$/);
-    expect(rank(53)?.starsIcon).toMatch(/rank_star_3\.png$/);
+    expect(rank(53)?.icon[0]).toMatch(/opendota\.com.*rank_icon_5\.png$/);
+    expect(rank(53)?.icon[1]).toMatch(/steamstatic\.com.*rank_icon_5\.png$/);
+    expect(rank(53)?.starsIcon[0]).toMatch(/rank_star_3\.png$/);
     expect(rank(80, 120)?.label).toBe("Imortal #120");
-    expect(rank(80)?.starsIcon).toBeNull();
+    expect(rank(80)?.starsIcon).toEqual([]);
     expect(rank(null)).toBeNull();
     expect(rank(0)).toBeNull();
+  });
+
+  it("se a primeira imagem falha tenta a próxima, e sem nenhuma fica o nome", () => {
+    render(<Medalha rankTier={45} compact />);
+    const first = document.querySelector("img")!;
+    expect(first.getAttribute("src")).toMatch(/opendota/);
+    fireEvent.error(first);
+    expect(document.querySelector("img")!.getAttribute("src")).toMatch(/steamstatic/);
+    fireEvent.error(document.querySelector("img")!);
+    expect(screen.getByText("Arconte 5")).not.toHaveClass("sr-only");
   });
 
   it("mostra o nome da medalha, ou 'Sem medalha'", () => {

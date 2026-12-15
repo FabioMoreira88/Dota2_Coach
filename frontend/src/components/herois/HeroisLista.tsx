@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { HeroiRetrato } from "@/components/jogo/Imagens";
+import { HeroiIcone } from "@/components/jogo/Imagens";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { type MyHero, useMyHeroes } from "@/lib/api/herois";
 
@@ -127,7 +127,7 @@ function Linha({ hero: h }: { hero: MyHero }) {
     <tr>
       <td className="px-3 py-2">
         <span className="flex items-center gap-3">
-          <HeroiRetrato hero={h.heroId} width={56} />
+          <HeroiIcone hero={h.heroId} size={32} />
           <span className="font-medium">{h.heroName ?? `Herói ${h.heroId}`}</span>
         </span>
       </td>

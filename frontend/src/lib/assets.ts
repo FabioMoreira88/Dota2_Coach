@@ -1,8 +1,10 @@
 /**
- * Imagens do jogo servidas pelo CDN da própria Valve (como fazem os sites de estatística de Dota). O app não guarda
- * cópia delas; o rodapé credita a Valve.
+ * Imagens do jogo servidas pelo CDN da Valve e, para as medalhas, pela OpenDota (como fazem os sites de estatística
+ * de Dota). O app não guarda cópia delas; o rodapé credita a Valve. Cada imagem tem uma lista de endereços: se um
+ * falha, a tela tenta o seguinte.
  */
 const VALVE_CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react";
+const OPENDOTA_ASSETS = "https://www.opendota.com/assets/images/dota2";
 
 /** Nomes das medalhas no cliente em português, pela dezena do rank_tier. */
 export const MEDALS = [
@@ -23,9 +25,10 @@ export type Rank = {
   /** 0 a 5: a unidade do rank_tier (o Imortal não tem estrelas). */
   stars: number;
   label: string;
-  icon: string;
-  /** Imagem das estrelas, que fica por cima da medalha; null sem estrelas. */
-  starsIcon: string | null;
+  /** Endereços da imagem da medalha, na ordem em que a tela tenta. */
+  icon: string[];
+  /** Endereços da imagem das estrelas, que fica por cima da medalha; vazio sem estrelas. */
+  starsIcon: string[];
 };
 
 /** Lê o rank_tier da OpenDota (ex.: 53 é Lenda 3). Null quando o jogador não tem medalha. */
@@ -41,18 +44,26 @@ export function rank(rankTier: number | null | undefined, leaderboardRank?: numb
     medal,
     stars,
     label,
-    icon: `${VALVE_CDN}/rank_icons/rank_icon_${medal}.png`,
-    starsIcon: stars > 0 ? `${VALVE_CDN}/rank_icons/rank_star_${stars}.png` : null,
+    icon: [`${OPENDOTA_ASSETS}/rank_icons/rank_icon_${medal}.png`, `${VALVE_CDN}/rank_icons/rank_icon_${medal}.png`],
+    starsIcon:
+      stars > 0
+        ? [`${OPENDOTA_ASSETS}/rank_icons/rank_star_${stars}.png`, `${VALVE_CDN}/rank_icons/rank_star_${stars}.png`]
+        : [],
   };
 }
 /** Retrato do herói (paisagem, 256×144) pela chave, ex.: "sniper". */
 export function heroImage(key: string) {
-  return `${VALVE_CDN}/heroes/${key}.png`;
+  return [`${VALVE_CDN}/heroes/${key}.png`];
+}
+
+/** Rosto do herói (ícone pequeno, quadrado), mais leve que o retrato, para listas e tabelas. */
+export function heroIcon(key: string) {
+  return [`${VALVE_CDN}/heroes/icons/${key}.png`, `${VALVE_CDN}/heroes/${key}.png`];
 }
 
 /** Ícone do item (88×64) pela chave interna, ex.: "blink". */
 export function itemImage(key: string) {
-  return `${VALVE_CDN}/items/${key}.png`;
+  return [`${VALVE_CDN}/items/${key}.png`];
 }
 
 /**
