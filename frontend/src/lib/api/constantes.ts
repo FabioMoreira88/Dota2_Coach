@@ -42,3 +42,23 @@ export function useGameConstants() {
     },
   });
 }
+
+export type HeroItemBuild = components["schemas"]["HeroItemBuild"];
+
+/** Itens mais comprados no herói nas partidas públicas, por fase. */
+export function useHeroItems(heroId: number | undefined) {
+  return useQuery({
+    queryKey: ["constantes", "herois", heroId, "itens"],
+    enabled: heroId != null,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async (): Promise<HeroItemBuild> => {
+      const { data, response } = await api.GET("/api/v1/constantes/herois/{heroId}/itens", {
+        params: { path: { heroId: heroId! } },
+      });
+      if (!data) {
+        throw new Error(`Falha ao carregar os itens do herói (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}

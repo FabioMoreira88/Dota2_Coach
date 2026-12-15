@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnalisarPartida } from "@/components/jobs/AnalisarPartida";
+import { BuildComum } from "@/components/jogo/BuildComum";
 import { HeroiRetrato, ItemIcone } from "@/components/jogo/Imagens";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { Badge } from "@/components/ui/Badge";
@@ -93,6 +94,7 @@ function Analise({ matchId, position }: { matchId: number; position?: Position }
       )}
 
       <SeusItens metrics={review.data.metrics} />
+      <BuildComum heroName={summary?.heroName} yourItems={itemLines(review.data.metrics).map((i) => i.itemName!)} />
 
       <Card title="Comentário do coach">
         {comment?.text ? (
@@ -123,9 +125,13 @@ function minute(seconds: number) {
 }
 
 /** Seus itens principais na ordem de compra, com o minuto e o seu costume (só com replay analisado). */
-function SeusItens({ metrics }: { metrics: unknown }) {
+function itemLines(metrics: unknown): ItemLine[] {
   const raw = (metrics as { items?: unknown } | null | undefined)?.items;
-  const items = Array.isArray(raw) ? (raw as ItemLine[]).filter((i) => i.itemName) : [];
+  return Array.isArray(raw) ? (raw as ItemLine[]).filter((i) => i.itemName) : [];
+}
+
+function SeusItens({ metrics }: { metrics: unknown }) {
+  const items = itemLines(metrics);
   if (items.length === 0) {
     return null;
   }

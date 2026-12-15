@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/constantes/herois/{heroId}/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["heroItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/steam/login": {
         parameters: {
             query?: never;
@@ -617,6 +633,21 @@ export interface components {
         GameConstantsResponse: {
             heroes?: components["schemas"]["GameConstant"][];
             items?: components["schemas"]["GameConstant"][];
+        };
+        HeroItemBuild: {
+            /** Format: int32 */
+            heroId?: number;
+            phases?: components["schemas"]["Phase"][];
+        };
+        ItemCount: {
+            /** Format: int32 */
+            itemId?: number;
+            /** Format: int32 */
+            purchases?: number;
+        };
+        Phase: {
+            phase?: string;
+            items?: components["schemas"]["ItemCount"][];
         };
     };
     responses: never;
@@ -1464,6 +1495,55 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GameConstantsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heroItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                heroId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroItemBuild"];
                 };
             };
             /** @description Bad Request */

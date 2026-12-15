@@ -21,9 +21,11 @@ import com.dota2coach.api.service.JobRejectedException.Reason;
 import com.dota2coach.api.service.JobService;
 import com.dota2coach.api.service.MyMatchesService;
 import com.dota2coach.collector.service.GameConstantsService;
+import com.dota2coach.collector.service.HeroItemsService;
 import com.dota2coach.core.enums.JobType;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.model.GameConstant;
+import com.dota2coach.core.model.HeroItemBuild;
 import com.dota2coach.core.model.Job;
 import com.dota2coach.core.model.SteamId;
 import java.time.Instant;
@@ -59,6 +61,9 @@ class JobControllerTest {
 
     @MockitoBean
     private GameConstantsService constants;
+
+    @MockitoBean
+    private HeroItemsService heroItems;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -202,5 +207,17 @@ class JobControllerTest {
                 .andExpect(jsonPath("$.heroes[0].key").value("sniper"))
                 .andExpect(jsonPath("$.items[0].key").value("blink"))
                 .andExpect(jsonPath("$.items[0].name").value("Blink Dagger"));
+    }
+
+    @Test
+    void itensMaisCompradosNoHeroi() throws Exception {
+        when(heroItems.popular(35)).thenReturn(new HeroItemBuild(35, List.of(new HeroItemBuild.Phase("MID",
+                List.of(new HeroItemBuild.ItemCount(116, 300))))));
+
+        mvc.perform(get("/api/v1/constantes/herois/35/itens").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phases[0].phase").value("MID"))
+                .andExpect(jsonPath("$.phases[0].items[0].itemId").value(116));
+        mvc.perform(get("/api/v1/constantes/herois/0/itens").with(player())).andExpect(status().isBadRequest());
     }
 }
