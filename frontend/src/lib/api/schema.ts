@@ -621,6 +621,8 @@ export interface components {
             matchId?: number;
             /** Format: date-time */
             scoredAt?: string;
+            heroName?: string;
+            won?: boolean;
             /** Format: int32 */
             lane?: number;
             /** Format: int32 */
@@ -631,6 +633,9 @@ export interface components {
             vision?: number;
             /** Format: int32 */
             survival?: number;
+            reasons?: {
+                [key: string]: string;
+            };
         };
         XRayPoint: {
             /** Format: int64 */
