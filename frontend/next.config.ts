@@ -6,6 +6,9 @@ const apiUrl = process.env.API_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // O "N" no canto da tela é o indicador do Next em modo de desenvolvimento (não aparece em produção). Fica
+  // desligado para a tela de desenvolvimento ficar igual à do usuário; erros de build continuam aparecendo.
+  devIndicators: false,
   partialPrefetching: true,
   turbopack: {
     rules: {
