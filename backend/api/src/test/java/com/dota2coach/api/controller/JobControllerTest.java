@@ -22,12 +22,14 @@ import com.dota2coach.api.service.JobService;
 import com.dota2coach.api.service.MyMatchesService;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.HeroItemsService;
+import com.dota2coach.collector.service.HeroPositionItemsService;
 import com.dota2coach.collector.service.MetaService;
 import com.dota2coach.core.enums.JobType;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.GameConstant;
 import com.dota2coach.core.model.HeroItemBuild;
+import com.dota2coach.core.model.HeroPositionShare;
 import com.dota2coach.core.model.Job;
 import com.dota2coach.core.model.SteamId;
 import java.time.Instant;
@@ -69,6 +71,9 @@ class JobControllerTest {
 
     @MockitoBean
     private MetaService meta;
+
+    @MockitoBean
+    private HeroPositionItemsService positionItems;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -237,5 +242,33 @@ class JobControllerTest {
                 .andExpect(jsonPath("$.heroes[0].heroId").value(35))
                 .andExpect(jsonPath("$.heroes[0].picks[7]").value(8))
                 .andExpect(jsonPath("$.heroes[0].proBan").value(30));
+    }
+
+    @Test
+    void itensPorPosicaoQuandoAStratzEstaConfigurada() throws Exception {
+        when(positionItems.enabled()).thenReturn(true);
+        when(positionItems.positions(35)).thenReturn(List.of(new HeroPositionShare(2, 900)));
+        when(positionItems.popular(35, 2)).thenReturn(new HeroItemBuild(35, List.of(new HeroItemBuild.Phase("LATE",
+                List.of(new HeroItemBuild.ItemCount(116, 50))))));
+
+        mvc.perform(get("/api/v1/constantes/herois/35/posicoes").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].position").value(2))
+                .andExpect(jsonPath("$[0].matches").value(900));
+        mvc.perform(get("/api/v1/constantes/herois/35/itens").param("posicao", "2").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phases[0].phase").value("LATE"));
+        mvc.perform(get("/api/v1/constantes/herois/35/itens").param("posicao", "6").with(player()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void semStratzAPosicaoCaiNaBuildGeral() throws Exception {
+        when(positionItems.enabled()).thenReturn(false);
+        when(heroItems.popular(35)).thenReturn(new HeroItemBuild(35, List.of()));
+
+        mvc.perform(get("/api/v1/constantes/herois/35/itens").param("posicao", "1").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.heroId").value(35));
     }
 }

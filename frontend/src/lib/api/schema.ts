@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/constantes/herois/{heroId}/posicoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["heroPositions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/constantes/herois/{heroId}/itens": {
         parameters: {
             query?: never;
@@ -717,6 +733,12 @@ export interface components {
             proWin?: number;
             /** Format: int32 */
             proBan?: number;
+        };
+        HeroPositionShare: {
+            /** Format: int32 */
+            position?: number;
+            /** Format: int32 */
+            matches?: number;
         };
         HeroItemBuild: {
             /** Format: int32 */
@@ -1704,9 +1726,60 @@ export interface operations {
             };
         };
     };
-    heroItems: {
+    heroPositions: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                heroId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroPositionShare"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heroItems: {
+        parameters: {
+            query?: {
+                posicao?: number;
+            };
             header?: never;
             path: {
                 heroId: number;

@@ -47,18 +47,41 @@ export function useGameConstants() {
 
 export type HeroItemBuild = components["schemas"]["HeroItemBuild"];
 
-/** Itens mais comprados no herói nas partidas públicas, por fase. */
-export function useHeroItems(heroId: number | undefined) {
+/**
+ * Itens mais comprados no herói nas partidas públicas, por fase. Com {@code position} (1 a 5), só nas partidas em
+ * que ele foi jogado nessa posição (quando o backend tem a STRATZ configurada; senão vem a build geral).
+ */
+export function useHeroItems(heroId: number | undefined, position?: number) {
   return useQuery({
-    queryKey: ["constantes", "herois", heroId, "itens"],
+    queryKey: ["constantes", "herois", heroId, "itens", position ?? null],
     enabled: heroId != null,
     staleTime: 60 * 60 * 1000,
     queryFn: async (): Promise<HeroItemBuild> => {
       const { data, response } = await api.GET("/api/v1/constantes/herois/{heroId}/itens", {
-        params: { path: { heroId: heroId! } },
+        params: { path: { heroId: heroId! }, query: position ? { posicao: position } : {} },
       });
       if (!data) {
         throw new Error(`Falha ao carregar os itens do herói (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}
+
+export type HeroPositionShare = components["schemas"]["HeroPositionShare"];
+
+/** Em quantas partidas o herói foi jogado em cada posição; vazio quando o backend não tem a STRATZ. */
+export function useHeroPositions(heroId: number | undefined) {
+  return useQuery({
+    queryKey: ["constantes", "herois", heroId, "posicoes"],
+    enabled: heroId != null,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async (): Promise<HeroPositionShare[]> => {
+      const { data, response } = await api.GET("/api/v1/constantes/herois/{heroId}/posicoes", {
+        params: { path: { heroId: heroId! } },
+      });
+      if (!data) {
+        throw new Error(`Falha ao carregar as posições do herói (${response.status}).`);
       }
       return data;
     },

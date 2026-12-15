@@ -1,13 +1,13 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import { BuildComum } from "@/components/jogo/BuildComum";
 import { HeroiIcone } from "@/components/jogo/Imagens";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { Imagem } from "@/components/ui/Imagem";
 import { useGameConstants } from "@/lib/api/constantes";
 import { type HeroStats, useMeta } from "@/lib/api/meta";
 import { MEDALS, rank } from "@/lib/assets";
+import { BuildPorPosicao } from "./BuildPorPosicao";
 
 /** "all" soma as 8 faixas; 1 a 8 são as medalhas; "pro" são os jogos profissionais. */
 export type Faixa = "all" | number | "pro";
@@ -185,7 +185,7 @@ function Meta() {
                     {expanded && (
                       <tr>
                         <td colSpan={faixa === "pro" ? 5 : 4} className="bg-background/40 p-3">
-                          <BuildComum heroName={name} yourItems={[]} />
+                          <BuildPorPosicao heroName={name} />
                         </td>
                       </tr>
                     )}
