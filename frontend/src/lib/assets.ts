@@ -77,3 +77,9 @@ export function rankStep(rankTier: number) {
   }
   return (medal - 1) * 5 + Math.max(1, Math.min(5, rankTier % 10));
 }
+
+/** Mapa do jogo visto de cima (o mesmo que a OpenDota usa no mapa de wards), para o fundo do app. */
+export const MAP_IMAGE = `${OPENDOTA_ASSETS}/map/detailed_740.jpg`;
+
+/** Ícone da ward de observação do Iluminado, para as anotações do coach no fundo. */
+export const WARD_ICON = `${OPENDOTA_ASSETS}/map/goodguys_observer.png`;
