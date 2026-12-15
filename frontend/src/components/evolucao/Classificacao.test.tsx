@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { rankStep } from "@/lib/assets";
 import { stubApi } from "@/test/fetchStub";
 import { renderWithClient } from "@/test/render";
-import { Classificacao, monthTicks } from "./Classificacao";
+import { Classificacao, monthTicks, serieEstimada } from "./Classificacao";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -53,6 +53,32 @@ describe("Classificação", () => {
     expect(items[1]).toMatch(/Lenda 4.*subiu/);
     expect(items[2]).toMatch(/Lenda 3.*primeira registrada/);
     expect(screen.queryByText("MMR antigo")).not.toBeInTheDocument();
+  });
+
+  it("monta a estimativa em degraus mensais dentro do período", () => {
+    const estimated = [
+      { month: "2025-01-01T00:00:00Z", rankTier: 44, matches: 10 },
+      { month: "2025-03-01T00:00:00Z", rankTier: 52, matches: 8 },
+      { month: "2025-04-01T00:00:00Z", rankTier: 53, matches: 3 },
+    ];
+    const start = Date.parse("2025-02-15T00:00:00Z");
+    const end = Date.parse("2025-12-01T00:00:00Z");
+    const serie = serieEstimada(estimated, start, end);
+    expect(serie.map((p) => p.tier)).toEqual([44, 52, 53, 53]);
+    expect(serie[0].t).toBe(start);
+    expect(serie.at(-1)!.t).toBe(Date.parse("2025-05-01T00:00:00Z"));
+    expect(serieEstimada([], start, end)).toEqual([]);
+  });
+
+  it("só com a estimativa ainda mostra o gráfico e explica de onde ela vem", async () => {
+    stubApi({
+      "GET /api/v1/me/classificacao": {
+        body: { changes: [], mmr: [], estimated: [{ month: "2026-06-01T00:00:00Z", rankTier: 45, matches: 20 }] },
+      },
+    });
+    renderWithClient(<Classificacao />);
+    expect(await screen.findByText(/A linha tracejada é uma estimativa/)).toBeInTheDocument();
+    expect(screen.queryByText(/A Valve não mostra o histórico de medalhas/)).not.toBeInTheDocument();
   });
 
   it("sem histórico explica que ele começa agora", async () => {

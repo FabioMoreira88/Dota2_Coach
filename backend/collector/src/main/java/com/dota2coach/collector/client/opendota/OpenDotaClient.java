@@ -12,6 +12,7 @@ import com.dota2coach.collector.dto.opendota.OpenDotaItemConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemPopularityResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemTimingResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaLaneRoleResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaLobbyRankResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaPatchConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaMatchDetailResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaMatchResponse;
@@ -49,6 +50,8 @@ public class OpenDotaClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenDotaClient.class);
     private static final String SERVICE = "OpenDota";
+    /** lobby_type das partidas ranqueadas. */
+    private static final int RANKED_LOBBY = 7;
 
     private final RestClient restClient;
     private final OpenDotaProperties properties;
@@ -99,6 +102,17 @@ public class OpenDotaClient {
         List<OpenDotaRatingResponse> ratings = get(uri -> uri.path("/players/{id}/ratings").build(accountId),
                 new ParameterizedTypeReference<List<OpenDotaRatingResponse>>() {});
         return ratings == null ? List.of() : ratings;
+    }
+
+    /** Partidas ranqueadas do jogador (lobby 7) só com a data e a medalha média, da mais recente para a mais antiga. */
+    public List<OpenDotaLobbyRankResponse> getRankedLobbyRanks(long accountId) {
+        List<OpenDotaLobbyRankResponse> matches = get(
+                uri -> uri.path("/players/{id}/matches")
+                        .queryParam("lobby_type", RANKED_LOBBY)
+                        .queryParam("project", "start_time", "average_rank")
+                        .build(accountId),
+                new ParameterizedTypeReference<List<OpenDotaLobbyRankResponse>>() {});
+        return matches == null ? List.of() : matches;
     }
 
     /** Ranking do jogador em cada herói, comparado aos outros jogadores do mesmo herói. */

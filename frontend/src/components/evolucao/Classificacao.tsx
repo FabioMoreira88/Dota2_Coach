@@ -61,7 +61,11 @@ export function Classificacao() {
   }
   return (
     <>
-      <Trocas changes={history.data.changes ?? []} asOf={history.dataUpdatedAt} />
+      <Trocas
+        changes={history.data.changes ?? []}
+        estimated={history.data.estimated ?? []}
+        asOf={history.dataUpdatedAt}
+      />
       <MmrAntigo mmr={history.data.mmr ?? []} />
     </>
   );
@@ -69,11 +73,36 @@ export function Classificacao() {
 
 type Change = NonNullable<RankHistory["changes"]>[number];
 
+type Estimate = NonNullable<RankHistory["estimated"]>[number];
+type Ponto = { t: number; step: number; tier: number; matches?: number };
+
+/**
+ * Pontos da estimativa dentro do período: cada mês vira um degrau no dia 1, e o último vai até o fim daquele mês
+ * (ou até {@code end}, se for antes).
+ */
+export function serieEstimada(estimated: Estimate[], start: number, end: number): Ponto[] {
+  const months = estimated
+    .filter((e) => e.month && e.rankTier != null)
+    .map((e) => ({ t: Date.parse(e.month!), step: rankStep(e.rankTier!), tier: e.rankTier!, matches: e.matches }));
+  const before = months.filter((m) => m.t < start).at(-1);
+  const inside = months.filter((m) => m.t >= start && m.t <= end);
+  const last = inside.at(-1) ?? before;
+  if (!last) {
+    return [];
+  }
+  return [
+    ...(before ? [{ ...before, t: start }] : []),
+    ...inside,
+    { ...last, t: Math.max(start, Math.min(end, addMonths(last.t, 1))) },
+  ];
+}
+
 /** {@code asOf}: quando o histórico foi carregado; o último degrau vai até ali. */
-function Trocas({ changes, asOf }: { changes: Change[]; asOf: number }) {
+function Trocas({ changes, estimated, asOf }: { changes: Change[]; estimated: Estimate[]; asOf: number }) {
   const [period, setPeriod] = useState<Period>("year");
   const known = changes.filter((c) => c.at && c.rankTier != null);
-  if (known.length === 0) {
+  const hasEstimate = estimated.some((e) => e.month && e.rankTier != null);
+  if (known.length === 0 && !hasEstimate) {
     return (
       <Card title="Classificação">
         <p className="text-sm text-muted">
@@ -83,23 +112,28 @@ function Trocas({ changes, asOf }: { changes: Change[]; asOf: number }) {
       </Card>
     );
   }
-  const end = Math.max(asOf, Date.parse(known.at(-1)!.at!));
+  const firstEstimate = hasEstimate ? Date.parse(estimated.find((e) => e.month)!.month!) : Infinity;
+  const end = Math.max(asOf, known.length ? Date.parse(known.at(-1)!.at!) : 0);
   const months = PERIODS[period].months;
-  const start = months == null ? Date.parse(known[0].at!) : addMonths(end, -months);
-  const points = known.map((c) => ({ t: Date.parse(c.at!), step: rankStep(c.rankTier!), tier: c.rankTier! }));
+  const firstKnown = known.length ? Date.parse(known[0].at!) : Infinity;
+  const start = months == null ? Math.min(firstKnown, firstEstimate) : addMonths(end, -months);
+  const points: Ponto[] = known.map((c) => ({ t: Date.parse(c.at!), step: rankStep(c.rankTier!), tier: c.rankTier! }));
   const before = points.filter((p) => p.t < start).at(-1);
-  const data = [
-    // A medalha que valia no começo do período, se o app já conhecia.
-    ...(before ? [{ ...before, t: start }] : []),
-    ...points.filter((p) => p.t >= start),
-    // O último degrau vai até hoje.
-    { ...points.at(-1)!, t: end },
-  ];
-  const firstKnown = points[0].t;
-  const steps = data.map((d) => d.step);
+  const confirmed: Ponto[] = points.length
+    ? [
+        // A medalha que valia no começo do período, se o app já conhecia.
+        ...(before ? [{ ...before, t: start }] : []),
+        ...points.filter((p) => p.t >= start),
+        // O último degrau vai até hoje.
+        { ...points.at(-1)!, t: end },
+      ]
+    : [];
+  const estimate = serieEstimada(estimated, start, end);
+  const steps = [...confirmed, ...estimate].map((d) => d.step);
   const min = Math.max(1, Math.min(...steps) - 3);
   const max = Math.min(36, Math.max(...steps) + 3);
   const reversed = [...known].reverse();
+  const coveredByEstimate = estimate.length > 0 && estimate[0].t <= start + 31 * 24 * 3600 * 1000;
 
   return (
     <Card
@@ -122,13 +156,14 @@ function Trocas({ changes, asOf }: { changes: Change[]; asOf: number }) {
     >
       <div className="h-56 w-full text-xs">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+          <LineChart margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} />
             <XAxis
               dataKey="t"
               type="number"
               scale="time"
               domain={[start, end]}
+              allowDataOverflow
               ticks={monthTicks(start, end)}
               tickFormatter={(t: number) => monthLabel.format(new Date(t))}
               stroke="var(--muted)"
@@ -148,7 +183,10 @@ function Trocas({ changes, asOf }: { changes: Change[]; asOf: number }) {
             />
             <Tooltip
               labelFormatter={(t) => date.format(new Date(Number(t)))}
-              formatter={(_v, _n, item) => [rank(item.payload.tier)?.label ?? "—", "Medalha"]}
+              formatter={(_v, name, item) => [
+                rank(item.payload.tier)?.label ?? "—",
+                name === "estimada" ? `Estimada (${item.payload.matches ?? 0} partidas no mês)` : "Medalha vista",
+              ]}
               contentStyle={{
                 background: "var(--card)",
                 border: "1px solid var(--border)",
@@ -158,44 +196,86 @@ function Trocas({ changes, asOf }: { changes: Change[]; asOf: number }) {
               labelStyle={{ color: "var(--muted)" }}
               itemStyle={{ color: "var(--foreground)" }}
             />
-            <Line
-              type="stepAfter"
-              dataKey="step"
-              stroke="var(--gold)"
-              strokeWidth={2}
-              dot={{ r: 4, fill: "var(--gold)", stroke: "var(--card)", strokeWidth: 2 }}
-              isAnimationActive={false}
-            />
+            {estimate.length > 0 && (
+              <Line
+                data={estimate}
+                name="estimada"
+                type="stepAfter"
+                dataKey="step"
+                stroke="var(--muted)"
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                dot={false}
+                activeDot={{ r: 4, fill: "var(--muted)" }}
+                isAnimationActive={false}
+              />
+            )}
+            {confirmed.length > 0 && (
+              <Line
+                data={confirmed}
+                name="vista"
+                type="stepAfter"
+                dataKey="step"
+                stroke="var(--gold)"
+                strokeWidth={2}
+                dot={{ r: 4, fill: "var(--gold)", stroke: "var(--card)", strokeWidth: 2 }}
+                isAnimationActive={false}
+              />
+            )}
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-4 divide-y divide-border">
-        {reversed.map((c, i) => {
-          const previous = reversed[i + 1];
-          const up = previous && rankStep(c.rankTier!) > rankStep(previous.rankTier!);
-          return (
-            <li key={`${c.at}-${c.rankTier}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <Medalha rankTier={c.rankTier} leaderboardRank={c.leaderboardRank} size={36} />
-              <span className="flex items-center gap-2 text-sm text-muted">
-                {previous ? (
-                  <Badge tone={up ? "good" : "bad"}>{up ? "subiu" : "desceu"}</Badge>
-                ) : (
-                  <Badge>primeira registrada</Badge>
-                )}
-                {date.format(new Date(c.at!))}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {firstKnown > start && (
+      <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted">
+        {confirmed.length > 0 && (
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-5 bg-gold" /> medalha que o app viu
+          </span>
+        )}
+        {estimate.length > 0 && (
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block w-5 border-t-2 border-dashed border-muted" /> estimada pela medalha média das
+            suas partidas ranqueadas no mês
+          </span>
+        )}
+      </div>
+      {reversed.length > 0 && (
+        <ul className="mt-4 divide-y divide-border">
+          {reversed.map((c, i) => {
+            const previous = reversed[i + 1];
+            const up = previous && rankStep(c.rankTier!) > rankStep(previous.rankTier!);
+            return (
+              <li key={`${c.at}-${c.rankTier}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <Medalha rankTier={c.rankTier} leaderboardRank={c.leaderboardRank} size={36} />
+                <span className="flex items-center gap-2 text-sm text-muted">
+                  {previous ? (
+                    <Badge tone={up ? "good" : "bad"}>{up ? "subiu" : "desceu"}</Badge>
+                  ) : (
+                    <Badge>primeira registrada</Badge>
+                  )}
+                  {date.format(new Date(c.at!))}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {firstKnown > start && !coveredByEstimate && known.length > 0 && (
         <p className="mt-2 text-xs text-muted">
           Antes de {date.format(new Date(firstKnown))} o app ainda não tinha registro da sua medalha.
         </p>
       )}
-      <p className="mt-2 text-xs text-muted">
-        A data é quando o app viu a medalha nova (num Raio-X ou ao abrir o app), não o minuto exato da troca.
-      </p>
+      {estimate.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          A Valve não guarda o histórico de medalhas. A linha tracejada é uma estimativa: o matchmaking junta jogadores
+          de medalha parecida, então a medalha média das suas partidas ranqueadas de cada mês (pela OpenDota) fica perto
+          da sua. Meses com menos de 3 partidas ficam de fora.
+        </p>
+      )}
+      {known.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          A data da medalha vista é quando o app a viu (num Raio-X ou ao abrir o app), não o minuto exato da troca.
+        </p>
+      )}
     </Card>
   );
 }

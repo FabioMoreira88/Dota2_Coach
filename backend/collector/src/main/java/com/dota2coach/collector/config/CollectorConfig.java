@@ -4,6 +4,7 @@ import com.dota2coach.collector.client.opendota.OpenDotaClient;
 import com.dota2coach.collector.client.steam.SteamOpenIdClient;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.HeroItemsService;
+import com.dota2coach.collector.service.LobbyRankService;
 import com.dota2coach.collector.service.MatchDataService;
 import com.dota2coach.collector.service.MetaService;
 import com.dota2coach.collector.service.PlayerDataService;
@@ -15,6 +16,7 @@ import com.dota2coach.collector.support.Sleeper;
 import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.GameConstant;
 import com.dota2coach.core.model.HeroItemBuild;
+import com.dota2coach.core.model.MatchLobbyRank;
 import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerHero;
 import com.dota2coach.core.model.PlayerSummary;
@@ -113,6 +115,12 @@ public class CollectorConfig {
     public MetaService metaService(OpenDotaClient client) {
         return new MetaService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(6))
                 .maximumSize(1).<String, CurrentMeta>build());
+    }
+
+    @Bean
+    public LobbyRankService lobbyRankService(OpenDotaClient client) {
+        return new LobbyRankService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(6))
+                .maximumSize(10_000).<Long, List<MatchLobbyRank>>build());
     }
 
     @Bean

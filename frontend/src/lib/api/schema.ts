@@ -664,9 +664,18 @@ export interface components {
             /** Format: int32 */
             party?: number;
         };
+        MonthEstimate: {
+            /** Format: date-time */
+            month?: string;
+            /** Format: int32 */
+            rankTier?: number;
+            /** Format: int32 */
+            matches?: number;
+        };
         RankHistoryResponse: {
             changes?: components["schemas"]["RankPoint"][];
             mmr?: components["schemas"]["MmrPoint"][];
+            estimated?: components["schemas"]["MonthEstimate"][];
         };
         RankPoint: {
             /** Format: date-time */
