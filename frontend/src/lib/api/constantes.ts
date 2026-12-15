@@ -10,6 +10,8 @@ type GameConstant = components["schemas"]["GameConstant"];
 export type GameLookup = {
   hero: (idOrName: number | string | null | undefined) => GameConstant | undefined;
   item: (idOrName: number | string | null | undefined) => GameConstant | undefined;
+  heroes: GameConstant[];
+  items: GameConstant[];
 };
 
 function index(list: GameConstant[] = []) {
@@ -38,7 +40,7 @@ export function useGameConstants() {
       if (!data) {
         throw new Error(`Falha ao carregar heróis e itens (${response.status}).`);
       }
-      return { hero: index(data.heroes), item: index(data.items) };
+      return { hero: index(data.heroes), item: index(data.items), heroes: data.heroes ?? [], items: data.items ?? [] };
     },
   });
 }
