@@ -13,6 +13,15 @@
   --glow: rgba(179, 48, 31, 0.1);
   --texture: rgba(60, 40, 20, 0.025);
   --header: rgba(255, 253, 249, 0.85);
+  --ember: rgba(205, 95, 40, 0.1);
+  --map-filter: sepia(0.6) saturate(0.7) contrast(0.9);
+  --map-opacity: 0.13;
+  --play-opacity: 0.55;
+  --play-color: rgba(179, 48, 31, 0.6);
+  --play-ward: rgba(143, 106, 34, 0.7);
+  --piece-opacity: 0.35;
+  --piece-filter: sepia(0.3);
+  --vignette: rgba(243, 239, 232, 0.9);
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
@@ -34,6 +43,15 @@
   --glow: rgba(200, 55, 45, 0.18);
   --texture: rgba(255, 255, 255, 0.018);
   --header: rgba(8, 9, 12, 0.85);
+  --ember: rgba(190, 50, 25, 0.22);
+  --map-filter: saturate(0.55) brightness(0.55);
+  --map-opacity: 0.32;
+  --play-opacity: 0.6;
+  --play-color: rgba(235, 90, 70, 0.75);
+  --play-ward: rgba(201, 164, 92, 0.8);
+  --piece-opacity: 0.55;
+  --piece-filter: saturate(0.8);
+  --vignette: rgba(12, 14, 18, 0.92);
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
@@ -55,6 +73,15 @@
     --glow: rgba(200, 55, 45, 0.18);
     --texture: rgba(255, 255, 255, 0.018);
     --header: rgba(8, 9, 12, 0.85);
+    --ember: rgba(190, 50, 25, 0.22);
+    --map-filter: saturate(0.55) brightness(0.55);
+    --map-opacity: 0.32;
+    --play-opacity: 0.6;
+    --play-color: rgba(235, 90, 70, 0.75);
+    --play-ward: rgba(201, 164, 92, 0.8);
+    --piece-opacity: 0.55;
+    --piece-filter: saturate(0.8);
+    --vignette: rgba(12, 14, 18, 0.92);
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
@@ -76,7 +103,8 @@
   --font-display: var(--font-cinzel), Georgia, serif;
 }
 
-/* Fundo próprio: um brilho vermelho no topo e uma trama diagonal discreta, sem arte do jogo. */
+/* Fundo próprio: um brilho vermelho no topo e uma trama diagonal discreta, sem arte do jogo. As brasas, as serras
+   e as faíscas ficam no componente Fundo, por trás de tudo. */
 body {
   background:
     radial-gradient(ellipse 80% 50% at 50% -10%, var(--glow), transparent 70%),
@@ -183,5 +211,122 @@ h1 {
 @media (prefers-reduced-motion: no-preference) {
   .anel-animado {
     animation: anel-encher 900ms ease-out both;
+  }
+}
+
+/* Fundo (components/ui/Fundo.tsx): o mapa real com a jogada do coach, fixo, atrás do conteúdo e sem cliques. */
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Quadrado do mapa: cobre a largura e passa um pouco da altura, levemente girado como uma prancheta na mesa. */
+.fundo-quadro {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(110vw, 110vh);
+  height: max(110vw, 110vh);
+  transform: translate(-50%, -50%) rotate(-6deg);
+}
+.fundo-mapa-real {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  filter: var(--map-filter);
+  opacity: var(--map-opacity);
+}
+.fundo-jogada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--play-opacity);
+}
+.jogada {
+  fill: none;
+  stroke: var(--play-color);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 14 10;
+}
+.jogada.forte {
+  stroke-dasharray: none;
+}
+.jogada.circulo {
+  stroke-width: 3;
+}
+.jogada-seta {
+  fill: var(--play-color);
+}
+.jogada-ward-anel {
+  fill: none;
+  stroke: var(--play-ward);
+  stroke-width: 2;
+}
+/* Peças dos heróis do jogador: ícone redondo com aro dourado. */
+.fundo-peca {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(6deg);
+  border-radius: 9999px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 18px rgba(0, 0, 0, 0.6);
+  opacity: var(--piece-opacity);
+  filter: var(--piece-filter);
+}
+.fundo-peca img {
+  border-radius: 9999px;
+}
+.fundo-vinheta {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 45%, transparent 30%, var(--vignette) 100%),
+    radial-gradient(ellipse 110% 45% at 50% 112%, var(--ember), transparent 75%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jogada.desenha {
+    stroke-dasharray: 14 10;
+    animation: jogada-desenhar 14s ease-in-out infinite;
+  }
+  .jogada.atrasada {
+    animation-delay: -7s;
+  }
+  .jogada-ward-anel {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ward-pulsar 3.5s ease-in-out infinite;
+  }
+}
+@keyframes jogada-desenhar {
+  0% {
+    stroke-dashoffset: 600;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes ward-pulsar {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 1;
   }
 }
