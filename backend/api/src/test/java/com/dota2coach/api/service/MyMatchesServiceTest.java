@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class MyMatchesServiceTest {
@@ -34,16 +35,19 @@ class MyMatchesServiceTest {
         MeReadService read = mock(MeReadService.class);
         when(recent.recent(ACCOUNT, 0)).thenReturn(List.of(match(1, true), match(2, false), match(3, true)));
         when(recent.heroNames()).thenReturn(Map.of(84, "Ogre Magi"));
+        GsiRecordingsService recordings = mock(GsiRecordingsService.class);
+        when(recordings.recordedMatchIds()).thenReturn(Set.of(3L));
         when(read.matchReviews(ACCOUNT)).thenReturn(List.of(
                 new MatchReviewSummaryResponse(1, NOW, Position.MID, true, "Ogre Magi", true, true),
                 new MatchReviewSummaryResponse(2, NOW, Position.MID, false, "Ogre Magi", true, false)));
 
-        List<RecentMatchResponse> matches = new MyMatchesService(recent, read).recentMatches(ACCOUNT);
+        List<RecentMatchResponse> matches = new MyMatchesService(recent, read, recordings).recentMatches(ACCOUNT);
 
         assertThat(matches).extracting(RecentMatchResponse::matchId).containsExactly(1L, 2L, 3L);
         assertThat(matches).extracting(RecentMatchResponse::analyzed).containsExactly(true, true, false);
         assertThat(matches).extracting(RecentMatchResponse::commented).containsExactly(true, false, false);
         assertThat(matches.get(1).replayParsed()).isFalse();
+        assertThat(matches).extracting(RecentMatchResponse::recorded).containsExactly(false, false, true);
         assertThat(matches.get(0).heroName()).isEqualTo("Ogre Magi");
         assertThat(matches.get(0).durationSeconds()).isEqualTo(41 * 60);
         assertThat(matches.get(0).estimatedPosition()).as("meio").isEqualTo(Position.MID);

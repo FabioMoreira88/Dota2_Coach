@@ -15,6 +15,7 @@ const LINKS: { href: string; label: string; icon: IconeMenu }[] = [
   { href: "/herois", label: "Heróis", icon: "herois" },
   { href: "/evolucao", label: "Evolução", icon: "evolucao" },
   { href: "/meta", label: "Meta", icon: "meta" },
+  { href: "/gravacao", label: "Gravação", icon: "gravacao" },
 ];
 
 /** Canto do cabeçalho: entrar pela Steam, ou o menu com o avatar, o nome, a medalha e o botão de sair. */

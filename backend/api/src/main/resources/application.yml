@@ -61,6 +61,11 @@ dota2coach:
     base-url: https://api.stratz.com/graphql
     token: ${STRATZ_TOKEN:}
     requests-per-minute: 60
+  # Página "Gravação da partida": o mesmo GSI_TOKEN do gravador (perfil gsi) e onde ele escuta.
+  gravacao:
+    token: ${GSI_TOKEN:}
+    recorder-host: 127.0.0.1
+    recorder-port: 4000
   # Raio-X e análise de partida pedidos pelo navegador.
   jobs:
     # Diagnósticos e comentários do coach (IA paga) por conta e por dia.

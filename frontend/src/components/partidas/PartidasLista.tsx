@@ -159,6 +159,7 @@ function Linha({
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={m.won ? "good" : "bad"}>{m.won ? "vitória" : "derrota"}</Badge>
           {m.analyzed && <Badge>{m.commented ? "analisada com coach" : "analisada"}</Badge>}
+          {m.recorded && <Badge tone="gold">● gravada</Badge>}
           {!m.replayParsed && <Badge>replay pendente</Badge>}
           {m.analyzed && (
             <Link href={`/partidas/${m.matchId}`} className="text-sm underline">

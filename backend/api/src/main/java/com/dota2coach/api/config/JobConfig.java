@@ -7,7 +7,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 /** Fila dos jobs: poucos ao mesmo tempo, porque cada um chama a OpenDota várias vezes. */
 @Configuration
-@EnableConfigurationProperties(JobProperties.class)
+@EnableConfigurationProperties({JobProperties.class, RecordingProperties.class})
 public class JobConfig {
 
     @Bean

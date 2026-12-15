@@ -150,6 +150,9 @@ só roda com o replay analisado.
 Grava o que o Dota manda pelo Game State Integration durante as suas partidas, para a análise depois do jogo.
 Só grava: nada aparece nem é sugerido durante a partida (ver `docs/adr/0004-gravador-gsi.md`).
 
+A página **Gravação** do site mostra o passo a passo, baixa o arquivo de configuração já com o token e mostra
+se o gravador está aberto e gravando.
+
 Uma vez só:
 
 1. No `.env`, preencha `GSI_TOKEN` com um valor aleatório longo (no PowerShell: `[guid]::NewGuid()`).
