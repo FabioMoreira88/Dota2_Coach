@@ -113,7 +113,7 @@ class EvolutionServiceTest {
     @Test
     void notasDeCadaPartidaPeloComentarioMaisRecente() {
         MatchReview review = reviews.saveReview(new MatchReview(ACCOUNT, 10L, Position.MID,
-                Instant.parse("2026-12-03T12:00:00Z"), true, "{}", "# partida"));
+                Instant.parse("2026-12-03T12:00:00Z"), true, "{\"heroName\":\"Sniper\",\"won\":true}", "# partida"));
         MatchReviewComment old = reviews.saveComment(new MatchReviewComment(review, "claude", "m",
                 Instant.parse("2026-12-03T12:01:00Z"), 1, 1, BigDecimal.ONE, "velho"));
         MatchReviewComment recent = reviews.saveComment(new MatchReviewComment(review, "claude", "m",
@@ -130,6 +130,9 @@ class EvolutionServiceTest {
             assertThat(s.lane()).isEqualTo(8);
             assertThat(s.vision()).isEqualTo(5);
             assertThat(s.fights()).isNull();
+            assertThat(s.heroName()).isEqualTo("Sniper");
+            assertThat(s.won()).isTrue();
+            assertThat(s.reasons()).containsEntry(ScoreArea.LANE, "y").containsEntry(ScoreArea.VISION, "z");
         });
     }
 

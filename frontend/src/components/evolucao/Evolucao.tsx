@@ -4,8 +4,9 @@ import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { type Evolution, useEvolution } from "@/lib/api/evolucao";
-import { AREA_LABELS, formatMetric, GOAL_STATUS, METRICS, type ScoreArea } from "@/lib/labels";
+import { formatMetric, GOAL_STATUS, METRICS } from "@/lib/labels";
 import { Classificacao } from "./Classificacao";
+import { NotasCoach } from "./NotasCoach";
 import { type Ponto, SerieChart } from "./SerieChart";
 
 export function Evolucao() {
@@ -18,14 +19,6 @@ const dateOnly = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
 
 const decimal = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const seconds = (v: number) => formatMetric(v, "SECONDS_DEAD");
-
-const AREAS: { key: "lane" | "fights" | "items" | "vision" | "survival"; area: ScoreArea }[] = [
-  { key: "lane", area: "LANE" },
-  { key: "fights", area: "FIGHTS" },
-  { key: "items", area: "ITEMS" },
-  { key: "vision", area: "VISION" },
-  { key: "survival", area: "SURVIVAL" },
-];
 
 function Conteudo() {
   const evolution = useEvolution();
@@ -47,7 +40,7 @@ function Conteudo() {
       </div>
       <Classificacao />
       <RaioXSeries xRays={e.xRays ?? []} />
-      <NotasPorPartida scores={e.matchScores ?? []} />
+      <NotasCoach scores={e.matchScores ?? []} />
       <Metas goals={e.goals ?? []} />
     </div>
   );
@@ -148,36 +141,6 @@ function RaioXSeries({ xRays }: { xRays: NonNullable<Evolution["xRays"]> }) {
         </div>
       </details>
     </>
-  );
-}
-
-/** Uma área por gráfico (pequenos múltiplos), na mesma escala de 0 a 10. */
-function NotasPorPartida({ scores }: { scores: NonNullable<Evolution["matchScores"]> }) {
-  if (scores.length === 0) {
-    return (
-      <Card title="Notas do coach por partida">
-        <p className="text-sm text-muted">As notas aparecem depois da primeira partida analisada com o coach.</p>
-      </Card>
-    );
-  }
-  const data: Ponto[] = scores.map((s) => ({ ...s, label: shortDate(s.scoredAt) }));
-  return (
-    <Card title="Notas do coach por partida">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {AREAS.map(({ key, area }) => (
-          <div key={key}>
-            <h3 className="mb-1 text-sm text-muted">{AREA_LABELS[area]}</h3>
-            <SerieChart
-              data={data}
-              height={140}
-              domain={[0, 10]}
-              format={(v) => String(Math.round(v))}
-              series={[{ key, name: AREA_LABELS[area], color: "var(--series-1)" }]}
-            />
-          </div>
-        ))}
-      </div>
-    </Card>
   );
 }
 

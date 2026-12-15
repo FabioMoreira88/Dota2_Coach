@@ -12,11 +12,13 @@ import com.dota2coach.core.enums.ScoreArea;
 import com.dota2coach.core.model.CoachDiagnosis;
 import com.dota2coach.core.model.FocusGoal;
 import com.dota2coach.core.model.MatchAreaScore;
+import com.dota2coach.core.model.MatchReview;
 import com.dota2coach.core.model.XRayReport;
 import com.dota2coach.core.service.MatchReviewService;
 import com.dota2coach.core.service.XRayHistoryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -62,7 +64,7 @@ public class EvolutionService {
                 .toList();
         return new EvolutionResponse(
                 loaded.stream().map(EvolutionService::point).toList(),
-                matchScores(reviews.scores(accountId)),
+                matchScores(reviews.scores(accountId), matchInfo(accountId)),
                 goals(loaded));
     }
 
@@ -80,26 +82,63 @@ public class EvolutionService {
                 FocusGoalChecker.xRayValue(x, FocusMetric.KDA, null));
     }
 
+    /** Herói e resultado de cada partida, lidos da análise mais recente dela. */
+    record MatchInfo(String heroName, Boolean won) {}
+
+    private Map<Long, MatchInfo> matchInfo(long accountId) {
+        Map<Long, MatchInfo> info = new HashMap<>();
+        for (MatchReview review : reviews.history(accountId)) {
+            info.computeIfAbsent(review.getMatchId(), id -> {
+                JsonNode metrics = readTree(review.getMetricsJson());
+                JsonNode hero = metrics.path("heroName");
+                JsonNode won = metrics.path("won");
+                return new MatchInfo(hero.isTextual() ? hero.asText() : null, won.isBoolean() ? won.asBoolean() : null);
+            });
+        }
+        return info;
+    }
+
+    private JsonNode readTree(String json) {
+        try {
+            return json == null ? objectMapper.createObjectNode() : objectMapper.readTree(json);
+        } catch (JsonProcessingException e) {
+            log.warn("Métricas da análise ilegíveis; a nota sai sem herói e resultado: {}", e.getMessage());
+            return objectMapper.createObjectNode();
+        }
+    }
+
     /** Uma linha por partida, com as notas do comentário mais recente dela. */
-    static List<MatchScores> matchScores(List<MatchAreaScore> scores) {
+    static List<MatchScores> matchScores(List<MatchAreaScore> scores, Map<Long, MatchInfo> info) {
         Map<Long, Instant> latestByMatch = new HashMap<>();
         scores.forEach(s -> latestByMatch.merge(s.getMatchId(), s.getScoredAt(),
                 (a, b) -> a.isAfter(b) ? a : b));
-        Map<Long, Map<ScoreArea, Integer>> byMatch = scores.stream()
+        Map<Long, Map<ScoreArea, MatchAreaScore>> byMatch = scores.stream()
                 .filter(s -> s.getScoredAt().equals(latestByMatch.get(s.getMatchId())))
                 .collect(Collectors.groupingBy(MatchAreaScore::getMatchId,
-                        Collectors.toMap(MatchAreaScore::getArea, MatchAreaScore::getScore, (a, b) -> a,
+                        Collectors.toMap(MatchAreaScore::getArea, s -> s, (a, b) -> a,
                                 () -> new EnumMap<>(ScoreArea.class))));
         return byMatch.entrySet().stream()
                 .sorted(Comparator.comparing(e -> latestByMatch.get(e.getKey())))
                 .skip(Math.max(0, byMatch.size() - MAX_MATCHES))
                 .map(e -> {
-                    Map<ScoreArea, Integer> a = e.getValue();
-                    return new MatchScores(e.getKey(), latestByMatch.get(e.getKey()), a.get(ScoreArea.LANE),
-                            a.get(ScoreArea.FIGHTS), a.get(ScoreArea.ITEMS), a.get(ScoreArea.VISION),
-                            a.get(ScoreArea.SURVIVAL));
+                    Map<ScoreArea, MatchAreaScore> a = e.getValue();
+                    Map<ScoreArea, String> reasons = new EnumMap<>(ScoreArea.class);
+                    a.forEach((area, s) -> {
+                        if (s.getReason() != null && !s.getReason().isBlank()) {
+                            reasons.put(area, s.getReason());
+                        }
+                    });
+                    MatchInfo m = info.getOrDefault(e.getKey(), new MatchInfo(null, null));
+                    return new MatchScores(e.getKey(), latestByMatch.get(e.getKey()), m.heroName(), m.won(),
+                            score(a, ScoreArea.LANE), score(a, ScoreArea.FIGHTS), score(a, ScoreArea.ITEMS),
+                            score(a, ScoreArea.VISION), score(a, ScoreArea.SURVIVAL), reasons);
                 })
                 .toList();
+    }
+
+    private static Integer score(Map<ScoreArea, MatchAreaScore> byArea, ScoreArea area) {
+        MatchAreaScore s = byArea.get(area);
+        return s == null ? null : s.getScore();
     }
 
     /** Metas dos últimos diagnósticos, conferidas em cada Raio-X que veio depois do diagnóstico. */
