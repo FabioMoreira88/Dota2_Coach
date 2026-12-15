@@ -25,7 +25,7 @@ class MyMatchesServiceTest {
 
     private static MatchRecord match(long id, boolean parsed) {
         return new MatchRecord(id, NOW, Duration.ofMinutes(41), 84, Side.RADIANT, true, GameMode.ALL_PICK, true, 1,
-                false, 7, 3, 12, 500, 600, 200, 5, 24000, 2000, 0, Lane.MID_LANE, List.of(), 0, parsed);
+                false, 7, 3, 12, 500, 600, 200, 5, 24000, 2000, 0, Lane.MID_LANE, List.of(1, 116), 208, parsed);
     }
 
     @Test
@@ -48,5 +48,7 @@ class MyMatchesServiceTest {
         assertThat(matches.get(0).durationSeconds()).isEqualTo(41 * 60);
         assertThat(matches.get(0).estimatedPosition()).as("meio").isEqualTo(Position.MID);
         assertThat(matches.get(0).estimatedBasis()).isEqualTo("meio");
+        assertThat(matches.get(0).items()).containsExactly(1, 116);
+        assertThat(matches.get(0).neutralItem()).isEqualTo(208);
     }
 }

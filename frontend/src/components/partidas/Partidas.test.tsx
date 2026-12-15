@@ -24,6 +24,15 @@ const COMMON = {
   "GET /api/v1/me": { body: ME },
   "GET /api/v1/me/uso-ia": { body: { dailyLimit: 5, usedToday: 0, remaining: 5 } },
   "GET /api/v1/me/jobs": { body: [] },
+  "GET /api/v1/constantes": {
+    body: {
+      heroes: [{ id: 84, key: "ogre_magi", name: "Ogre Magi" }],
+      items: [
+        { id: 1, key: "blink", name: "Blink Dagger" },
+        { id: 116, key: "black_king_bar", name: "Black King Bar" },
+      ],
+    },
+  },
 };
 
 describe("Partidas", () => {
@@ -34,7 +43,9 @@ describe("Partidas", () => {
         body: [
           {
             matchId: 9129262678,
+            heroId: 84,
             heroName: "Ogre Magi",
+            items: [1, 116],
             won: true,
             kills: 7,
             deaths: 3,
@@ -59,6 +70,11 @@ describe("Partidas", () => {
     renderWithClient(<PartidasLista />);
 
     expect(await screen.findByText("Ogre Magi")).toBeInTheDocument();
+    expect(await screen.findByAltText("Blink Dagger")).toHaveAttribute(
+      "src",
+      expect.stringMatching(/items\/blink\.png$/),
+    );
+    expect(screen.getByAltText("Ogre Magi")).toHaveAttribute("src", expect.stringMatching(/heroes\/ogre_magi\.png$/));
     expect(screen.getByText("analisada com coach")).toBeInTheDocument();
     expect(screen.getByText("replay pendente")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver análise" })).toHaveAttribute("href", "/partidas/9129262678");
@@ -117,6 +133,7 @@ describe("Partidas", () => {
         body: {
           summary: { matchId: 9129262678, heroName: "Ogre Magi", won: true, position: "MID", replayParsed: true },
           markdown: "## Rota\n\nGanhou a rota.",
+          metrics: { items: [{ itemName: "Black King Bar", timeSeconds: 1500, usualMinute: 22 }] },
           comment: {
             text: "## O que foi bem\n\nBoa rota.",
             scores: [{ area: "LANE", score: 8, reason: "12 last hits a mais" }],
@@ -130,6 +147,9 @@ describe("Partidas", () => {
     expect(screen.getByText("12 last hits a mais")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "O que foi bem" })).toBeInTheDocument();
     expect(screen.getByText("Ganhou a rota.")).toBeInTheDocument();
+    expect(await screen.findByAltText("Black King Bar")).toBeInTheDocument();
+    expect(screen.getByText("25:00")).toBeInTheDocument();
+    expect(screen.getByText("costume 22 min")).toBeInTheDocument();
     expect(screen.queryByText("Replay ainda não analisado")).not.toBeInTheDocument();
   });
 

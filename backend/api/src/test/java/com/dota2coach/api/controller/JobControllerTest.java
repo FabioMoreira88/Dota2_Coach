@@ -20,8 +20,10 @@ import com.dota2coach.api.service.JobRejectedException;
 import com.dota2coach.api.service.JobRejectedException.Reason;
 import com.dota2coach.api.service.JobService;
 import com.dota2coach.api.service.MyMatchesService;
+import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.core.enums.JobType;
 import com.dota2coach.core.enums.Position;
+import com.dota2coach.core.model.GameConstant;
 import com.dota2coach.core.model.Job;
 import com.dota2coach.core.model.SteamId;
 import java.time.Instant;
@@ -39,7 +41,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-@WebMvcTest({JobController.class, MyMatchesController.class})
+@WebMvcTest({JobController.class, MyMatchesController.class, GameConstantsController.class})
 @Import(SecurityConfig.class)
 class JobControllerTest {
 
@@ -54,6 +56,9 @@ class JobControllerTest {
 
     @MockitoBean
     private MyMatchesService myMatches;
+
+    @MockitoBean
+    private GameConstantsService constants;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -163,7 +168,7 @@ class JobControllerTest {
     @Test
     void partidasRecentesDaContaLogada() throws Exception {
         when(myMatches.recentMatches(ACCOUNT, 0)).thenReturn(List.of(new RecentMatchResponse(9129262678L, NOW, 2460,
-                84, "Ogre Magi", true, 7, 3, 12, true, true, true, false, Position.MID, "meio")));
+                84, "Ogre Magi", true, 7, 3, 12, true, true, true, false, List.of(1, 116), 0, Position.MID, "meio")));
 
         mvc.perform(get("/api/v1/me/partidas")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/me/partidas").with(player()))
@@ -184,5 +189,18 @@ class JobControllerTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/me/partidas").param("pagina", "25").with(player()))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void constantesComAChaveDasImagens() throws Exception {
+        when(constants.heroes()).thenReturn(List.of(new GameConstant(35, "sniper", "Sniper")));
+        when(constants.items()).thenReturn(List.of(new GameConstant(1, "blink", "Blink Dagger")));
+
+        mvc.perform(get("/api/v1/constantes")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/constantes").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.heroes[0].key").value("sniper"))
+                .andExpect(jsonPath("$.items[0].key").value("blink"))
+                .andExpect(jsonPath("$.items[0].name").value("Blink Dagger"));
     }
 }

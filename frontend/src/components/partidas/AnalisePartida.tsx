@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AnalisarPartida } from "@/components/jobs/AnalisarPartida";
+import { HeroiRetrato, ItemIcone } from "@/components/jogo/Imagens";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -52,9 +53,12 @@ function Analise({ matchId, position }: { matchId: number; position?: Position }
     <div className="space-y-6">
       <header className="space-y-1">
         {back}
-        <h1 className="text-2xl font-semibold">
-          {summary?.heroName ?? "Partida"} · partida {matchId}
-        </h1>
+        <div className="flex items-center gap-4">
+          <HeroiRetrato hero={summary?.heroName} width={112} />
+          <h1 className="text-2xl font-semibold">
+            {summary?.heroName ?? "Partida"} · partida {matchId}
+          </h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           {summary?.won != null && (
             <Badge tone={summary.won ? "good" : "bad"}>{summary.won ? "vitória" : "derrota"}</Badge>
@@ -88,6 +92,8 @@ function Analise({ matchId, position }: { matchId: number; position?: Position }
         </Card>
       )}
 
+      <SeusItens metrics={review.data.metrics} />
+
       <Card title="Comentário do coach">
         {comment?.text ? (
           <>
@@ -106,5 +112,40 @@ function Analise({ matchId, position }: { matchId: number; position?: Position }
         {markdown ? <Markdown>{markdown}</Markdown> : <p className="text-sm text-muted">Análise vazia.</p>}
       </Card>
     </div>
+  );
+}
+
+type ItemLine = { itemName?: string; timeSeconds?: number; usualMinute?: number | null };
+
+function minute(seconds: number) {
+  const m = Math.floor(Math.abs(seconds) / 60);
+  return `${seconds < 0 ? "-" : ""}${m}:${String(Math.abs(seconds) % 60).padStart(2, "0")}`;
+}
+
+/** Seus itens principais na ordem de compra, com o minuto e o seu costume (só com replay analisado). */
+function SeusItens({ metrics }: { metrics: unknown }) {
+  const raw = (metrics as { items?: unknown } | null | undefined)?.items;
+  const items = Array.isArray(raw) ? (raw as ItemLine[]).filter((i) => i.itemName) : [];
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <Card title="Seus itens">
+      <ul className="flex flex-wrap gap-3">
+        {items.map((i, n) => (
+          <li key={`${i.itemName}-${n}`} className="flex flex-col items-center">
+            <ItemIcone
+              item={i.itemName}
+              size={44}
+              caption={i.timeSeconds != null ? minute(i.timeSeconds) : undefined}
+            />
+            {i.usualMinute != null && (
+              <span className="text-[10px] text-muted">costume {Math.round(i.usualMinute)} min</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted">Minuto em que cada item principal ficou pronto, na ordem de compra.</p>
+    </Card>
   );
 }

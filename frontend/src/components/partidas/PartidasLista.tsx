@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AnalisarPartida } from "@/components/jobs/AnalisarPartida";
+import { HeroiRetrato, ItemIcone } from "@/components/jogo/Imagens";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { Badge } from "@/components/ui/Badge";
 import { type RecentMatch, useRecentMatches } from "@/lib/api/partidas";
@@ -128,13 +129,32 @@ function Linha({
   return (
     <li className="px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm">
-          <Link href={`/partidas/${m.matchId}`} className="font-medium underline-offset-2 hover:underline">
-            {m.heroName ?? `Herói ${m.heroId}`}
-          </Link>{" "}
-          <span className="text-muted">
-            {m.kills}/{m.deaths}/{m.assists} · {duration(m.durationSeconds)} · {formatDateTime(m.startTime)}
-          </span>
+        <div className="flex items-center gap-3">
+          <Link href={`/partidas/${m.matchId}`} tabIndex={-1} aria-hidden>
+            <HeroiRetrato hero={m.heroId} width={64} />
+          </Link>
+          <div className="space-y-1 text-sm">
+            <div>
+              <Link href={`/partidas/${m.matchId}`} className="font-medium underline-offset-2 hover:underline">
+                {m.heroName ?? `Herói ${m.heroId}`}
+              </Link>{" "}
+              <span className="text-muted">
+                {m.kills}/{m.deaths}/{m.assists} · {duration(m.durationSeconds)} · {formatDateTime(m.startTime)}
+              </span>
+            </div>
+            {(m.items?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap items-center gap-1" aria-label="Itens finais">
+                {m.items?.map((id, i) => (
+                  <ItemIcone key={`${id}-${i}`} item={id} size={30} />
+                ))}
+                {m.neutralItem ? (
+                  <span className="ml-1 rounded-full border border-gold p-0.5">
+                    <ItemIcone item={m.neutralItem} size={22} />
+                  </span>
+                ) : null}
+              </div>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={m.won ? "good" : "bad"}>{m.won ? "vitória" : "derrota"}</Badge>

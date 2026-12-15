@@ -36,7 +36,7 @@ public class MyMatchesService {
             PositionSuggestion suggestion = PositionSuggestion.of(m).orElse(null);
             return new RecentMatchResponse(m.matchId(), m.startTime(), m.duration().toSeconds(), m.heroId(),
                     heroes.get(m.heroId()), m.won(), m.kills(), m.deaths(), m.assists(), m.ranked(), m.parsed(),
-                    review != null, review != null && review.commented(),
+                    review != null, review != null && review.commented(), m.items(), m.neutralItem(),
                     suggestion == null ? null : suggestion.position(), suggestion == null ? null : suggestion.basis());
         }).toList();
     }
