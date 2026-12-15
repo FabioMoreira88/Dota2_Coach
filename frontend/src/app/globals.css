@@ -172,3 +172,16 @@ h1 {
 .markdown th {
   background: var(--card);
 }
+
+/* Medidor de vitórias: o anel enche ao abrir a tela (só se o sistema não pediu menos movimento). */
+@keyframes anel-encher {
+  from {
+    stroke-dashoffset: var(--anel-total);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anel-animado {
+    animation: anel-encher 900ms ease-out both;
+  }
+}

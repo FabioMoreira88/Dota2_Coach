@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar, SeloPlus } from "@/components/perfil/Avatar";
 import { Medalha } from "@/components/perfil/Medalha";
+import { MedidorVitorias } from "./MedidorVitorias";
 import type { Me } from "@/lib/api/me";
 import { POSITION_LABELS, type Position } from "@/lib/labels";
 
@@ -22,13 +23,8 @@ export function Perfil({ me, position }: { me: Me; position?: Position }) {
             trocar
           </Link>
         </p>
-        {profile?.totalMatches ? (
-          <p className="text-sm text-muted">
-            {profile.wins ?? 0} vitórias e {profile.losses ?? 0} derrotas · {((profile.winRate ?? 0) * 100).toFixed(1)}%
-            de vitória
-          </p>
-        ) : null}
       </div>
+      {profile?.totalMatches ? <MedidorVitorias wins={profile.wins ?? 0} losses={profile.losses ?? 0} /> : null}
       <Medalha rankTier={profile?.rankTier} leaderboardRank={profile?.leaderboardRank} size={72} />
     </header>
   );
