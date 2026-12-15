@@ -7,6 +7,7 @@ import { type Evolution, useEvolution } from "@/lib/api/evolucao";
 import { formatMetric, GOAL_STATUS, METRICS } from "@/lib/labels";
 import { Classificacao } from "./Classificacao";
 import { NotasCoach } from "./NotasCoach";
+import { RaioXTabela } from "./RaioXTabela";
 import { type Ponto, SerieChart } from "./SerieChart";
 
 export function Evolucao() {
@@ -56,91 +57,54 @@ function RaioXSeries({ xRays }: { xRays: NonNullable<Evolution["xRays"]> }) {
   }
   const data: Ponto[] = xRays.map((x) => ({ ...x, label: shortDate(x.collectedAt) }));
   return (
-    <>
-      {xRays.length < 2 && (
-        <p className="text-sm text-muted">Com um só Raio-X ainda não há linha; gere outro daqui a alguns dias.</p>
+    <RaioXTabela xRays={xRays}>
+      {xRays.length > 1 && (
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer text-muted hover:text-foreground">Ver em gráficos</summary>
+          <div className="mt-3 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-1 text-sm text-muted">Ouro por minuto</h3>
+              <SerieChart
+                data={data}
+                series={[{ key: "goldPerMin", name: "Ouro/min", color: "var(--series-1)" }]}
+                format={decimal}
+              />
+            </div>
+            <div>
+              <h3 className="mb-1 text-sm text-muted">Last hits aos 10 min</h3>
+              <SerieChart
+                data={data}
+                series={[{ key: "lastHitsAt10", name: "Last hits aos 10", color: "var(--series-1)" }]}
+                format={decimal}
+              />
+            </div>
+            <div>
+              <h3 className="mb-1 text-sm text-muted">Mortes por fase da partida</h3>
+              <SerieChart
+                data={data}
+                format={decimal}
+                domain={[0, "auto"]}
+                series={[
+                  { key: "deaths0to10", name: "0 a 10 min", color: "var(--series-1)" },
+                  { key: "deaths10to20", name: "10 a 20 min", color: "var(--series-2)" },
+                  { key: "deaths20to30", name: "20 a 30 min", color: "var(--series-3)" },
+                  { key: "deaths30Plus", name: "30 min ou mais", color: "var(--series-4)" },
+                ]}
+              />
+            </div>
+            <div>
+              <h3 className="mb-1 text-sm text-muted">Tempo morto por partida</h3>
+              <SerieChart
+                data={data}
+                series={[{ key: "secondsDead", name: "Tempo morto", color: "var(--series-1)" }]}
+                format={seconds}
+                domain={[0, "auto"]}
+              />
+            </div>
+          </div>
+        </details>
       )}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Ouro por minuto">
-          <SerieChart
-            data={data}
-            series={[{ key: "goldPerMin", name: "Ouro/min", color: "var(--series-1)" }]}
-            format={decimal}
-          />
-        </Card>
-        <Card title="Last hits aos 10 min">
-          <SerieChart
-            data={data}
-            series={[{ key: "lastHitsAt10", name: "Last hits aos 10", color: "var(--series-1)" }]}
-            format={decimal}
-          />
-        </Card>
-        <Card title="Mortes por fase da partida">
-          <SerieChart
-            data={data}
-            format={decimal}
-            domain={[0, "auto"]}
-            series={[
-              { key: "deaths0to10", name: "0 a 10 min", color: "var(--series-1)" },
-              { key: "deaths10to20", name: "10 a 20 min", color: "var(--series-2)" },
-              { key: "deaths20to30", name: "20 a 30 min", color: "var(--series-3)" },
-              { key: "deaths30Plus", name: "30 min ou mais", color: "var(--series-4)" },
-            ]}
-          />
-        </Card>
-        <Card title="Tempo morto por partida">
-          <SerieChart
-            data={data}
-            series={[{ key: "secondsDead", name: "Tempo morto", color: "var(--series-1)" }]}
-            format={seconds}
-            domain={[0, "auto"]}
-          />
-        </Card>
-      </div>
-      <details className="rounded-lg border border-border bg-card p-4 text-sm">
-        <summary className="cursor-pointer">Ver os números em tabela</summary>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead className="text-muted">
-              <tr>
-                {[
-                  "Raio-X",
-                  "Vitórias",
-                  "Ouro/min",
-                  "LH aos 10",
-                  "Mortes 0-10",
-                  "10-20",
-                  "20-30",
-                  "30+",
-                  "Tempo morto",
-                  "KDA",
-                ].map((h) => (
-                  <th key={h} className="border-b border-border px-2 py-1 font-normal">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {xRays.map((x) => (
-                <tr key={x.id}>
-                  <td className="px-2 py-1">{dateOnly.format(new Date(x.collectedAt ?? 0))}</td>
-                  <td className="px-2 py-1">{formatMetric(x.winRate, "WIN_RATE")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.goldPerMin, "GOLD_PER_MIN")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.lastHitsAt10, "LAST_HITS_AT_10")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.deaths0to10, "DEATHS_0_10")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.deaths10to20, "DEATHS_10_20")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.deaths20to30, "DEATHS_20_30")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.deaths30Plus, "DEATHS_30_PLUS")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.secondsDead, "SECONDS_DEAD")}</td>
-                  <td className="px-2 py-1">{formatMetric(x.kda, "KDA")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </>
+    </RaioXTabela>
   );
 }
 

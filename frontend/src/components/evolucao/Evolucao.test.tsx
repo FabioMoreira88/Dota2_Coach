@@ -49,8 +49,13 @@ describe("Evolucao", () => {
     renderWithClient(<Evolucao />);
 
     expect(await screen.findByText("Sua evolução")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "512" })).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "2:30" })).toBeInTheDocument();
+    // Raio-X mais recente em cima: ouro subiu (verde) e tempo morto caiu (também verde, menos é melhor).
+    const ouro = screen.getAllByText("512")[0].closest("span[title]")!;
+    expect(ouro).toHaveClass("text-good");
+    expect(ouro).toHaveTextContent("+32");
+    const morto = screen.getAllByText("2:30")[0].closest("span[title]")!;
+    expect(morto).toHaveClass("text-good");
+    expect(morto).toHaveTextContent("−1:00");
     expect(screen.getByText("Vencer mais")).toBeInTheDocument();
 
     // Notas do coach: a partida mais recente em cima, com herói, resultado e cor pela faixa da nota.
