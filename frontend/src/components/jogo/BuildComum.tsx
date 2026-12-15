@@ -15,10 +15,25 @@ const PHASES: Record<string, string> = {
  * Itens mais comprados no herói nas partidas públicas, por fase, marcando os que o jogador fez nesta partida. Só
  * compara; a escolha de itens depende do jogo e a análise do coach explica o porquê.
  */
-export function BuildComum({ heroName, yourItems }: { heroName?: string; yourItems: string[] }) {
+export function BuildComum({
+  heroName,
+  yourItems,
+  position,
+  title,
+  note,
+  action,
+}: {
+  heroName?: string;
+  yourItems: string[];
+  /** 1 a 5: só as partidas em que o herói foi jogado nessa posição. */
+  position?: number;
+  title?: string;
+  note?: string;
+  action?: React.ReactNode;
+}) {
   const constants = useGameConstants();
   const hero = constants.data?.hero(heroName);
-  const build = useHeroItems(hero?.id);
+  const build = useHeroItems(hero?.id, position);
   const phases = (build.data?.phases ?? []).filter((p) => (p.items?.length ?? 0) > 0);
   if (!hero || phases.length === 0) {
     return null;
@@ -30,7 +45,7 @@ export function BuildComum({ heroName, yourItems }: { heroName?: string; yourIte
   const hits = compared.filter((i) => i.itemId != null && yours.has(i.itemId)).length;
 
   return (
-    <Card title={`Build comum de ${hero.name}`}>
+    <Card title={title ?? `Build comum de ${hero.name}`} action={action}>
       <div className="grid gap-4 sm:grid-cols-2">
         {phases.map((p) => (
           <div key={p.phase}>
@@ -59,8 +74,8 @@ export function BuildComum({ heroName, yourItems }: { heroName?: string; yourIte
         </p>
       )}
       <p className="mt-2 text-xs text-muted">
-        Itens mais comprados no herói nas partidas públicas da OpenDota. Servem de referência, não de regra: a escolha
-        depende do jogo.
+        {note ??
+          "Itens mais comprados no herói nas partidas públicas da OpenDota. Servem de referência, não de regra: a escolha depende do jogo."}
       </p>
     </Card>
   );

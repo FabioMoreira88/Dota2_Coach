@@ -70,4 +70,43 @@ describe("Meta", () => {
     expect(await screen.findByText("Build comum de Pudge")).toBeInTheDocument();
     expect(screen.getByAltText("Black King Bar")).toBeInTheDocument();
   });
+
+  it("com dados por posição, abre na posição mais jogada e deixa trocar", async () => {
+    stubApi({
+      "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } },
+      "GET /api/v1/constantes": {
+        body: {
+          heroes: [{ id: 14, key: "pudge", name: "Pudge" }],
+          items: [
+            { id: 116, key: "black_king_bar", name: "Black King Bar" },
+            { id: 1, key: "blink", name: "Blink Dagger" },
+          ],
+        },
+      },
+      "GET /api/v1/constantes/meta": { body: { patch: "7.40", heroes: [HEROES[1]] } },
+      "GET /api/v1/constantes/herois/14/posicoes": {
+        body: [
+          { position: 4, matches: 600 },
+          { position: 3, matches: 380 },
+          { position: 1, matches: 20 },
+        ],
+      },
+      "GET /api/v1/constantes/herois/14/itens?posicao=4": {
+        body: { heroId: 14, phases: [{ phase: "MID", items: [{ itemId: 1, purchases: 90 }] }] },
+      },
+      "GET /api/v1/constantes/herois/14/itens?posicao=3": {
+        body: { heroId: 14, phases: [{ phase: "LATE", items: [{ itemId: 116, purchases: 70 }] }] },
+      },
+    });
+    renderWithClient(<MetaHerois />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /Pudge/ }));
+    expect(await screen.findByText("Itens de Pudge na posição 4")).toBeInTheDocument();
+    expect(await screen.findByAltText("Blink Dagger")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Carry/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Offlane/ }));
+    expect(await screen.findByText("Itens de Pudge na posição 3")).toBeInTheDocument();
+    expect(await screen.findByAltText("Black King Bar")).toBeInTheDocument();
+  });
 });

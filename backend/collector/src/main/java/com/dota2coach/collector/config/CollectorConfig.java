@@ -2,8 +2,10 @@ package com.dota2coach.collector.config;
 
 import com.dota2coach.collector.client.opendota.OpenDotaClient;
 import com.dota2coach.collector.client.steam.SteamOpenIdClient;
+import com.dota2coach.collector.client.stratz.StratzClient;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.HeroItemsService;
+import com.dota2coach.collector.service.HeroPositionItemsService;
 import com.dota2coach.collector.service.LobbyRankService;
 import com.dota2coach.collector.service.MatchDataService;
 import com.dota2coach.collector.service.MetaService;
@@ -16,6 +18,7 @@ import com.dota2coach.collector.support.Sleeper;
 import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.GameConstant;
 import com.dota2coach.core.model.HeroItemBuild;
+import com.dota2coach.core.model.HeroPositionShare;
 import com.dota2coach.core.model.MatchLobbyRank;
 import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerHero;
@@ -37,7 +40,7 @@ import org.springframework.web.client.RestClient;
 
 /** Beans do módulo de coleta. */
 @Configuration
-@EnableConfigurationProperties({OpenDotaProperties.class, SteamProperties.class})
+@EnableConfigurationProperties({OpenDotaProperties.class, SteamProperties.class, StratzProperties.class})
 public class CollectorConfig {
 
     private static final Duration STEAM_TIMEOUT = Duration.ofSeconds(10);
@@ -109,6 +112,32 @@ public class CollectorConfig {
     public HeroItemsService heroItemsService(OpenDotaClient client) {
         return new HeroItemsService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24))
                 .maximumSize(200).<Integer, HeroItemBuild>build());
+    }
+
+    /**
+     * Itens por posição pela STRATZ. Sem {@code STRATZ_TOKEN} no .env o serviço fica desligado e não chama a
+     * STRATZ.
+     */
+    @Bean
+    public HeroPositionItemsService heroPositionItemsService(
+            RestClient.Builder builder, StratzProperties properties, GameConstantsService constants) {
+        StratzClient client = null;
+        if (properties.hasToken()) {
+            RestClient restClient = builder
+                    .baseUrl(properties.baseUrl())
+                    .defaultHeader("Authorization", "Bearer " + properties.token())
+                    // A STRATZ pede que os clientes da API se identifiquem com este User-Agent.
+                    .defaultHeader("User-Agent", "STRATZ_API")
+                    .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
+                    .requestFactory(requestFactory(properties.connectTimeout(), properties.readTimeout()))
+                    .build();
+            client = new StratzClient(restClient, new RequestRateLimiter(properties.requestsPerMinute()));
+        }
+        return new HeroPositionItemsService(client, constants,
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(200)
+                        .<Integer, List<HeroPositionShare>>build(),
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1_000)
+                        .<String, HeroItemBuild>build());
     }
 
     @Bean
