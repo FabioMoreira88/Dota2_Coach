@@ -64,6 +64,19 @@ class PlayerDataServiceTest {
     }
 
     @Test
+    void mmrAntigoEmOrdemSemRegistrosVazios() {
+        server.expect(requestTo(BASE + "/players/" + ACCOUNT + "/ratings"))
+                .andRespond(withSuccess(new org.springframework.core.io.ClassPathResource("opendota/ratings.json"),
+                        MediaType.APPLICATION_JSON));
+
+        var ratings = service.ratings(ACCOUNT);
+
+        assertThat(ratings).extracting(com.dota2coach.core.model.MmrRating::solo).containsExactly(3100, 3200);
+        assertThat(ratings.get(1).party()).isEqualTo(3000);
+        assertThat(ratings.get(0).at()).isEqualTo(java.time.Instant.parse("2017-08-01T20:00:00Z"));
+    }
+
+    @Test
     void segundaConsultaVemDoCacheSemChamarAOpenDota() {
         expectFullProfile();
 

@@ -18,6 +18,7 @@ import com.dota2coach.collector.dto.opendota.OpenDotaMatchResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaParseRequestResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaPlayerHeroResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaPlayerResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaRatingResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaWinLossResponse;
 import com.dota2coach.collector.support.RequestRateLimiter;
 import com.dota2coach.collector.support.Sleeper;
@@ -91,6 +92,13 @@ public class OpenDotaClient {
                 uri -> uri.path("/players/{id}/heroes").queryParam("limit", limit).build(accountId),
                 new ParameterizedTypeReference<List<OpenDotaPlayerHeroResponse>>() {});
         return heroes == null ? List.of() : heroes;
+    }
+
+    /** MMR antigo do jogador, quando a conta o expunha; vazio para a maioria das contas atuais. */
+    public List<OpenDotaRatingResponse> getRatings(long accountId) {
+        List<OpenDotaRatingResponse> ratings = get(uri -> uri.path("/players/{id}/ratings").build(accountId),
+                new ParameterizedTypeReference<List<OpenDotaRatingResponse>>() {});
+        return ratings == null ? List.of() : ratings;
     }
 
     /** Ranking do jogador em cada herói, comparado aos outros jogadores do mesmo herói. */
