@@ -4,6 +4,7 @@ const TONES = {
   good: "border-good text-good",
   bad: "border-bad text-bad",
   neutral: "border-border text-muted",
+  gold: "border-gold text-gold",
 } as const;
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONES; children: ReactNode }) {

@@ -14,6 +14,7 @@ import java.util.List;
  * @param neutralItem id do item neutro final, ou 0
  * @param estimatedPosition posição do jogador estimada pela rota e pelo farm, para ele confirmar; null sem estimativa
  * @param estimatedBasis de onde a estimativa veio, ex.: "rota segura, farm de suporte"; null sem estimativa
+ * @param recorded se a partida tem gravação do GSI (a análise fica mais completa)
  */
 public record RecentMatchResponse(
         long matchId,
@@ -32,4 +33,5 @@ public record RecentMatchResponse(
         List<Integer> items,
         int neutralItem,
         Position estimatedPosition,
-        String estimatedBasis) {}
+        String estimatedBasis,
+        boolean recorded) {}

@@ -2,6 +2,7 @@ package com.dota2coach.api.exception;
 
 import com.dota2coach.api.dto.response.ErrorResponse;
 import com.dota2coach.api.service.JobRejectedException;
+import com.dota2coach.api.service.RecordingNotConfiguredException;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.exception.PlayerNotFoundException;
 import com.dota2coach.core.exception.ResourceNotFoundException;
@@ -56,6 +57,12 @@ public class ApiExceptionHandler {
             case AI_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
         };
         return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
+    }
+
+    @ExceptionHandler(RecordingNotConfiguredException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse recordingNotConfigured(RecordingNotConfiguredException e) {
+        return new ErrorResponse("GSI_TOKEN_MISSING", e.getMessage());
     }
 
     @ExceptionHandler(ExternalServiceUnavailableException.class)
