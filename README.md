@@ -175,6 +175,29 @@ ouro na mão e last hits por minuto em cada fase, tempo com 2000 de ouro ou mais
 cada morte com a região aproximada do mapa, ouro na mão e buyback, e o segundo em que cada item ficou pronto. Essa
 seção sai mesmo sem o replay analisado. `--dota2coach.partida.gsi-dir=...` muda a pasta das gravações.
 
+## App de gravação (para os jogadores)
+
+O app `backend/recorder-app` fica perto do relógio do Windows, grava as partidas pelo GSI e envia cada uma ao
+servidor quando termina (ver `docs/adr/0005-app-de-gravacao.md`). Nada aparece durante a partida. Ele acha a pasta
+do Dota sozinho e grava o arquivo de configuração do GSI; o jogador só conecta a conta com um código e coloca
+`-gamestateintegration` nas opções de inicialização.
+
+Para testar sem instalador, com o back-end no ar (e sem o gravador do perfil `gsi` aberto, que usa a mesma porta):
+
+```
+java -jar recorder-app/target/dota2coach-gravador.jar
+```
+
+Para gerar o .exe (pasta pronta para zipar) ou o instalador .msi (precisa do WiX Toolset), na pasta `backend`:
+
+```
+.\recorder-app\empacotar.ps1
+.\recorder-app\empacotar.ps1 -Msi
+```
+
+A configuração e o log ficam em `%APPDATA%\Dota2Coach` (`gravador.json` e `gravador.log`). Para apontar para outro
+servidor, mude `serverUrl` e `siteUrl` no `gravador.json`.
+
 ## Comparativo de IA (linha de comando)
 
 Manda o Raio-X de uma conta para cada modelo configurado e salva os textos às cegas, para você dar notas antes

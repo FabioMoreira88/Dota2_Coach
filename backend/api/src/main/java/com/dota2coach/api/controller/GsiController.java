@@ -1,6 +1,6 @@
 package com.dota2coach.api.controller;
 
-import com.dota2coach.collector.gsi.GsiRecorder;
+import com.dota2coach.gsi.GsiRecorder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

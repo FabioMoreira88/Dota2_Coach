@@ -19,10 +19,12 @@
 
     <modules>
         <module>core</module>
+        <module>gsi</module>
         <module>collector</module>
         <module>analysis</module>
         <module>coach-ai</module>
         <module>api</module>
+        <module>recorder-app</module>
     </modules>
 
     <properties>
@@ -39,6 +41,11 @@
             <dependency>
                 <groupId>com.dota2coach</groupId>
                 <artifactId>core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.dota2coach</groupId>
+                <artifactId>gsi</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
