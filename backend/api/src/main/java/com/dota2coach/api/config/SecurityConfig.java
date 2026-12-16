@@ -53,6 +53,8 @@ public class SecurityConfig {
                                 "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         // O Dota não tem sessão: o gravador confere o token do GSI no corpo da mensagem.
                         .requestMatchers(HttpMethod.POST, "/gsi").permitAll()
+                        // O app de gravação não tem sessão: ele se identifica com o token dele (Bearer).
+                        .requestMatchers("/api/v1/gravador/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
@@ -62,7 +64,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(csrfHandler)
-                        .ignoringRequestMatchers("/gsi"))
+                        .ignoringRequestMatchers("/gsi", "/api/v1/gravador/**"))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new JsonAuthenticationEntryPoint()))
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
