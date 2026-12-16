@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -63,12 +64,24 @@ class RecorderControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dotaConnected\":true,\"recordingMatchId\":8100000002}"))
                 .andExpect(status().isNoContent());
-        verify(recorder).signal("tok", true, 8100000002L);
+        verify(recorder).signal("tok", true, 8100000002L, false);
 
         mvc.perform(put("/api/v1/gravador/partidas/8100000002").header("Authorization", "Bearer tok")
                         .contentType("application/gzip").content(new byte[] {31, -117}))
                 .andExpect(status().isNoContent());
         verify(recorder).upload(eq("tok"), eq(8100000002L), any());
+    }
+
+    @Test
+    void appAvisaQueFechouEDesconecta() throws Exception {
+        mvc.perform(post("/api/v1/gravador/sinal").header("Authorization", "Bearer tok")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"dotaConnected\":false,\"closing\":true}"))
+                .andExpect(status().isNoContent());
+        verify(recorder).signal("tok", false, null, true);
+
+        mvc.perform(delete("/api/v1/gravador/eu").header("Authorization", "Bearer tok"))
+                .andExpect(status().isNoContent());
+        verify(recorder).revokeSelf("tok");
     }
 
     @Test

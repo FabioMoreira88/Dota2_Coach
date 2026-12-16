@@ -148,12 +148,39 @@ class RecorderServiceTest {
         String token = pair();
         now.set(START.plus(Duration.ofMinutes(1)));
 
-        service.signal(token, true, MATCH);
+        service.signal(token, true, MATCH, false);
 
         RecorderDevice device = service.devices(ACCOUNT).getFirst();
         assertThat(device.getLastSeenAt()).isEqualTo(now.get());
         assertThat(device.getDotaSeenAt()).isEqualTo(now.get());
         assertThat(device.getRecordingMatchId()).isEqualTo(MATCH);
+        assertThat(device.isOpen()).isTrue();
+    }
+
+    @Test
+    void appFechadoAvisaEAbreDeNovoNoProximoSinal() {
+        String token = pair();
+        service.signal(token, true, MATCH, false);
+        now.set(START.plus(Duration.ofMinutes(2)));
+
+        service.signal(token, false, null, true);
+
+        RecorderDevice device = service.devices(ACCOUNT).getFirst();
+        assertThat(device.isOpen()).isFalse();
+        assertThat(device.getRecordingMatchId()).isNull();
+        now.set(START.plus(Duration.ofMinutes(3)));
+        service.signal(token, false, null, false);
+        assertThat(service.devices(ACCOUNT).getFirst().isOpen()).isTrue();
+    }
+
+    @Test
+    void appDesconectaAPropriaConta() {
+        String token = pair();
+
+        service.revokeSelf(token);
+
+        assertThat(service.devices(ACCOUNT)).isEmpty();
+        assertThatThrownBy(() -> service.authenticate(token)).isInstanceOf(RecorderException.class);
     }
 
     @Test

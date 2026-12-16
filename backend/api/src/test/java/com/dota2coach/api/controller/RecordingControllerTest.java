@@ -59,7 +59,7 @@ class RecordingControllerTest {
     @Test
     void situacaoDoGravadorSoComLogin() throws Exception {
         when(recordings.status(34839344L)).thenReturn(new RecordingStatusResponse(true, true, false, 3, 8100000002L,
-                Instant.parse("2026-12-14T21:50:00Z"), true, true, false));
+                Instant.parse("2026-12-14T21:50:00Z"), true, true, false, true));
 
         mvc.perform(get("/api/v1/gravacao")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/gravacao").with(player()))

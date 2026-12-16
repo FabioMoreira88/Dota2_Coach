@@ -14,6 +14,7 @@ import java.time.Instant;
  * @param paired se a conta tem o app de gravação conectado
  * @param appOnline se o app mandou sinal há pouco (o computador está ligado e o app aberto)
  * @param dotaConnected se o Dota está mandando dados para o app (vale até no menu do jogo)
+ * @param dotaEverConnected se o Dota já mandou dados para o app conectado alguma vez (a integração funciona)
  */
 public record RecordingStatusResponse(
         boolean configured,
@@ -24,4 +25,5 @@ public record RecordingStatusResponse(
         Instant lastRecordedAt,
         boolean paired,
         boolean appOnline,
-        boolean dotaConnected) {}
+        boolean dotaConnected,
+        boolean dotaEverConnected) {}

@@ -100,7 +100,7 @@ public final class TrayUi {
         }
         menu.addSeparator();
         MenuItem quit = new MenuItem("Sair");
-        quit.addActionListener(e -> exit.run());
+        quit.addActionListener(e -> new Thread(exit, "sair").start());
         menu.add(quit);
         icon.setPopupMenu(menu);
         icon.addActionListener(e -> openSite());
@@ -151,6 +151,8 @@ public final class TrayUi {
             background.execute(() -> {
                 try {
                     app.disconnect();
+                    notify("Conta desconectada", "Este computador não grava mais as suas partidas.");
+                    showPairing();
                 } catch (IOException e) {
                     log.warn("Não foi possível desconectar: {}", e.getMessage());
                 }

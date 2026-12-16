@@ -143,8 +143,39 @@ public final class AppController {
         Autostart.apply(enabled);
     }
 
-    /** Desconecta este computador da conta (o jogador pode conectar outra). */
+    /** Desconecta este computador da conta, no servidor e aqui (o jogador pode conectar outra). */
     public void disconnect() throws IOException {
+        String token = settings.deviceToken();
+        if (token != null) {
+            try {
+                server.disconnect(token);
+            } catch (IOException e) {
+                log.warn("Não foi possível avisar o servidor da desconexão: {}", e.getMessage());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        forget();
+    }
+
+    /** Avisa o servidor que o app está fechando, para o site mostrar na hora. Chamado uma vez, ao sair. */
+    public void notifyClosing() {
+        AppSettings current = settings;
+        if (!current.paired()) {
+            return;
+        }
+        try {
+            server.closing(current.deviceToken());
+            log.info("Servidor avisado: gravador fechado.");
+        } catch (IOException e) {
+            log.info("Não foi possível avisar o servidor do fechamento: {}", e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Esquece a conta só aqui (o servidor já não reconhece o token). */
+    private void forget() throws IOException {
         settings = settings.withPairing(null, null);
         store.save(settings);
         notifyChange();
@@ -164,7 +195,7 @@ public final class AppController {
     private void unpair(String reason) {
         log.warn("Conta desconectada: {}.", reason);
         try {
-            disconnect();
+            forget();
         } catch (IOException e) {
             log.warn("Não foi possível salvar a configuração: {}", e.getMessage());
         }

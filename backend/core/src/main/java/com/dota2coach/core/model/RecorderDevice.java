@@ -47,6 +47,10 @@ public class RecorderDevice {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    /** Quando o app avisou que foi fechado; um sinal depois disso mostra que abriu de novo. */
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
     protected RecorderDevice() {}
 
     public RecorderDevice(long accountId, String name, String tokenHash, Instant createdAt) {
@@ -63,6 +67,18 @@ public class RecorderDevice {
             this.dotaSeenAt = now;
         }
         this.recordingMatchId = recordingMatchId;
+    }
+
+    /** O app foi fechado: nada está sendo gravado até ele abrir de novo. */
+    public void close(Instant now) {
+        this.lastSeenAt = now;
+        this.closedAt = now;
+        this.recordingMatchId = null;
+    }
+
+    /** Se o app está aberto: mandou sinal depois do último aviso de fechado. */
+    public boolean isOpen() {
+        return lastSeenAt != null && (closedAt == null || lastSeenAt.isAfter(closedAt));
     }
 
     public void touch(Instant now) {
@@ -103,6 +119,10 @@ public class RecorderDevice {
 
     public Long getRecordingMatchId() {
         return recordingMatchId;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
     }
 
     public Instant getRevokedAt() {

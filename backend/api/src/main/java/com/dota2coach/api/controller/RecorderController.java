@@ -15,6 +15,7 @@ import java.io.IOException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,12 +65,19 @@ public class RecorderController {
         return new RecorderMeResponse(device.getAccountId(), device.getName());
     }
 
+    /** O app desconecta a própria conta: o token deixa de valer. */
+    @DeleteMapping("/eu")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void disconnect(@RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String auth) {
+        recorder.revokeSelf(token(auth));
+    }
+
     /** Sinal de vida do app, a cada 30 segundos. */
     @PostMapping("/sinal")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void signal(@RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String auth,
             @RequestBody RecorderSignalRequest request) {
-        recorder.signal(token(auth), request.dotaConnected(), request.recordingMatchId());
+        recorder.signal(token(auth), request.dotaConnected(), request.recordingMatchId(), request.closing());
     }
 
     /** Gravação de uma partida que terminou ({@code <match_id>.jsonl.gz}, como o gravador grava). */

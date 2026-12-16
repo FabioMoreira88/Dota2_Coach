@@ -49,7 +49,26 @@ public final class ServerClient implements Uploader {
     /** Sinal de vida. Devolve false se o token não vale mais (o app precisa conectar de novo). */
     public boolean signal(String token, boolean dotaConnected, Long recordingMatchId)
             throws IOException, InterruptedException {
-        ObjectNode body = mapper.createObjectNode().put("dotaConnected", dotaConnected);
+        return signal(token, dotaConnected, recordingMatchId, false);
+    }
+
+    /** Último sinal, quando o app é fechado: o site mostra na hora que nada está sendo gravado. */
+    public void closing(String token) throws IOException, InterruptedException {
+        signal(token, false, null, true);
+    }
+
+    /** O app desconecta a própria conta no servidor (o token deixa de valer). */
+    public void disconnect(String token) throws IOException, InterruptedException {
+        HttpResponse<String> response = http.send(authorized(HttpRequest.newBuilder(uri("/eu")), token)
+                .timeout(Duration.ofSeconds(10)).DELETE().build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 204 && response.statusCode() != 401) {
+            throw new IOException("O servidor respondeu " + response.statusCode() + ".");
+        }
+    }
+
+    private boolean signal(String token, boolean dotaConnected, Long recordingMatchId, boolean closing)
+            throws IOException, InterruptedException {
+        ObjectNode body = mapper.createObjectNode().put("dotaConnected", dotaConnected).put("closing", closing);
         if (recordingMatchId != null) {
             body.put("recordingMatchId", recordingMatchId);
         }
