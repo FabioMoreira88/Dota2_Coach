@@ -221,6 +221,11 @@ de saber qual modelo escreveu cada um. Precisa do Raio-X já gerado (seção aci
 Modelos padrão: Claude Opus 5.5 (cerca de US$ 0,05 a 0,10 por relatório) e gpt-oss-120b pela Groq (grátis; o Llama 3.3 70B foi desligado pela Groq em agosto de 2026).
 Para incluir um modelo local no Ollama, acrescente `--dota2coach.coach.providers.qwen-7b-local.enabled=true`.
 
+## Produção
+
+O site, a API e o banco rodam num VPS com Docker, HTTPS automático e backup diário. O passo a passo
+está em [docs/producao.md](docs/producao.md).
+
 ## Testes
 
 ```

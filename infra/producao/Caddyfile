@@ -1,0 +1,39 @@
+# HTTPS automático (Let's Encrypt) para o domínio do .env.
+{
+	email {$EMAIL_HTTPS}
+}
+
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}
+
+{$DOMINIO} {
+	encode zstd gzip
+
+	# Instalador do app de gravação e outros arquivos para baixar.
+	handle_path /downloads/* {
+		root * /srv/downloads
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# API: o site, o login da Steam e o app de gravação chegam direto no Spring.
+	handle /api/* {
+		request_body {
+			max_size 35MB
+		}
+		reverse_proxy api:8080
+	}
+
+	# O resto é o site (Next.js).
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

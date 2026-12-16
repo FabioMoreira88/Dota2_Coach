@@ -1,0 +1,92 @@
+# Produção num VPS: banco, API, site, HTTPS automático (Caddy) e backup diário do banco.
+# No servidor, na pasta /opt/dota2coach (veja docs/producao.md):
+#   docker compose --env-file .env -f docker-compose.yml up -d
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dota2coach}
+      POSTGRES_USER: ${POSTGRES_USER:-dota2coach}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: ${IMAGEM_API:-ghcr.io/fabiomoreira88/dota2coach-api:latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-dota2coach}
+      POSTGRES_USER: ${POSTGRES_USER:-dota2coach}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_BASE_URL: https://${DOMINIO:?defina DOMINIO no .env}
+      FRONTEND_URL: https://${DOMINIO}
+      COOKIE_SECURE: "true"
+      SERVER_FORWARDHEADERSSTRATEGY: native
+      STEAM_API_KEY: ${STEAM_API_KEY:?defina STEAM_API_KEY no .env}
+      OPENDOTA_API_KEY: ${OPENDOTA_API_KEY:-}
+      STRATZ_TOKEN: ${STRATZ_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GSI_TOKEN: ${GSI_TOKEN:-}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-5}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+    volumes:
+      - gravacoes:/data/gsi
+
+  web:
+    image: ${IMAGEM_WEB:-ghcr.io/fabiomoreira88/dota2coach-web:latest}
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO}
+      EMAIL_HTTPS: ${EMAIL_HTTPS:?defina EMAIL_HTTPS no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./downloads:/srv/downloads:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Um pg_dump por dia em ./backups, guardando os últimos 14 dias.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-dota2coach}
+      PGUSER: ${POSTGRES_USER:-dota2coach}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      DIAS_GUARDADOS: ${BACKUP_DIAS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+
+volumes:
+  postgres-data:
+  gravacoes:
+  caddy-data:
+  caddy-config:

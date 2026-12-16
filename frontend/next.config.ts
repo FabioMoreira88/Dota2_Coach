@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // O "N" no canto da tela é o indicador do Next em modo de desenvolvimento (não aparece em produção). Fica
   // desligado para a tela de desenvolvimento ficar igual à do usuário; erros de build continuam aparecendo.
   devIndicators: false,
+  // Produção (Docker): gera um servidor enxuto em .next/standalone. Não muda nada no npm run dev.
+  output: "standalone",
   partialPrefetching: true,
   turbopack: {
     rules: {
