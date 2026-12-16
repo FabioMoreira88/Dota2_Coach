@@ -195,6 +195,12 @@ Para gerar o .exe (pasta pronta para zipar) ou o instalador .msi (precisa do WiX
 .\recorder-app\empacotar.ps1 -Msi
 ```
 
+Para os jogadores, gere com os endereços de produção (sem eles, o app aponta para `localhost`):
+
+```
+.\recorder-app\empacotar.ps1 -Msi -Servidor https://api.SEU-DOMINIO -Site https://SEU-DOMINIO
+```
+
 A configuração e o log ficam em `%APPDATA%\Dota2Coach` (`gravador.json` e `gravador.log`). Para apontar para outro
 servidor, mude `serverUrl` e `siteUrl` no `gravador.json`.
 

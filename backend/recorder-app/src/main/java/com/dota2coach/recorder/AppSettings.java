@@ -20,8 +20,10 @@ public record AppSettings(
         Long accountId,
         boolean startWithWindows) {
 
-    public static final String DEFAULT_SERVER = "http://localhost:8080";
-    public static final String DEFAULT_SITE = "http://localhost:3000";
+    /** Endereço da API que veio no instalador (definido ao empacotar). */
+    public static final String DEFAULT_SERVER = FactoryDefaults.get("servidor", "http://localhost:8080");
+    /** Endereço do site que veio no instalador. */
+    public static final String DEFAULT_SITE = FactoryDefaults.get("site", "http://localhost:3000");
     public static final int DEFAULT_PORT = 4000;
 
     public boolean paired() {

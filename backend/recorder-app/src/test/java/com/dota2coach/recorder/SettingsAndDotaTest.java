@@ -33,6 +33,21 @@ class SettingsAndDotaTest {
     }
 
     @Test
+    void enderecosDeFabricaNaoFicamNoArquivo() throws IOException {
+        Path file = dir.resolve("gravador.json");
+        SettingsStore store = new SettingsStore(file);
+
+        AppSettings settings = store.load();
+
+        assertThat(settings.serverUrl()).isEqualTo(AppSettings.DEFAULT_SERVER);
+        assertThat(AppSettings.DEFAULT_SERVER).as("o Maven grava o endereço no jar").isEqualTo("http://localhost:8080");
+        assertThat(Files.readString(file)).as("um instalador novo com outro endereço vale para quem já tinha o app")
+                .contains("\"serverUrl\" : null").contains("\"siteUrl\" : null");
+        store.save(settings.withPairing("tok", 1L));
+        assertThat(Files.readString(file)).contains("\"serverUrl\" : null");
+    }
+
+    @Test
     void configuracaoEditadaAMaoECompletada() throws IOException {
         Path file = dir.resolve("gravador.json");
         Files.writeString(file, "{\"serverUrl\":\"https://api.exemplo.com/\",\"campoNovo\":1}");
