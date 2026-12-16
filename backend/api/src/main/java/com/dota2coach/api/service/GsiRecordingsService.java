@@ -79,13 +79,15 @@ public class GsiRecordingsService {
         Optional<Recording> last = recordings.stream().max(Comparator.comparing(Recording::modifiedAt));
         boolean localRecording = last.map(r -> recent(r.modifiedAt(), now)).orElse(false);
         List<RecorderDevice> paired = devices.findByAccountIdAndRevokedAtIsNullOrderByCreatedAtDesc(accountId);
-        boolean appOnline = paired.stream().anyMatch(d -> recent(d.getLastSeenAt(), now));
-        boolean dotaConnected = paired.stream().anyMatch(d -> recent(d.getDotaSeenAt(), now));
-        boolean appRecording = paired.stream()
-                .anyMatch(d -> d.getRecordingMatchId() != null && recent(d.getLastSeenAt(), now));
+        List<RecorderDevice> open = paired.stream().filter(d -> d.isOpen() && recent(d.getLastSeenAt(), now)).toList();
+        boolean appOnline = !open.isEmpty();
+        boolean dotaConnected = open.stream().anyMatch(d -> recent(d.getDotaSeenAt(), now));
+        boolean appRecording = open.stream().anyMatch(d -> d.getRecordingMatchId() != null);
+        boolean dotaEverConnected = paired.stream().anyMatch(d -> d.getDotaSeenAt() != null);
         return new RecordingStatusResponse(properties.configured(), recorderProbe.getAsBoolean(),
                 localRecording || appRecording, recordings.size(), last.map(Recording::matchId).orElse(null),
-                last.map(Recording::modifiedAt).orElse(null), !paired.isEmpty(), appOnline, dotaConnected);
+                last.map(Recording::modifiedAt).orElse(null), !paired.isEmpty(), appOnline, dotaConnected,
+                dotaEverConnected);
     }
 
     /** Partidas da conta que têm gravação (do app ou do gravador local). */

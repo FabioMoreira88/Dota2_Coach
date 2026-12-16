@@ -39,6 +39,7 @@ class AppControllerTest {
     private HttpServer api;
     private final List<String> signals = new CopyOnWriteArrayList<>();
     private final Map<String, byte[]> uploads = new ConcurrentHashMap<>();
+    private final List<String> disconnects = new CopyOnWriteArrayList<>();
     private final HttpClient http = HttpClient.newHttpClient();
     private AppController app;
     private LocalGsiServer gsi;
@@ -60,6 +61,10 @@ class AppControllerTest {
                 return;
             }
             signals.add(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            respond(ex, 204, null);
+        });
+        api.createContext("/api/v1/gravador/eu", ex -> {
+            disconnects.add(ex.getRequestMethod() + " " + ex.getRequestHeaders().getFirst("Authorization"));
             respond(ex, 204, null);
         });
         api.createContext("/api/v1/gravador/partidas/", ex -> {
@@ -152,6 +157,22 @@ class AppControllerTest {
         assertThat(uploads).containsKey("8100000002");
         assertThat(app.status().pending()).isZero();
         assertThat(app.paths().sent().resolve("8100000002.jsonl.gz")).exists();
+    }
+
+    @Test
+    void avisaAoFecharEDesconectaNoServidor() throws Exception {
+        app.notifyClosing();
+        assertThat(signals).as("sem conta não avisa").isEmpty();
+
+        ServerClient.PairingStarted started = app.startPairing();
+        app.pollPairing(started.pairingId());
+        app.notifyClosing();
+        assertThat(signals).last().asString().contains("\"closing\":true");
+
+        app.disconnect();
+        assertThat(disconnects).containsExactly("DELETE Bearer tok");
+        assertThat(app.status().paired()).isFalse();
+        assertThat(new SettingsStore(app.paths().settingsFile()).load().deviceToken()).isNull();
     }
 
     @Test

@@ -350,7 +350,7 @@ export interface paths {
         get: operations["me_1"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["disconnect"];
         options?: never;
         head?: never;
         patch?: never;
@@ -563,6 +563,7 @@ export interface components {
             dotaConnected?: boolean;
             /** Format: int64 */
             recordingMatchId?: number;
+            closing?: boolean;
         };
         StartPairingRequest: {
             deviceName?: string;
@@ -908,6 +909,7 @@ export interface components {
             paired?: boolean;
             appOnline?: boolean;
             dotaConnected?: boolean;
+            dotaEverConnected?: boolean;
         };
         RecorderDeviceResponse: {
             /** Format: int64 */
@@ -2319,6 +2321,62 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["RecorderMeResponse"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

@@ -1,7 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { formatCode } from "@/lib/api/gravacao";
-import { DOTA_CFG_DIR, passosFeitos, recorderCommand, Situacao } from "./GravacaoPartida";
+import {
+  AvisoFechado,
+  DOTA_CFG_DIR,
+  gravadorFechado,
+  passosFeitos,
+  recorderCommand,
+  Situacao,
+} from "./GravacaoPartida";
 
 const base = {
   configured: false,
@@ -11,6 +18,7 @@ const base = {
   paired: true,
   appOnline: true,
   dotaConnected: false,
+  dotaEverConnected: false,
 };
 
 describe("Gravação da partida", () => {
@@ -32,10 +40,26 @@ describe("Gravação da partida", () => {
   });
 
   it("marca os passos pelo que o servidor sabe", () => {
-    expect(passosFeitos({ ...base, paired: false })).toEqual({ instalar: false, conectar: false, integrar: false });
     expect(passosFeitos(base)).toEqual({ instalar: true, conectar: true, integrar: false });
     expect(passosFeitos({ ...base, dotaConnected: true }).integrar).toBe(true);
-    expect(passosFeitos({ ...base, recordedMatches: 3 }).integrar).toBe(true);
+    expect(passosFeitos({ ...base, appOnline: false, dotaEverConnected: true }).integrar).toBe(true);
+    expect(passosFeitos({ ...base, recordedMatches: 3 }).integrar).toBe(false);
+  });
+
+  it("desconectado, tudo volta ao começo", () => {
+    expect(passosFeitos({ ...base, paired: false, dotaEverConnected: true, recordedMatches: 3 })).toEqual({
+      instalar: false,
+      conectar: false,
+      integrar: false,
+    });
+  });
+
+  it("avisa quando o gravador conectado está fechado", () => {
+    expect(gravadorFechado({ ...base, appOnline: false })).toBe(true);
+    expect(gravadorFechado(base)).toBe(false);
+    expect(gravadorFechado({ ...base, paired: false, appOnline: false })).toBe(false);
+    render(<AvisoFechado />);
+    expect(screen.getByRole("alert")).toHaveTextContent("O gravador está fechado");
   });
 
   it("formata o código como o app mostra", () => {

@@ -13,6 +13,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.JOptionPane;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,16 +69,21 @@ public final class RecorderApp {
         // Partida terminou: envia logo, sem esperar a próxima rodada.
         recorder.onClosed((matchId, file) -> background.schedule(app::tick, 5, TimeUnit.SECONDS));
         CountDownLatch done = new CountDownLatch(1);
+        AtomicBoolean closed = new AtomicBoolean();
+        // Ao sair pelo menu ou ao desligar o Windows: fecha a gravação e avisa o servidor uma vez só.
+        Runnable close = () -> {
+            if (closed.compareAndSet(false, true)) {
+                recorder.close();
+                gsi.close();
+                app.notifyClosing();
+            }
+        };
         Runnable shutdown = () -> {
-            recorder.close();
-            gsi.close();
+            close.run();
             background.shutdownNow();
             done.countDown();
         };
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            recorder.close();
-            gsi.close();
-        }, "fim"));
+        Runtime.getRuntime().addShutdownHook(new Thread(close, "fim"));
 
         boolean installed = app.installDotaConfig();
         if (settings.startWithWindows()) {

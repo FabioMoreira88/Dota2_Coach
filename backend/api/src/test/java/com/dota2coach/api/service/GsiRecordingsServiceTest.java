@@ -112,6 +112,23 @@ class GsiRecordingsServiceTest {
         assertThat(status.appOnline()).isFalse();
         assertThat(status.dotaConnected()).isFalse();
         assertThat(status.recordingNow()).as("o último sinal é velho").isFalse();
+        assertThat(status.dotaEverConnected()).isFalse();
+    }
+
+    @Test
+    void appQueAvisouQueFechouApareceFechadoNaHora() {
+        RecorderDevice device = device(null, NOW.minusSeconds(30), 8100000009L);
+        device.close(NOW.minusSeconds(5));
+        when(devices.findByAccountIdAndRevokedAtIsNullOrderByCreatedAtDesc(ACCOUNT)).thenReturn(List.of(device));
+
+        RecordingStatusResponse status = new GsiRecordingsService(dir, WITHOUT_TOKEN, devices, CLOCK, () -> false)
+                .status(ACCOUNT);
+
+        assertThat(status.paired()).isTrue();
+        assertThat(status.appOnline()).isFalse();
+        assertThat(status.dotaConnected()).isFalse();
+        assertThat(status.recordingNow()).isFalse();
+        assertThat(status.dotaEverConnected()).as("a integração já funcionou").isTrue();
     }
 
     @Test

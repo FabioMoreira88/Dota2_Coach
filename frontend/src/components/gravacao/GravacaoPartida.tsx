@@ -32,14 +32,38 @@ export function recorderCommand(accountId: number) {
   );
 }
 
-/** Quais dos 3 passos já estão feitos, pelo que o servidor sabe. */
+/**
+ * Quais dos 3 passos já estão feitos, pelo que o servidor sabe. Sem gravador conectado, tudo volta ao começo; a
+ * integração conta como feita quando o Dota já mandou dados para o gravador conectado.
+ */
 export function passosFeitos(status: RecordingStatus) {
   const paired = status.paired ?? false;
   return {
     instalar: paired,
     conectar: paired,
-    integrar: (status.dotaConnected ?? false) || (status.recordedMatches ?? 0) > 0,
+    integrar: paired && ((status.dotaConnected ?? false) || (status.dotaEverConnected ?? false)),
   };
+}
+
+/** Gravador conectado à conta, mas fechado: as partidas não estão sendo gravadas. */
+export function gravadorFechado(status: RecordingStatus) {
+  return (status.paired ?? false) && !(status.appOnline ?? false);
+}
+
+/** Aviso de que o gravador está fechado, com o jeito de abrir. */
+export function AvisoFechado() {
+  return (
+    <div role="alert" className="flex items-start gap-3 rounded border border-bad p-3 text-sm">
+      <span aria-hidden className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-bad" />
+      <div>
+        <p className="font-medium">O gravador está fechado. Suas partidas não estão sendo gravadas.</p>
+        <p className="text-muted">
+          Abra o <strong>Dota 2 Coach Gravador</strong> pelo menu Iniciar do Windows. Ele fica perto do relógio e esta
+          página atualiza sozinha.
+        </p>
+      </div>
+    </div>
+  );
 }
 
 type Tone = "good" | "warn" | "off";
@@ -75,7 +99,7 @@ export function Situacao({ status }: { status: RecordingStatus }) {
           ? "Ainda não conectado à sua conta."
           : status.appOnline
             ? "Aberto neste momento."
-            : "Fechado. Ele abre sozinho com o Windows."}
+            : "Fechado. Abra pelo menu Iniciar."}
       </Indicador>
       <Indicador tone={status.dotaConnected ? "good" : "off"} title="Dota 2">
         {status.dotaConnected ? "Mandando dados para o gravador." : "Fechado ou sem a integração ligada."}
@@ -352,6 +376,7 @@ function Conteudo({ accountId }: { accountId: number }) {
           <p role="alert">{SERVER_ERROR}</p>
         ) : (
           <div className="space-y-3">
+            {gravadorFechado(data) && <AvisoFechado />}
             <Situacao status={data} />
             <p className="text-sm text-muted">
               {(data.recordedMatches ?? 0) === 0 ? (
@@ -393,7 +418,7 @@ function Conteudo({ accountId }: { accountId: number }) {
               {data && <Integrar status={data} onTest={testar} testing={teste} />}
             </Passo>
           </ol>
-          {feitos.instalar && feitos.conectar && feitos.integrar && (
+          {feitos.instalar && feitos.conectar && feitos.integrar && data?.appOnline && (
             <p className="mt-5 rounded border border-good p-3 text-sm">
               Tudo pronto. Jogue normalmente: cada partida é gravada e enviada sozinha quando termina. Depois, é só
               analisar em{" "}

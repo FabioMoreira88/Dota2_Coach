@@ -145,11 +145,25 @@ public class RecorderService {
         return device;
     }
 
-    /** Sinal de vida do app, a cada 30 segundos. */
+    /** Sinal de vida do app, a cada 30 segundos; {@code closing} é o último sinal, quando o app é fechado. */
     @Transactional
-    public void signal(String token, boolean dotaConnected, Long recordingMatchId) {
+    public void signal(String token, boolean dotaConnected, Long recordingMatchId, boolean closing) {
         RecorderDevice device = authenticate(token);
-        device.signal(clock.instant(), dotaConnected, recordingMatchId);
+        if (closing) {
+            device.close(clock.instant());
+            log.info("Gravador: aparelho \"{}\" da conta {} foi fechado.", device.getName(), device.getAccountId());
+        } else {
+            device.signal(clock.instant(), dotaConnected, recordingMatchId);
+        }
+    }
+
+    /** O próprio app desconecta a conta (o jogador escolheu desconectar no app). */
+    @Transactional
+    public void revokeSelf(String token) {
+        RecorderDevice device = authenticate(token);
+        device.revoke(clock.instant());
+        log.info("Gravador: aparelho \"{}\" desconectado pelo app (conta {}).", device.getName(),
+                device.getAccountId());
     }
 
     /** Recebe a gravação de uma partida, confere que é desta partida e desta conta e guarda. */
