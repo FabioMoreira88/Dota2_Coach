@@ -99,7 +99,7 @@ public class MatchAnalysisService {
 
         step.accept("Analisando a partida");
         MatchAnalysis analysis = calculator.analyze(snapshot, accountId, position, latestXRay,
-                gsiTimeline(gsiDir, matchId));
+                gsiTimeline(gsiDir, accountId, matchId));
         // Os focos atuais são os do último diagnóstico, mesmo que haja um Raio-X mais novo sem diagnóstico.
         CoachDiagnosis currentDiagnosis = history.latestDiagnosis(accountId).orElse(null);
         List<FocusGoalCheck> goals = currentDiagnosis == null || currentDiagnosis.getId() == null ? List.of()
@@ -166,9 +166,9 @@ public class MatchAnalysisService {
         }
     }
 
-    /** Gravação do GSI desta partida, se existir na pasta das gravações. */
-    private GsiTimeline gsiTimeline(Path gsiDir, long matchId) {
-        Path file = gsiDir.resolve(matchId + ".jsonl.gz");
+    /** Gravação do GSI desta partida, se existir na pasta das gravações (a enviada pelo app ou a local). */
+    private GsiTimeline gsiTimeline(Path gsiDir, long accountId, long matchId) {
+        Path file = GsiRecordingsService.recordingFile(gsiDir, accountId, matchId);
         try {
             GsiTimeline timeline = new GsiRecordingReader(objectMapper).read(file).orElse(null);
             if (timeline != null) {

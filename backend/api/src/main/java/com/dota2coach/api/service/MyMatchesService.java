@@ -34,7 +34,7 @@ public class MyMatchesService {
         Map<Long, MatchReviewSummaryResponse> reviews = read.matchReviews(accountId).stream()
                 .collect(Collectors.toMap(MatchReviewSummaryResponse::matchId, Function.identity(), (a, b) -> a));
         Map<Integer, String> heroes = recent.heroNames();
-        Set<Long> recorded = recordings.recordedMatchIds();
+        Set<Long> recorded = recordings.recordedMatchIds(accountId);
         return recent.recent(accountId, page).stream().map(m -> {
             MatchReviewSummaryResponse review = reviews.get(m.matchId());
             PositionSuggestion suggestion = PositionSuggestion.of(m).orElse(null);

@@ -2,6 +2,7 @@ package com.dota2coach.api.exception;
 
 import com.dota2coach.api.dto.response.ErrorResponse;
 import com.dota2coach.api.service.JobRejectedException;
+import com.dota2coach.api.service.RecorderException;
 import com.dota2coach.api.service.RecordingNotConfiguredException;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.exception.PlayerNotFoundException;
@@ -63,6 +64,16 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorResponse recordingNotConfigured(RecordingNotConfiguredException e) {
         return new ErrorResponse("GSI_TOKEN_MISSING", e.getMessage());
+    }
+
+    @ExceptionHandler(RecorderException.class)
+    public ResponseEntity<ErrorResponse> recorder(RecorderException e) {
+        HttpStatus status = switch (e.reason()) {
+            case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
+            case CODE_NOT_FOUND, DEVICE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case INVALID_RECORDING -> HttpStatus.BAD_REQUEST;
+        };
+        return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
     }
 
     @ExceptionHandler(ExternalServiceUnavailableException.class)
