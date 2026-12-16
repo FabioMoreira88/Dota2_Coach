@@ -1,0 +1,76 @@
+# Gera o instalador do app de gravação (.msi) com o endereço de produção e publica em
+# https://<domínio>/downloads/Dota2CoachGravador.msi. Rode pela aba Actions > "Instalador do gravador".
+# Precisa: variável DOMINIO e os mesmos secrets do deploy (VPS_HOST, VPS_USUARIO, VPS_CHAVE_SSH).
+# Assinatura de código (opcional até comprar o certificado): secrets CERTIFICADO_PFX (base64 do .pfx)
+# e CERTIFICADO_SENHA. Sem eles, o instalador sai sem assinatura.
+name: Instalador do gravador
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msi:
+    runs-on: windows-2022
+    environment: producao
+    env:
+      TEM_CERTIFICADO: ${{ secrets.CERTIFICADO_PFX != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: WiX Toolset 3 (o jpackage do Java 21 usa o WiX 3)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset --no-progress -y
+            $wix = Get-ChildItem "${env:ProgramFiles(x86)}" -Filter "WiX Toolset*" -Directory | Select-Object -First 1
+            "$($wix.FullName)\bin" | Out-File -Append $env:GITHUB_PATH
+          }
+      - name: Gera o .msi com o endereço de produção
+        shell: pwsh
+        working-directory: backend
+        env:
+          DOMINIO: ${{ vars.DOMINIO }}
+        run: |
+          if (-not $env:DOMINIO) { throw "Defina a variável DOMINIO em Settings > Secrets and variables > Actions > Variables" }
+          .\recorder-app\empacotar.ps1 -Msi -Servidor "https://$env:DOMINIO" -Site "https://$env:DOMINIO"
+          $msi = Get-ChildItem recorder-app\target\dist\*.msi | Select-Object -First 1
+          Move-Item $msi.FullName recorder-app\target\dist\Dota2CoachGravador.msi -Force
+      - name: Assina o instalador
+        if: ${{ env.TEM_CERTIFICADO == 'true' }}
+        shell: pwsh
+        working-directory: backend
+        env:
+          CERTIFICADO_PFX: ${{ secrets.CERTIFICADO_PFX }}
+          CERTIFICADO_SENHA: ${{ secrets.CERTIFICADO_SENHA }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "certificado.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERTIFICADO_PFX))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object FullName -like "*x64*" | Select-Object -Last 1
+          & $signtool.FullName sign /f $pfx /p $env:CERTIFICADO_SENHA /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 recorder-app\target\dist\Dota2CoachGravador.msi
+          Remove-Item $pfx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dota2CoachGravador
+          path: backend/recorder-app/target/dist/Dota2CoachGravador.msi
+      - name: Publica no site
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USUARIO: ${{ secrets.VPS_USUARIO }}
+          VPS_CHAVE_SSH: ${{ secrets.VPS_CHAVE_SSH }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_CHAVE_SSH" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          scp -i ~/.ssh/id_deploy backend/recorder-app/target/dist/Dota2CoachGravador.msi "$VPS_USUARIO@$VPS_HOST:/opt/dota2coach/downloads/Dota2CoachGravador.msi.novo"
+          ssh -i ~/.ssh/id_deploy "$VPS_USUARIO@$VPS_HOST" "mv /opt/dota2coach/downloads/Dota2CoachGravador.msi.novo /opt/dota2coach/downloads/Dota2CoachGravador.msi"
+          rm ~/.ssh/id_deploy
