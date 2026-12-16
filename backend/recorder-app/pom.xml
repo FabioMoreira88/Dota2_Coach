@@ -14,6 +14,12 @@
     <name>Dota 2 Coach - app de gravação</name>
     <description>App leve para o Windows: grava as partidas pelo GSI e envia ao servidor depois do jogo</description>
 
+    <properties>
+        <!-- Endereços de fábrica do app; o empacotar.ps1 troca pelos de produção. -->
+        <gravador.servidor>http://localhost:8080</gravador.servidor>
+        <gravador.site>http://localhost:3000</gravador.site>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.dota2coach</groupId>
@@ -27,6 +33,22 @@
 
     <build>
         <finalName>dota2coach-gravador</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>gravador-padrao.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>gravador-padrao.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <!-- Um jar só, com as dependências, para o jpackage montar o instalador (ver empacotar.ps1). -->
             <plugin>

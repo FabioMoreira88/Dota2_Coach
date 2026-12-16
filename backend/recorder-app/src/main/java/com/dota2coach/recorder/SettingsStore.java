@@ -38,17 +38,28 @@ public final class SettingsStore {
                 read.port() > 0 ? read.port() : AppSettings.DEFAULT_PORT,
                 blank(read.gsiToken()) ? randomToken() : read.gsiToken(),
                 read.deviceToken(), read.accountId(), read.startWithWindows());
-        if (!fixed.equals(read)) {
+        if (!forStorage(fixed).equals(read)) {
             save(fixed);
         }
         return fixed;
     }
 
+    /**
+     * Grava a configuração. Os endereços de fábrica não são gravados: assim, um instalador novo com outro
+     * endereço vale também para quem já tinha o app. Só um endereço trocado à mão fica no arquivo.
+     */
     public void save(AppSettings settings) throws IOException {
         Files.createDirectories(file.getParent());
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
-        mapper.writeValue(temp.toFile(), settings);
+        mapper.writeValue(temp.toFile(), forStorage(settings));
         Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    private static AppSettings forStorage(AppSettings s) {
+        return new AppSettings(
+                AppSettings.DEFAULT_SERVER.equals(s.serverUrl()) ? null : s.serverUrl(),
+                AppSettings.DEFAULT_SITE.equals(s.siteUrl()) ? null : s.siteUrl(),
+                s.port(), s.gsiToken(), s.deviceToken(), s.accountId(), s.startWithWindows());
     }
 
     private static boolean blank(String s) {

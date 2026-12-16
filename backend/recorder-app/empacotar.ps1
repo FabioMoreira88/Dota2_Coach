@@ -1,12 +1,18 @@
 # Gera o app de gravação para Windows com o jpackage (vem no JDK).
 #   .\recorder-app\empacotar.ps1        -> pasta recorder-app\target\dist\Dota2CoachGravador com o .exe
 #   .\recorder-app\empacotar.ps1 -Msi   -> instalador .msi (precisa do WiX Toolset instalado)
+# Para os jogadores, informe os endereços de produção (sem eles, o app aponta para localhost):
+#   .\recorder-app\empacotar.ps1 -Msi -Servidor https://api.exemplo.com.br -Site https://exemplo.com.br
 # Rode na pasta backend.
-param([switch]$Msi)
+param(
+    [switch]$Msi,
+    [string]$Servidor = "http://localhost:8080",
+    [string]$Site = "http://localhost:3000"
+)
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 
-.\mvnw.cmd -q -pl recorder-app -am package -DskipTests
+.\mvnw.cmd -q -pl recorder-app -am package -DskipTests "-Dgravador.servidor=$Servidor" "-Dgravador.site=$Site"
 
 $entrada = "recorder-app\target\jpackage-entrada"
 $destino = "recorder-app\target\dist"
@@ -31,4 +37,4 @@ if ($Msi) {
 } else {
     jpackage --type app-image @comum
 }
-Write-Host "Pronto: $destino"
+Write-Host "Pronto: $destino (servidor $Servidor, site $Site)"
