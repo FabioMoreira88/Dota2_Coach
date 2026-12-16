@@ -1,4 +1,4 @@
-package com.dota2coach.collector.gsi;
+package com.dota2coach.gsi;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -17,6 +17,8 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.function.BiConsumer;
+import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
 import org.slf4j.Logger;
@@ -44,13 +46,18 @@ public class GsiRecorder implements AutoCloseable {
     private final ObjectMapper objectMapper;
     private final Path directory;
     private final byte[] token;
-    private final String accountId;
+    /** Conta do jogador; negativa enquanto não há conta (o app antes de conectar): nada é gravado. */
+    private final LongSupplier accountId;
     private final Clock clock;
     private final Duration idleTimeout;
 
     private Session session;
     /** Partida cujo fim já foi gravado: as mensagens seguintes do pós-jogo são ignoradas. */
     private String finishedMatchId;
+    /** Última mensagem válida do Dota, até do menu: mostra que a integração está ligada. */
+    private volatile Instant lastMessageAt;
+    /** Avisado quando o arquivo de uma partida é fechado (fim, outra partida ou inatividade). */
+    private volatile BiConsumer<String, Path> onClosed = (matchId, file) -> {};
 
     /**
      * @param directory pasta das gravações (criada se não existir)
@@ -60,6 +67,16 @@ public class GsiRecorder implements AutoCloseable {
      */
     public GsiRecorder(ObjectMapper objectMapper, Path directory, String token, long accountId, Clock clock,
             Duration idleTimeout) {
+        this(objectMapper, directory, token, () -> accountId, clock, idleTimeout);
+    }
+
+    /**
+     * Para o app de gravação, em que a conta só é conhecida depois de conectar.
+     *
+     * @param accountId conta atual do jogador; negativa enquanto não há conta (nada é gravado)
+     */
+    public GsiRecorder(ObjectMapper objectMapper, Path directory, String token, LongSupplier accountId, Clock clock,
+            Duration idleTimeout) {
         if (token == null || token.isBlank()) {
             throw new IllegalStateException("Defina GSI_TOKEN no .env e o mesmo valor no arquivo de configuração "
                     + "do GSI no Dota (bloco auth).");
@@ -67,7 +84,7 @@ public class GsiRecorder implements AutoCloseable {
         this.objectMapper = objectMapper;
         this.directory = directory;
         this.token = token.getBytes(StandardCharsets.UTF_8);
-        this.accountId = String.valueOf(accountId);
+        this.accountId = accountId;
         this.clock = clock;
         this.idleTimeout = idleTimeout;
     }
@@ -84,10 +101,11 @@ public class GsiRecorder implements AutoCloseable {
             return Result.UNAUTHORIZED;
         }
         Instant now = Instant.now(clock);
+        lastMessageAt = now;
         closeIfIdle(now);
         String matchId = root.path("map").path("matchid").asText("");
         if (!MATCH_ID.matcher(matchId).matches() || matchId.chars().allMatch(c -> c == '0')
-                || !accountId.equals(root.path("player").path("accountid").asText(""))) {
+                || !accountMatches(root.path("player").path("accountid").asText(""))) {
             return Result.IGNORED;
         }
         boolean postGame = POST_GAME.equals(root.path("map").path("game_state").asText(""));
@@ -112,6 +130,26 @@ public class GsiRecorder implements AutoCloseable {
         return Result.RECORDED;
     }
 
+    /** Quem deve ser avisado quando uma partida termina de gravar (o app envia o arquivo ao servidor). */
+    public void onClosed(BiConsumer<String, Path> listener) {
+        this.onClosed = listener;
+    }
+
+    /** Última mensagem válida do Dota (com o token certo), ou null se nenhuma chegou. */
+    public Instant lastMessageAt() {
+        return lastMessageAt;
+    }
+
+    /** Partida sendo gravada agora, ou null. */
+    public synchronized String recordingMatchId() {
+        return session == null ? null : session.matchId;
+    }
+
+    /** Fecha a partida se o Dota parou de mandar mensagens (chamado de tempos em tempos pelo app). */
+    public synchronized void closeIfIdle() {
+        closeIfIdle(Instant.now(clock));
+    }
+
     /** Arquivo de gravação de uma partida. */
     public Path file(String matchId) {
         return directory.resolve(matchId + ".jsonl.gz");
@@ -119,7 +157,7 @@ public class GsiRecorder implements AutoCloseable {
 
     @Override
     public synchronized void close() {
-        closeSession("aplicação encerrada");
+        closeSession("aplicação encerrada", false);
     }
 
     /** Mensagens do chat são dos outros jogadores e não servem à análise: não são gravadas. */
@@ -131,6 +169,11 @@ public class GsiRecorder implements AutoCloseable {
                 }
             }
         }
+    }
+
+    private boolean accountMatches(String received) {
+        long account = accountId.getAsLong();
+        return account >= 0 && String.valueOf(account).equals(received);
     }
 
     private boolean authorized(String received) {
@@ -160,16 +203,31 @@ public class GsiRecorder implements AutoCloseable {
     }
 
     private void closeSession(String reason) {
+        closeSession(reason, true);
+    }
+
+    /** Ao fechar o app no meio da partida não avisa: a partida pode continuar e reabrir o mesmo arquivo. */
+    private void closeSession(String reason, boolean notify) {
         if (session == null) {
             return;
         }
+        String matchId = session.matchId;
+        boolean closed = false;
         try {
             session.writer.close();
-            log.info("GSI: partida {} fechada ({}), {} mensagens gravadas.", session.matchId, reason, session.lines);
+            closed = true;
+            log.info("GSI: partida {} fechada ({}), {} mensagens gravadas.", matchId, reason, session.lines);
         } catch (IOException e) {
-            log.warn("GSI: erro ao fechar a gravação da partida {}: {}", session.matchId, e.getMessage());
+            log.warn("GSI: erro ao fechar a gravação da partida {}: {}", matchId, e.getMessage());
         } finally {
             session = null;
+        }
+        if (closed && notify) {
+            try {
+                onClosed.accept(matchId, file(matchId));
+            } catch (RuntimeException e) {
+                log.warn("GSI: erro ao avisar o fim da partida {}: {}", matchId, e.getMessage());
+            }
         }
     }
 

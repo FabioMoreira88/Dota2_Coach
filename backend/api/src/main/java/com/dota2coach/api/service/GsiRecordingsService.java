@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Gravações do GSI e situação da gravação da conta, para a página "Gravação da partida". Só lê: quem grava é o
  * app de gravação (que envia para {@link RecorderService}) ou, no modo desenvolvedor, o
- * {@link com.dota2coach.collector.gsi.GsiRecorder} local.
+ * {@link com.dota2coach.gsi.GsiRecorder} local.
  */
 @Service
 public class GsiRecordingsService {

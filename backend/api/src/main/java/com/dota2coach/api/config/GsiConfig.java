@@ -1,6 +1,6 @@
 package com.dota2coach.api.config;
 
-import com.dota2coach.collector.gsi.GsiRecorder;
+import com.dota2coach.gsi.GsiRecorder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import java.time.Clock;

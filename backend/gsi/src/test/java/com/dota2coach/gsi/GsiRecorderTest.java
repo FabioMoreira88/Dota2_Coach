@@ -1,9 +1,9 @@
-package com.dota2coach.collector.gsi;
+package com.dota2coach.gsi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.dota2coach.collector.gsi.GsiRecorder.Result;
+import com.dota2coach.gsi.GsiRecorder.Result;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedReader;
@@ -145,6 +145,31 @@ class GsiRecorderTest {
             recorder.receive(message(TOKEN, "0", ACCOUNT, "x", 0));
             assertThat(read(dir.resolve("2.jsonl.gz"))).as("fechada por inatividade").hasSize(1);
         }
+    }
+
+    @Test
+    void avisaQuandoAPartidaFechaEMostraOQueEstaGravando() throws IOException {
+        List<String> closed = new ArrayList<>();
+        try (GsiRecorder recorder = recorder()) {
+            recorder.onClosed((matchId, file) -> closed.add(matchId + ":" + file.getFileName()));
+            assertThat(recorder.lastMessageAt()).isNull();
+            recorder.receive(message(TOKEN, "0", ACCOUNT, "x", 0));
+            assertThat(recorder.lastMessageAt()).as("o menu também mostra o Dota conectado").isEqualTo(clock.instant());
+            assertThat(recorder.recordingMatchId()).isNull();
+
+            recorder.receive(message(TOKEN, "7", ACCOUNT, "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", 1));
+            assertThat(recorder.recordingMatchId()).isEqualTo("7");
+            recorder.receive(message(TOKEN, "7", ACCOUNT, GsiRecorder.POST_GAME, 2));
+            assertThat(recorder.recordingMatchId()).isNull();
+
+            recorder.receive(message(TOKEN, "8", ACCOUNT, "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", 1));
+            clock.advance(Duration.ofMinutes(11));
+            recorder.closeIfIdle();
+
+            recorder.receive(message(TOKEN, "9", ACCOUNT, "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", 1));
+        }
+        assertThat(closed).as("fechar o app no meio da partida 9 não conta como fim")
+                .containsExactly("7:7.jsonl.gz", "8:8.jsonl.gz");
     }
 
     @Test
