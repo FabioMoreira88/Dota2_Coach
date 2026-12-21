@@ -145,8 +145,25 @@ class MeReadServiceTest {
             assertThat(g.target()).isEqualTo(0.5);
         });
 
+        assertThat(detail.evolution()).as("primeiro Raio-X da conta").isNull();
+        assertThat(detail.previousGoals()).isEmpty();
+
         Long otherId = history.history(OTHER).get(0).getId();
         assertThat(read.xRay(ACCOUNT, otherId)).isEmpty();
+    }
+
+    @Test
+    void raioXSeguinteComparaComODiagnosticoAnteriorEConfereAsMetas() {
+        XRayDetailResponse detail = read.xRay(ACCOUNT, latest.getId()).orElseThrow();
+
+        assertThat(detail.diagnosis()).isNull();
+        assertThat(detail.evolution()).isNotNull();
+        assertThat(detail.evolution().sinceDiagnosis()).isTrue();
+        assertThat(detail.evolution().previousAt()).isEqualTo(Instant.parse("2026-12-01T12:00:00Z"));
+        assertThat(detail.previousGoals()).singleElement().satisfies(g -> {
+            assertThat(g.title()).isEqualTo("Vencer mais");
+            assertThat(g.baseline()).isEqualTo(0.4);
+        });
     }
 
     @Test

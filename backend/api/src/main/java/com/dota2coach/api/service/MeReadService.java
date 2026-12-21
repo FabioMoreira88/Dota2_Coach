@@ -3,6 +3,8 @@ package com.dota2coach.api.service;
 import com.dota2coach.analysis.evolution.AreaTrendCalculator;
 import com.dota2coach.analysis.evolution.FocusGoalCheck;
 import com.dota2coach.analysis.evolution.FocusGoalChecker;
+import com.dota2coach.analysis.evolution.XRayEvolution;
+import com.dota2coach.analysis.evolution.XRayEvolutionCalculator;
 import com.dota2coach.analysis.metric.ProfileXRay;
 import com.dota2coach.api.dto.response.MatchReviewDetailResponse;
 import com.dota2coach.api.dto.response.MatchReviewDetailResponse.CommentResponse;
@@ -86,9 +88,46 @@ public class MeReadService {
             DiagnosisResponse diagnosis = d == null ? null : new DiagnosisResponse(d.getGeneratedAt(),
                     d.getProvider(), d.getModel(), d.getText(),
                     d.getId() == null ? List.of() : history.goals(d.getId()).stream().map(MeReadService::goal).toList());
+            Comparison comparison = comparison(accountId, report);
             return new XRayDetailResponse(summary(report, !diagnoses.isEmpty()), json(report.getMetricsJson()),
-                    report.getMarkdown(), diagnosis);
+                    report.getMarkdown(), diagnosis, comparison.evolution(), comparison.goals());
         });
+    }
+
+    private record Comparison(XRayEvolution evolution, List<FocusGoalCheck> goals) {
+        static final Comparison NONE = new Comparison(null, List.of());
+    }
+
+    /**
+     * O mesmo recorte que o relatório usou ao ser gerado: compara com o Raio-X do último diagnóstico anterior e
+     * confere as metas dele; sem diagnóstico anterior, compara com o Raio-X anterior.
+     */
+    private Comparison comparison(long accountId, XRayReport report) {
+        ProfileXRay current = readXRay(report);
+        if (current == null) {
+            return Comparison.NONE;
+        }
+        List<XRayReport> older = history.history(accountId).stream()
+                .filter(r -> r.getCollectedAt().isBefore(report.getCollectedAt())).toList();
+        if (older.isEmpty()) {
+            return Comparison.NONE;
+        }
+        CoachDiagnosis previousDiagnosis = null;
+        XRayReport base = older.get(0);
+        for (XRayReport r : older) {
+            List<CoachDiagnosis> found = r.getId() == null ? List.of() : history.diagnoses(r.getId());
+            if (!found.isEmpty()) {
+                previousDiagnosis = found.get(0);
+                base = r;
+                break;
+            }
+        }
+        ProfileXRay before = readXRay(base);
+        XRayEvolution evolution = before == null ? null : XRayEvolutionCalculator.compare(before, current)
+                .sinceDiagnosis(previousDiagnosis != null);
+        List<FocusGoalCheck> goals = previousDiagnosis == null || previousDiagnosis.getId() == null ? List.of()
+                : FocusGoalChecker.checkXRay(current, history.goals(previousDiagnosis.getId()));
+        return new Comparison(evolution, goals);
     }
 
     /** Partidas analisadas, uma por partida (a análise mais recente), da mais recente para a mais antiga. */

@@ -1,8 +1,9 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/test/fetchStub";
 import { renderWithClient } from "@/test/render";
 import { RaioXDetalhe } from "./RaioXDetalhe";
+import { RaioXImpressao } from "./RaioXImpressao";
 import { RaioXLista } from "./RaioXLista";
 
 let routeId = "7";
@@ -32,35 +33,129 @@ describe("Raio-X", () => {
     expect(screen.getAllByText("com diagnóstico")).toHaveLength(1);
   });
 
-  it("detalhe mostra metas, diagnóstico e o relatório em Markdown com tabela", async () => {
+  const DETALHE = {
+    summary: { id: 7, collectedAt: "2026-12-11T20:00:00Z", position: "MID", recentWindow: 20, diagnosed: true },
+    metrics: {
+      playerName: "Heisenberg",
+      rankTier: 45,
+      overview: { recent: { games: 20, wins: 11 } },
+      fundamentals: { latest: { matches: 20, kda: 3.4, goldPerMin: 512 } },
+      details: { analyzedMatches: 6, lastHitsAt10: 36.4 },
+      heroes: [{ heroId: 74, name: "Invoker", recent: { games: 8, wins: 5 } }],
+    },
+    markdown: "## Heróis\n\n| Herói | Partidas |\n|---|---:|\n| Ogre Magi | 6 |\n",
+    evolution: {
+      previousAt: "2026-12-01T20:00:00Z",
+      newMatches: 25,
+      recentWindow: 20,
+      sinceDiagnosis: true,
+      changes: [
+        {
+          group: "Últimas 20 partidas",
+          label: "Taxa de vitória",
+          before: 0.4,
+          after: 0.55,
+          format: "PERCENT",
+          trend: "IMPROVED",
+        },
+        {
+          group: "Fundamentos (últimas 20 partidas)",
+          label: "KDA",
+          before: 3.6,
+          after: 3.4,
+          format: "DECIMAL",
+          trend: "SAME",
+        },
+        {
+          group: "Fundamentos (últimas 20 partidas)",
+          label: "Ouro por minuto",
+          before: 560,
+          after: 512,
+          format: "DECIMAL",
+          trend: "WORSE",
+        },
+      ],
+    },
+    previousGoals: [
+      {
+        ordinal: 1,
+        title: "Farm depois da rota",
+        metric: "GOLD_PER_MIN",
+        baseline: 449,
+        target: 500,
+        current: 512,
+        status: "REACHED",
+      },
+    ],
+    diagnosis: {
+      generatedAt: "2026-12-11T20:05:00Z",
+      text: "# Diagnóstico\n\n## Como foram seus focos\n\nBateu a meta de farm.\n\n## 1. Morrer menos\n\n**O que os números mostram:** 1,8 mortes.\n\n**Exercício:** volte à base aos 9 minutos.\n\n## Ponto forte\n\nSeu KDA é bom.",
+      goals: [
+        {
+          ordinal: 1,
+          title: "Morrer menos",
+          metric: "DEATHS_0_10",
+          metricLabel: "Mortes de 0 a 10 min",
+          baseline: 1.8,
+          target: 1.2,
+          higherIsBetter: false,
+        },
+      ],
+    },
+  };
+
+  it("detalhe abre no Resumo, com os números e o que mudou desde o último diagnóstico", async () => {
+    stubApi({ "GET /api/v1/me": { body: ME }, "GET /api/v1/me/raio-x/7": { body: DETALHE } });
+    renderWithClient(<RaioXDetalhe />);
+    expect(await screen.findByRole("heading", { name: "Heisenberg" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Resumo" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Ouro por minuto" }).parentElement).toHaveTextContent("512");
+    expect(screen.getByText("Desde o último diagnóstico")).toBeInTheDocument();
+    expect(screen.getAllByText(/\+15 p\.p\./)).toHaveLength(2);
+    expect(screen.getByText("melhoraram").parentElement).toHaveTextContent("1 melhoraram");
+    expect(screen.getByText("Invoker")).toBeInTheDocument();
+  });
+
+  it("aba Focos mostra as metas anteriores, a régua do foco novo, o exercício e o ponto forte", async () => {
+    stubApi({ "GET /api/v1/me": { body: ME }, "GET /api/v1/me/raio-x/7": { body: DETALHE } });
+    renderWithClient(<RaioXDetalhe />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Focos do coach" }));
+    expect(screen.getByText("Como foram seus focos")).toBeInTheDocument();
+    expect(screen.getByText("atingiu a meta")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /antes 449, agora 512, meta pelo menos 500/ })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Foco 1" })).toHaveTextContent("Morrer menos");
+    expect(screen.getByText("Exercício para as próximas partidas")).toBeInTheDocument();
+    expect(screen.getByText("Volte à base aos 9 minutos.")).toBeInTheDocument();
+    expect(screen.getByText("Ponto forte")).toBeInTheDocument();
+  });
+
+  it("aba Relatório completo mostra o Markdown com tabela", async () => {
+    stubApi({ "GET /api/v1/me": { body: ME }, "GET /api/v1/me/raio-x/7": { body: DETALHE } });
+    renderWithClient(<RaioXDetalhe />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Relatório completo" }));
+    expect(await screen.findByRole("cell", { name: "Ogre Magi" })).toBeInTheDocument();
+  });
+
+  it("Raio-X antigo, sem diagnóstico nem comparação, não quebra", async () => {
     stubApi({
       "GET /api/v1/me": { body: ME },
       "GET /api/v1/me/raio-x/7": {
-        body: {
-          summary: { id: 7, collectedAt: "2026-12-11T20:00:00Z", position: "MID", recentWindow: 20, diagnosed: true },
-          markdown: "## Heróis\n\n| Herói | Partidas |\n|---|---:|\n| Ogre Magi | 6 |\n",
-          diagnosis: {
-            generatedAt: "2026-12-11T20:05:00Z",
-            text: "## Focos\n\n1. **Morrer menos** no início.",
-            goals: [
-              {
-                ordinal: 1,
-                title: "Morrer menos",
-                metric: "DEATHS_0_10",
-                metricLabel: "Mortes de 0 a 10 min",
-                baseline: 1.8,
-                target: 1.2,
-                higherIsBetter: false,
-              },
-            ],
-          },
-        },
+        body: { summary: { id: 7, collectedAt: "2026-12-11T20:00:00Z", recentWindow: 20 }, metrics: {}, markdown: "" },
       },
     });
     renderWithClient(<RaioXDetalhe />);
-    expect(await screen.findByRole("cell", { name: "Ogre Magi" })).toBeInTheDocument();
-    expect(screen.getByText(/Mortes de 0 a 10 min: de 1,8 para ≤ 1,2/)).toBeInTheDocument();
-    expect(screen.getByText("Morrer menos", { selector: "strong" })).toBeInTheDocument();
+    expect(await screen.findByText(/primeiro Raio-X da conta/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Focos do coach" }));
+    expect(screen.getByText(/gerado sem diagnóstico/)).toBeInTheDocument();
+  });
+
+  it("versão para imprimir mostra todas as partes em sequência", async () => {
+    stubApi({ "GET /api/v1/me": { body: ME }, "GET /api/v1/me/raio-x/7": { body: DETALHE } });
+    renderWithClient(<RaioXImpressao />);
+    expect(await screen.findByRole("button", { name: "Imprimir ou salvar PDF" })).toBeInTheDocument();
+    expect(screen.getByText("Como foram seus focos")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Ogre Magi" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });
 
   it("id de outra conta ou inexistente mostra não encontrado", async () => {
