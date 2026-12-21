@@ -80,6 +80,30 @@ describe("Jogo: página do herói", () => {
       "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } },
       "GET /api/v1/jogo/herois/14": { body: PUDGE },
       "GET /api/v1/me/herois": { body: [{ heroId: 14, heroName: "Pudge", games: 1116, wins: 621, winRate: 0.5565 }] },
+      "GET /api/v1/constantes": {
+        body: {
+          heroes: [
+            { id: 14, key: "pudge", name: "Pudge" },
+            { id: 1, key: "antimage", name: "Anti-Mage" },
+            { id: 2, key: "axe", name: "Axe" },
+          ],
+          items: [{ id: 116, key: "black_king_bar", name: "Black King Bar" }],
+        },
+      },
+      "GET /api/v1/constantes/herois/14/itens": {
+        body: { heroId: 14, phases: [{ phase: "START", items: [{ itemId: 116, purchases: 10 }] }] },
+      },
+      "GET /api/v1/jogo/herois/14/confrontos": {
+        body: {
+          heroId: 14,
+          heroWinRate: 0.5,
+          strongAgainst: [{ id: 1, games: 1000, winRate: 0.58 }],
+          weakAgainst: [{ id: 2, games: 900, winRate: 0.44 }],
+          bestAllies: [],
+          bestItems: [{ id: 116, games: 500, winRate: 0.6 }],
+          worstItems: [],
+        },
+      },
     });
     renderWithClient(<HeroiPagina />);
 
@@ -102,6 +126,14 @@ describe("Jogo: página do herói", () => {
 
     expect(screen.getByText("+150 de alcance do gancho")).toBeInTheDocument();
     expect(screen.getByText("Podridão dá lentidão")).toBeInTheDocument();
+
+    expect(await screen.findByRole("link", { name: "Anti-Mage: 58% de vitória, +8,0 p.p." })).toHaveAttribute(
+      "href",
+      "/jogo/herois/1",
+    );
+    expect(screen.getByRole("link", { name: "Axe: 44% de vitória, -6,0 p.p." })).toBeInTheDocument();
+    expect(screen.getByText("Itens que mais ganham")).toBeInTheDocument();
+    expect(screen.queryByText("Com quem ele combina")).not.toBeInTheDocument();
   });
 
   it("herói que não existe mostra o aviso", async () => {

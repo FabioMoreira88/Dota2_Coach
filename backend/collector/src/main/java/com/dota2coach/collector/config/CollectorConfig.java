@@ -7,6 +7,7 @@ import com.dota2coach.collector.client.valve.ValveDatafeedClient;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.GameGuideService;
 import com.dota2coach.collector.service.HeroItemsService;
+import com.dota2coach.collector.service.HeroMatchupService;
 import com.dota2coach.collector.service.HeroPositionItemsService;
 import com.dota2coach.collector.service.LobbyRankService;
 import com.dota2coach.collector.service.MatchDataService;
@@ -26,6 +27,7 @@ import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerHero;
 import com.dota2coach.core.model.PlayerSummary;
 import com.dota2coach.core.model.game.HeroDetail;
+import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemDetail;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.net.http.HttpClient;
@@ -138,30 +140,38 @@ public class CollectorConfig {
                 .maximumSize(200).<Integer, HeroItemBuild>build());
     }
 
-    /**
-     * Itens por posição pela STRATZ. Sem {@code STRATZ_TOKEN} no .env o serviço fica desligado e não chama a
-     * STRATZ.
-     */
+    /** Cliente da STRATZ, ou um vazio sem {@code STRATZ_TOKEN} no .env (aí o app não chama a STRATZ). */
     @Bean
-    public HeroPositionItemsService heroPositionItemsService(
-            RestClient.Builder builder, StratzProperties properties, GameConstantsService constants) {
-        StratzClient client = null;
-        if (properties.hasToken()) {
-            RestClient restClient = builder
-                    .baseUrl(properties.baseUrl())
-                    .defaultHeader("Authorization", "Bearer " + properties.token())
-                    // A STRATZ pede que os clientes da API se identifiquem com este User-Agent.
-                    .defaultHeader("User-Agent", "STRATZ_API")
-                    .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
-                    .requestFactory(requestFactory(properties.connectTimeout(), properties.readTimeout()))
-                    .build();
-            client = new StratzClient(restClient, new RequestRateLimiter(properties.requestsPerMinute()));
+    public StratzAccess stratzAccess(RestClient.Builder builder, StratzProperties properties) {
+        if (!properties.hasToken()) {
+            return new StratzAccess(null);
         }
-        return new HeroPositionItemsService(client, constants,
+        RestClient restClient = builder
+                .baseUrl(properties.baseUrl())
+                .defaultHeader("Authorization", "Bearer " + properties.token())
+                // A STRATZ pede que os clientes da API se identifiquem com este User-Agent.
+                .defaultHeader("User-Agent", "STRATZ_API")
+                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
+                .requestFactory(requestFactory(properties.connectTimeout(), properties.readTimeout()))
+                .build();
+        return new StratzAccess(new StratzClient(restClient, new RequestRateLimiter(properties.requestsPerMinute())));
+    }
+
+    /** Itens por posição pela STRATZ; sem token, o serviço fica desligado. */
+    @Bean
+    public HeroPositionItemsService heroPositionItemsService(StratzAccess stratz, GameConstantsService constants) {
+        return new HeroPositionItemsService(stratz.client(), constants,
                 Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(200)
                         .<Integer, List<HeroPositionShare>>build(),
                 Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1_000)
                         .<String, HeroItemBuild>build());
+    }
+
+    /** Aliados, adversários e vitória por item de cada herói, para a aba Jogo. */
+    @Bean
+    public HeroMatchupService heroMatchupService(OpenDotaClient client, StratzAccess stratz) {
+        return new HeroMatchupService(client, stratz.client(), Caffeine.newBuilder()
+                .expireAfterWrite(Duration.ofHours(24)).maximumSize(300).<Integer, HeroMatchupsView>build());
     }
 
     @Bean

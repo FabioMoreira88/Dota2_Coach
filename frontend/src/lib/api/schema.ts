@@ -372,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jogo/herois/{heroId}/confrontos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["heroMatchups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{id}": {
         parameters: {
             query?: never;
@@ -1129,6 +1145,25 @@ export interface components {
             /** Format: int32 */
             level?: number;
             name?: string;
+        };
+        HeroMatchupsView: {
+            /** Format: int32 */
+            heroId?: number;
+            /** Format: double */
+            heroWinRate?: number;
+            strongAgainst?: components["schemas"]["Pair"][];
+            weakAgainst?: components["schemas"]["Pair"][];
+            bestAllies?: components["schemas"]["Pair"][];
+            bestItems?: components["schemas"]["Pair"][];
+            worstItems?: components["schemas"]["Pair"][];
+        };
+        Pair: {
+            /** Format: int32 */
+            id?: number;
+            /** Format: int32 */
+            games?: number;
+            /** Format: double */
+            winRate?: number;
         };
         PairingResultResponse: {
             status?: string;
@@ -2619,6 +2654,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HeroDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heroMatchups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                heroId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroMatchupsView"];
                 };
             };
             /** @description Bad Request */

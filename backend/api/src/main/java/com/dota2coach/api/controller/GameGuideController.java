@@ -1,9 +1,11 @@
 package com.dota2coach.api.controller;
 
 import com.dota2coach.collector.service.GameGuideService;
+import com.dota2coach.collector.service.HeroMatchupService;
 import com.dota2coach.core.exception.ResourceNotFoundException;
 import com.dota2coach.core.model.game.HeroCard;
 import com.dota2coach.core.model.game.HeroDetail;
+import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemCard;
 import com.dota2coach.core.model.game.ItemDetail;
 import jakarta.validation.constraints.Positive;
@@ -21,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class GameGuideController {
 
     private final GameGuideService guide;
+    private final HeroMatchupService matchups;
 
-    public GameGuideController(GameGuideService guide) {
+    public GameGuideController(GameGuideService guide, HeroMatchupService matchups) {
         this.guide = guide;
+        this.matchups = matchups;
     }
 
     @GetMapping("/herois")
@@ -34,6 +38,12 @@ public class GameGuideController {
     @GetMapping("/herois/{heroId}")
     public HeroDetail hero(@PathVariable @Positive int heroId) {
         return guide.hero(heroId).orElseThrow(() -> new ResourceNotFoundException("Herói não encontrado"));
+    }
+
+    /** Adversários contra quem o herói vai bem e mal, aliados e os itens que mais e menos ganham nele. */
+    @GetMapping("/herois/{heroId}/confrontos")
+    public HeroMatchupsView heroMatchups(@PathVariable @Positive int heroId) {
+        return matchups.matchups(heroId);
     }
 
     @GetMapping("/itens")
