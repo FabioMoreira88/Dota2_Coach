@@ -11,12 +11,18 @@ import { lerMetricas } from "@/lib/raio-x/metricas";
 import { Abas } from "./Abas";
 import { Baixar } from "./Baixar";
 import { Banner } from "./Banner";
+import { Fases } from "./Fases";
 import { FocosCoach } from "./FocosCoach";
+import { Herois } from "./Herois";
+import { Itens } from "./Itens";
 import { Resumo } from "./Resumo";
 
 const ABAS = [
   { id: "resumo", titulo: "Resumo" },
   { id: "focos", titulo: "Focos do coach" },
+  { id: "herois", titulo: "Heróis" },
+  { id: "fases", titulo: "Fases do jogo" },
+  { id: "itens", titulo: "Itens" },
   { id: "relatorio", titulo: "Relatório completo" },
 ];
 
@@ -62,6 +68,9 @@ function Detalhe({ id }: { id: number }) {
       <Abas abas={ABAS} ativa={aba} onChange={setAba}>
         {aba === "resumo" && <Resumo detail={detail} metrics={metrics} irParaFocos={() => setAba("focos")} />}
         {aba === "focos" && <FocosCoach detail={detail} />}
+        {aba === "herois" && <Herois metrics={metrics} />}
+        {aba === "fases" && <Fases metrics={metrics} />}
+        {aba === "itens" && <Itens metrics={metrics} />}
         {aba === "relatorio" && <RelatorioCompleto markdown={detail.markdown} />}
       </Abas>
     </div>

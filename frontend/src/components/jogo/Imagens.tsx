@@ -52,14 +52,17 @@ export function ItemIcone({
   item,
   size = 36,
   caption,
+  nome,
 }: {
   item: number | string | null | undefined;
   size?: number;
   caption?: string;
+  /** Nome para o título e a sigla quando o id não está na lista de itens. */
+  nome?: string;
 }) {
   const constants = useGameConstants();
-  const found = constants.data?.item(item);
-  const name = found?.name ?? (typeof item === "string" ? item : "");
+  const found = constants.data?.item(item) ?? (nome ? constants.data?.item(nome) : undefined);
+  const name = found?.name ?? (typeof item === "string" ? item : (nome ?? ""));
   const height = Math.round((size * 64) / 88);
   const title = caption ? `${name} · ${caption}` : name;
   const initials = (
