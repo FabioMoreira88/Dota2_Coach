@@ -5,7 +5,11 @@ import type { XRayDetail } from "@/lib/api/raio-x";
 import { formatDateTime, GOAL_STATUS, METRICS } from "@/lib/labels";
 import { dividirDiagnostico } from "@/lib/raio-x/diagnostico";
 import { separarExercicio } from "@/lib/raio-x/exercicio";
+import { iconeDaMetrica } from "@/lib/raio-x/visual";
+import { HeroiIcone } from "@/components/jogo/Imagens";
 import { BarraMeta } from "./BarraMeta";
+import { IconeMetrica, Medalhao } from "./Icones";
+import { TextoCoach } from "./TextoCoach";
 
 /**
  * Aba Focos do coach: como foram as metas anteriores (conferidas pelo app), um cartão por foco novo com a régua da
@@ -38,9 +42,10 @@ export function FocosCoach({ detail }: { detail: XRayDetail }) {
                   </div>
                   {g.metric && (
                     <>
-                      <p className="text-xs text-muted">
+                      <p className="flex items-center gap-2 text-xs text-muted">
+                        <IconeMetrica tipo={iconeDaMetrica(METRICS[g.metric].label)} size={18} />
                         {METRICS[g.metric].label}
-                        {g.heroName ? ` (${g.heroName})` : ""}
+                        {g.heroName && <HeroiNome nome={g.heroName} />}
                       </p>
                       <BarraMeta metric={g.metric} baseline={g.baseline} current={g.current} target={g.target ?? 0} />
                     </>
@@ -51,7 +56,7 @@ export function FocosCoach({ detail }: { detail: XRayDetail }) {
           </ul>
           {partes.abertura && (
             <div className="mt-4 border-t border-border pt-4">
-              <Markdown>{partes.abertura.replace(/^##\s*Como foram seus focos\s*/i, "")}</Markdown>
+              <Markdown realcarNumeros>{partes.abertura.replace(/^##\s*Como foram seus focos\s*/i, "")}</Markdown>
             </div>
           )}
         </Card>
@@ -67,7 +72,7 @@ export function FocosCoach({ detail }: { detail: XRayDetail }) {
         <>
           {anteriores.length === 0 && partes.abertura && (
             <Card title="Diagnóstico do coach">
-              <Markdown>{partes.abertura}</Markdown>
+              <Markdown realcarNumeros>{partes.abertura}</Markdown>
             </Card>
           )}
           {[...ordinais]
@@ -91,19 +96,18 @@ export function FocosCoach({ detail }: { detail: XRayDetail }) {
                   <div className="space-y-4 p-4">
                     {goal?.metric && (
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold tracking-wider text-gold uppercase">
+                        <p className="flex items-center gap-2 text-xs font-semibold tracking-wider text-gold uppercase">
+                          <IconeMetrica tipo={iconeDaMetrica(goal.metricLabel)} size={18} />
                           Meta para o próximo Raio-X · {goal.metricLabel}
-                          {goal.heroName ? ` (${goal.heroName})` : ""}
+                          {goal.heroName && <HeroiNome nome={goal.heroName} />}
                         </p>
                         <BarraMeta metric={goal.metric} current={goal.baseline} target={goal.target ?? 0} />
                       </div>
                     )}
-                    {corpo && <Markdown>{corpo}</Markdown>}
+                    {corpo && <TextoCoach texto={corpo} />}
                     {exercicio && (
                       <div className="flex gap-3 rounded-md border border-gold/60 bg-[color-mix(in_srgb,var(--gold)_10%,transparent)] p-3">
-                        <span aria-hidden className="text-xl leading-none text-gold">
-                          ☐
-                        </span>
+                        <Medalhao tipo="alvo" size={34} />
                         <div>
                           <p className="text-xs font-semibold tracking-wider text-gold uppercase">
                             Exercício para as próximas partidas
@@ -137,5 +141,15 @@ function Fechamento({ texto }: { texto: string }) {
       </h3>
       <Markdown>{corpo}</Markdown>
     </section>
+  );
+}
+
+/** Nome do herói com o rosto ao lado, para quem ainda não associa um ao outro. */
+function HeroiNome({ nome }: { nome: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 normal-case">
+      <HeroiIcone hero={nome} size={18} />
+      {nome}
+    </span>
   );
 }
