@@ -56,6 +56,10 @@ dota2coach:
     connect-timeout: 5s
     read-timeout: 30s
     cache-ttl: 15m
+  # Aba Jogo: textos em português dos heróis e itens, do datafeed público da Valve (sem chave).
+  valve:
+    base-url: https://www.dota2.com/datafeed
+    language: brazilian
   # Itens por posição no Meta. Token gratuito em https://stratz.com/api; vazio desliga.
   stratz:
     base-url: https://api.stratz.com/graphql

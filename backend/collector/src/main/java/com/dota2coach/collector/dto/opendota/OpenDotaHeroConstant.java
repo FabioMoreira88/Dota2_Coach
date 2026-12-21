@@ -11,4 +11,10 @@ public record OpenDotaHeroConstant(
         @JsonProperty("name") String name,
         @JsonProperty("localized_name") String localizedName,
         @JsonProperty("primary_attr") String primaryAttr,
-        @JsonProperty("roles") List<String> roles) {}
+        @JsonProperty("attack_type") String attackType,
+        @JsonProperty("roles") List<String> roles) {
+
+    public OpenDotaHeroConstant(int id, String name, String localizedName, String primaryAttr, List<String> roles) {
+        this(id, name, localizedName, primaryAttr, null, roles);
+    }
+}

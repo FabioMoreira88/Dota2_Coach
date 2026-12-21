@@ -1,0 +1,10 @@
+{"result": {"data": {"heroes": [{
+  "id": 14, "name": "npc_dota_hero_pudge", "name_loc": "Pudge", "hype_loc": "", "npe_desc_loc": "",
+  "complexity": 2, "role_levels": [0, 0, 0, 3, 0, 3, 0, 0, 2],
+  "abilities": [
+    {"id": 5076, "name": "pudge_rot", "name_loc": "Podridão", "desc_loc": "Causa %rot_damage% de dano por segundo, inclusive no Pudge.",
+     "type": 0, "behavior": "512", "damage": 2, "immunity": 0, "max_level": 4, "health_costs": [],
+     "special_values": [{"name": "rot_damage", "values_float": [30, 60, 90, 120], "heading_loc": "DANO:", "bonuses": []}, {"name": "self_damage_pct", "values_float": [100], "heading_loc": "", "bonuses": []}]}
+  ],
+  "talents": []
+}]}, "status": 1}}
