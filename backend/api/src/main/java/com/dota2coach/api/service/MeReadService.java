@@ -27,6 +27,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -158,9 +160,37 @@ public class MeReadService {
         return summary(report, report.getId() != null && !history.diagnoses(report.getId()).isEmpty());
     }
 
-    private static XRaySummaryResponse summary(XRayReport report, boolean diagnosed) {
+    private XRaySummaryResponse summary(XRayReport report, boolean diagnosed) {
         return new XRaySummaryResponse(report.getId() == null ? 0 : report.getId(), report.getCollectedAt(),
-                report.getPosition(), report.getRecentWindow(), diagnosed);
+                report.getPosition(), report.getRecentWindow(), diagnosed, highlights(json(report.getMetricsJson())));
+    }
+
+    /** Medalha, vitórias, KDA, ouro por minuto e os heróis mais jogados, lidos do JSON salvo do Raio-X. */
+    static XRaySummaryResponse.Highlights highlights(JsonNode metrics) {
+        if (metrics == null || !metrics.isObject() || metrics.isEmpty()) {
+            return null;
+        }
+        JsonNode recent = metrics.path("overview").path("recent");
+        JsonNode latest = metrics.path("fundamentals").path("latest");
+        boolean temPartidas = latest.path("matches").asInt(0) > 0;
+        List<JsonNode> ordenados = new ArrayList<>();
+        metrics.path("heroes").forEach(ordenados::add);
+        ordenados.sort(Comparator.comparingInt((JsonNode h) -> h.path("recent").path("games").asInt(0))
+                .reversed());
+        List<Integer> top = ordenados.stream().filter(h -> h.path("heroId").isNumber())
+                .map(h -> h.path("heroId").asInt()).limit(3).toList();
+        return new XRaySummaryResponse.Highlights(intOrNull(metrics.path("rankTier")),
+                intOrNull(recent.path("games")), intOrNull(recent.path("wins")),
+                temPartidas ? doubleOrNull(latest.path("kda")) : null,
+                temPartidas ? doubleOrNull(latest.path("goldPerMin")) : null, top);
+    }
+
+    private static Integer intOrNull(JsonNode n) {
+        return n.isNumber() ? n.asInt() : null;
+    }
+
+    private static Double doubleOrNull(JsonNode n) {
+        return n.isNumber() ? n.asDouble() : null;
     }
 
     private MatchReviewSummaryResponse summary(MatchReview review) {

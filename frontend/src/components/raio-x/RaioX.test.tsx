@@ -22,8 +22,22 @@ describe("Raio-X", () => {
       "GET /api/v1/me": { body: ME },
       "GET /api/v1/me/raio-x": {
         body: [
-          { id: 7, collectedAt: "2026-12-11T20:00:00Z", position: "MID", recentWindow: 20, diagnosed: true },
-          { id: 5, collectedAt: "2026-12-01T20:00:00Z", position: "MID", recentWindow: 20, diagnosed: false },
+          {
+            id: 7,
+            collectedAt: "2026-12-11T20:00:00Z",
+            position: "MID",
+            recentWindow: 20,
+            diagnosed: true,
+            highlights: { rankTier: 45, games: 20, wins: 11, kda: 3.4, goldPerMin: 512, topHeroIds: [74] },
+          },
+          {
+            id: 5,
+            collectedAt: "2026-12-01T20:00:00Z",
+            position: "MID",
+            recentWindow: 20,
+            diagnosed: false,
+            highlights: { games: 20, wins: 9 },
+          },
         ],
       },
     });
@@ -31,6 +45,12 @@ describe("Raio-X", () => {
     const links = await screen.findAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/raio-x/7", "/raio-x/5"]);
     expect(screen.getAllByText("com diagnóstico")).toHaveLength(1);
+    expect(screen.getByText("Mais recente")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("img", { name: /Vitórias no recorte/ }).map((e) => e.getAttribute("aria-label")),
+    ).toEqual(["Vitórias no recorte: 55%", "Vitórias no recorte: 45%"]);
+    expect(screen.getByText("▲ 10 p.p. de vitória")).toBeInTheDocument();
+    expect(screen.getByText("3,4")).toBeInTheDocument();
   });
 
   const DETALHE = {

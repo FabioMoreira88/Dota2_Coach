@@ -132,6 +132,25 @@ class MeReadServiceTest {
     }
 
     @Test
+    void destaquesDaListaVemDoJsonSalvo() throws Exception {
+        var metrics = new ObjectMapper().readTree("""
+                {"rankTier": 45, "overview": {"recent": {"games": 20, "wins": 11}},
+                 "fundamentals": {"latest": {"matches": 20, "kda": 3.4, "goldPerMin": 512.5}},
+                 "heroes": [{"heroId": 1, "recent": {"games": 2}}, {"heroId": 74, "recent": {"games": 8}},
+                            {"name": "sem id", "recent": {"games": 9}}, {"heroId": 5, "recent": {"games": 4}},
+                            {"heroId": 9, "recent": {"games": 1}}]}
+                """);
+        var h = MeReadService.highlights(metrics);
+        assertThat(h.rankTier()).isEqualTo(45);
+        assertThat(h.games()).isEqualTo(20);
+        assertThat(h.wins()).isEqualTo(11);
+        assertThat(h.kda()).isEqualTo(3.4);
+        assertThat(h.goldPerMin()).isEqualTo(512.5);
+        assertThat(h.topHeroIds()).containsExactly(74, 5, 1);
+        assertThat(MeReadService.highlights(new ObjectMapper().createObjectNode())).isNull();
+    }
+
+    @Test
     void raioXSoDaPropriaConta() {
         assertThat(read.xRays(ACCOUNT)).hasSize(2);
 
