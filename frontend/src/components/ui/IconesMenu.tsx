@@ -7,6 +7,7 @@ const PATHS = {
   herois: "M12 3c-4 0-7 3-7 7v3l2 2v4h10v-4l2-2v-3c0-4-3-7-7-7zM9 12h.01M15 12h.01M9 16h6",
   evolucao: "M4 20h16M6 16l4-5 3 3 5-7M15 7h3v3",
   meta: "M4 18h16M5 18l-1-9 5 4 3-7 3 7 5-4-1 9",
+  jogo: "M4 5.5h6.5v6.5H4zM13.5 5.5H20v6.5h-6.5zM4 15h6.5v4H4zM13.5 15H20v4h-6.5z",
   gravacao: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
 } as const;
 
