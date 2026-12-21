@@ -83,3 +83,25 @@ export const MAP_IMAGE = `${OPENDOTA_ASSETS}/map/detailed_740.jpg`;
 
 /** Ícone da ward de observação do Iluminado, para as anotações do coach no fundo. */
 export const WARD_ICON = `${OPENDOTA_ASSETS}/map/goodguys_observer.png`;
+
+/** Ícone de uma skill pela chave interna, ex.: "antimage_blink". */
+export function abilityImage(key: string) {
+  return [`${VALVE_CDN}/abilities/${key}.png`];
+}
+
+/** Vídeo curto da skill (o mesmo da página oficial), pela chave do herói e da skill. */
+export function abilityVideo(heroKey: string, abilityKey: string) {
+  const base = "https://cdn.cloudflare.steamstatic.com/apps/dota2/videos/dota_react/abilities";
+  return { webm: `${base}/${heroKey}/${abilityKey}.webm`, mp4: `${base}/${heroKey}/${abilityKey}.mp4` };
+}
+
+/** Imagem grande do herói em pé (a da página oficial), pela chave. */
+export function heroRender(key: string) {
+  return [`${VALVE_CDN}/heroes/renders/${key}.png`, `${VALVE_CDN}/heroes/${key}.png`];
+}
+
+/** Ícone do atributo principal ("str", "agi", "int" ou "all"). */
+export function attributeIcon(attr: string) {
+  const nome = { str: "strength", agi: "agility", int: "intelligence", all: "universal" }[attr] ?? "universal";
+  return [`${VALVE_CDN}/icons/hero_${nome}.png`];
+}

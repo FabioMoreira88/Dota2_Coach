@@ -533,3 +533,15 @@ h1 {
     transform: scale(0.95);
   }
 }
+
+/* Aba Jogo: rostos dos heróis passando devagar atrás do título. */
+@media (prefers-reduced-motion: no-preference) {
+  .faixa-rolar {
+    animation: faixa-rolar 90s linear infinite;
+  }
+}
+@keyframes faixa-rolar {
+  to {
+    transform: translateX(-50%);
+  }
+}

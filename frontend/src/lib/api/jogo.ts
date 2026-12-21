@@ -1,0 +1,80 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { api } from "./client";
+import type { components } from "./schema";
+
+export type HeroCard = components["schemas"]["HeroCard"];
+export type HeroDetail = components["schemas"]["HeroDetail"];
+export type HeroAbility = components["schemas"]["HeroAbility"];
+export type ItemCard = components["schemas"]["ItemCard"];
+export type ItemDetail = components["schemas"]["ItemDetail"];
+
+/** Heróis e itens só mudam com patch: carregam uma vez por sessão. */
+const PATCH = { staleTime: Infinity, gcTime: Infinity } as const;
+
+/** Todos os heróis do jogo, para a grade da aba Jogo. */
+export function useGameHeroes() {
+  return useQuery({
+    queryKey: ["jogo", "herois"],
+    ...PATCH,
+    queryFn: async (): Promise<HeroCard[]> => {
+      const { data, response } = await api.GET("/api/v1/jogo/herois");
+      if (!data) {
+        throw new Error(`Falha ao carregar os heróis (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}
+
+/** Página de um herói: atributos, skills e talentos. */
+export function useGameHero(heroId: number) {
+  return useQuery({
+    queryKey: ["jogo", "heroi", heroId],
+    enabled: Number.isFinite(heroId) && heroId > 0,
+    ...PATCH,
+    queryFn: async (): Promise<HeroDetail> => {
+      const { data, response } = await api.GET("/api/v1/jogo/herois/{heroId}", {
+        params: { path: { heroId } },
+      });
+      if (!data) {
+        throw new Error(response.status === 404 ? "Herói não encontrado." : `Falha ao carregar (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}
+
+/** Todos os itens do jogo, para a grade da aba Jogo. */
+export function useGameItems() {
+  return useQuery({
+    queryKey: ["jogo", "itens"],
+    ...PATCH,
+    queryFn: async (): Promise<ItemCard[]> => {
+      const { data, response } = await api.GET("/api/v1/jogo/itens");
+      if (!data) {
+        throw new Error(`Falha ao carregar os itens (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}
+
+/** Página de um item: bônus, texto e receita. */
+export function useGameItem(itemId: number) {
+  return useQuery({
+    queryKey: ["jogo", "item", itemId],
+    enabled: Number.isFinite(itemId) && itemId > 0,
+    ...PATCH,
+    queryFn: async (): Promise<ItemDetail> => {
+      const { data, response } = await api.GET("/api/v1/jogo/itens/{itemId}", {
+        params: { path: { itemId } },
+      });
+      if (!data) {
+        throw new Error(response.status === 404 ? "Item não encontrado." : `Falha ao carregar (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}

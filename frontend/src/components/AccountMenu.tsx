@@ -12,9 +12,10 @@ const LINKS: { href: string; label: string; icon: IconeMenu }[] = [
   { href: "/painel", label: "Painel", icon: "painel" },
   { href: "/raio-x", label: "Raio-X", icon: "raioX" },
   { href: "/partidas", label: "Partidas", icon: "partidas" },
-  { href: "/herois", label: "Heróis", icon: "herois" },
+  { href: "/herois", label: "Meus heróis", icon: "herois" },
   { href: "/evolucao", label: "Evolução", icon: "evolucao" },
   { href: "/meta", label: "Meta", icon: "meta" },
+  { href: "/jogo", label: "Jogo", icon: "jogo" },
   { href: "/gravacao", label: "Gravação", icon: "gravacao" },
 ];
 
@@ -52,7 +53,7 @@ export function AccountMenu() {
       </nav>
       <span className="flex items-center gap-2">
         <Avatar url={me.data.profile?.avatarUrl} name={name} size={28} />
-        <span className="hidden text-muted sm:inline">{name}</span>
+        <span className="sr-only">{name}</span>
         <Medalha
           rankTier={me.data.profile?.rankTier}
           leaderboardRank={me.data.profile?.leaderboardRank}
