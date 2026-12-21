@@ -18,7 +18,12 @@ export function nomeArquivo(collectedAt: string | undefined, extensao: string): 
 
 /** Baixa um texto como arquivo, pelo navegador. */
 export function baixarTexto(conteudo: string, nome: string, tipo = "text/markdown;charset=utf-8") {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  baixarArquivo(new Blob([conteudo], { type: tipo }), nome);
+}
+
+/** Baixa um arquivo gerado no navegador. */
+export function baixarArquivo(blob: Blob, nome: string) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = nome;

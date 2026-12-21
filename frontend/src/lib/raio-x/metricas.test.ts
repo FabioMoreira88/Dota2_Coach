@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { contraQuem, heroisMaisJogados, lerMetricas, mudanca, placar, porGrupo, taxa } from "./metricas";
+import {
+  contraQuem,
+  faixaPercentil,
+  heroisMaisJogados,
+  lerMetricas,
+  mudanca,
+  placar,
+  porGrupo,
+  taxa,
+} from "./metricas";
 
 describe("métricas do Raio-X", () => {
   it("lê só objetos", () => {
@@ -56,5 +65,14 @@ describe("contra quem", () => {
     const r = contraQuem(m);
     expect(r.piores.map((v) => v.heroName)).toEqual(["Pudge", "Zeus"]);
     expect(r.melhores.map((v) => v.heroName)).toEqual(["Lina"]);
+  });
+});
+
+describe("faixa do percentil", () => {
+  it("vira o percentil das mortes, em que alto é ruim", () => {
+    expect(faixaPercentil(0.8, true).nome).toBe("Ouro");
+    expect(faixaPercentil(0.8, false).nome).toBe("Abaixo");
+    expect(faixaPercentil(0.3, false).nome).toBe("Prata");
+    expect(faixaPercentil(0.3, true).nome).toBe("Bronze");
   });
 });

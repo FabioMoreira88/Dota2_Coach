@@ -11,10 +11,13 @@ import { lerMetricas } from "@/lib/raio-x/metricas";
 import { Abas } from "./Abas";
 import { Baixar } from "./Baixar";
 import { Banner } from "./Banner";
+import { Comparacao } from "./Comparacao";
 import { Fases } from "./Fases";
 import { FocosCoach } from "./FocosCoach";
 import { Herois } from "./Herois";
 import { Itens } from "./Itens";
+import { Meta } from "./Meta";
+import { Padroes } from "./Padroes";
 import { Resumo } from "./Resumo";
 
 const ABAS = [
@@ -23,6 +26,9 @@ const ABAS = [
   { id: "herois", titulo: "Heróis" },
   { id: "fases", titulo: "Fases do jogo" },
   { id: "itens", titulo: "Itens" },
+  { id: "comparacao", titulo: "Comparação" },
+  { id: "meta", titulo: "Meta" },
+  { id: "padroes", titulo: "Padrões" },
   { id: "relatorio", titulo: "Relatório completo" },
 ];
 
@@ -71,6 +77,9 @@ function Detalhe({ id }: { id: number }) {
         {aba === "herois" && <Herois metrics={metrics} />}
         {aba === "fases" && <Fases metrics={metrics} />}
         {aba === "itens" && <Itens metrics={metrics} />}
+        {aba === "comparacao" && <Comparacao metrics={metrics} />}
+        {aba === "meta" && <Meta metrics={metrics} />}
+        {aba === "padroes" && <Padroes metrics={metrics} />}
         {aba === "relatorio" && <RelatorioCompleto markdown={detail.markdown} />}
       </Abas>
     </div>

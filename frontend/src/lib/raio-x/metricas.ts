@@ -60,6 +60,64 @@ export type ItemTiming = { heroName?: string; itemName?: string; matches?: numbe
 
 export type VersusLine = { heroId?: number; heroName?: string; games?: number; wins?: number };
 
+export type PatternBucket = { label?: string; result?: WinLoss; deathsPerMatch?: number };
+
+export type Patterns = {
+  matches?: number;
+  versus?: VersusLine[];
+  byDuration?: PatternBucket[];
+  afterWin?: WinLoss;
+  afterLoss?: WinLoss;
+  bySessionGame?: PatternBucket[];
+  byPeriod?: PatternBucket[];
+};
+
+export type BenchmarkMetric =
+  "GOLD_PER_MIN" | "XP_PER_MIN" | "LAST_HITS_PER_MIN" | "HERO_DAMAGE_PER_MIN" | "DEATHS_PER_MIN";
+
+/** Mesmos nomes do backend (BenchmarkMetric); em mortes, percentil alto é ruim. */
+export const BENCHMARKS: Record<BenchmarkMetric, { label: string; higherIsBetter: boolean }> = {
+  GOLD_PER_MIN: { label: "Ouro/min", higherIsBetter: true },
+  XP_PER_MIN: { label: "XP/min", higherIsBetter: true },
+  LAST_HITS_PER_MIN: { label: "Last hits/min", higherIsBetter: true },
+  HERO_DAMAGE_PER_MIN: { label: "Dano em heróis/min", higherIsBetter: true },
+  DEATHS_PER_MIN: { label: "Mortes/min", higherIsBetter: false },
+};
+
+export type HeroBenchmark = {
+  heroId?: number;
+  name?: string;
+  games?: number;
+  metrics?: Partial<Record<BenchmarkMetric, { playerValue?: number; percentile?: number }>>;
+};
+
+export type MetaHero = {
+  heroId?: number;
+  name?: string;
+  bracketWinRate?: number;
+  bracketPickRate?: number;
+  laneWinRate?: number | null;
+  laneGames?: number;
+  yourRecent?: WinLoss | null;
+};
+
+export type PatchMeta = {
+  patch?: string | null;
+  patchSince?: string | null;
+  lane?: Lane | null;
+  laneData?: boolean;
+  topForPosition?: MetaHero[];
+  yourHeroes?: MetaHero[];
+  suggestions?: {
+    heroId?: number;
+    name?: string;
+    bracketWinRate?: number;
+    laneWinRate?: number | null;
+    similarTo?: string | null;
+    counters?: { enemyName?: string; games?: number; enemyWinRate?: number }[];
+  }[];
+};
+
 export type XRayMetrics = {
   playerName?: string;
   rankTier?: number | null;
@@ -77,7 +135,10 @@ export type XRayMetrics = {
   lanes?: { lane?: Lane; result?: WinLoss }[];
   laneCoverage?: number;
   items?: HeroItems[];
-  patterns?: { matches?: number; versus?: VersusLine[] } | null;
+  patterns?: Patterns | null;
+  benchmarks?: HeroBenchmark[];
+  shareOnWinningMetaHeroes?: number;
+  patchMeta?: PatchMeta | null;
   fundamentals?: { latest?: StatBlock; previous?: StatBlock };
   details?: {
     analyzedMatches?: number;
@@ -148,4 +209,13 @@ export function contraQuem(m: XRayMetrics, minGames = 3): { piores: VersusLine[]
       .reverse()
       .slice(0, 5),
   };
+}
+
+/** Faixa do percentil, já virado para "maior é melhor" (em mortes, percentil baixo é bom). */
+export function faixaPercentil(percentile: number, higherIsBetter: boolean) {
+  const p = higherIsBetter ? percentile : 1 - percentile;
+  if (p >= 0.75) return { nome: "Ouro", cor: "var(--gold)", p };
+  if (p >= 0.5) return { nome: "Prata", cor: "#9aa3ad", p };
+  if (p >= 0.25) return { nome: "Bronze", cor: "#b0703a", p };
+  return { nome: "Abaixo", cor: "var(--bad)", p };
 }

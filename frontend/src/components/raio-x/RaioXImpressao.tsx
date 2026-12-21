@@ -7,10 +7,13 @@ import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { useXRay } from "@/lib/api/raio-x";
 import { lerMetricas } from "@/lib/raio-x/metricas";
 import { Banner } from "./Banner";
+import { Comparacao } from "./Comparacao";
 import { Fases } from "./Fases";
 import { FocosCoach } from "./FocosCoach";
 import { Herois } from "./Herois";
 import { Itens } from "./Itens";
+import { Meta } from "./Meta";
+import { Padroes } from "./Padroes";
 import { RelatorioCompleto } from "./RaioXDetalhe";
 import { Resumo } from "./Resumo";
 
@@ -100,6 +103,18 @@ function Impressao({ id }: { id: number }) {
       <section className="secao-impressao space-y-4">
         <h2 className="font-display text-xl font-bold text-gold">Itens</h2>
         <Itens metrics={metrics} />
+      </section>
+      <section className="secao-impressao space-y-4">
+        <h2 className="font-display text-xl font-bold text-gold">Comparação</h2>
+        <Comparacao metrics={metrics} />
+      </section>
+      <section className="secao-impressao space-y-4">
+        <h2 className="font-display text-xl font-bold text-gold">Meta</h2>
+        <Meta metrics={metrics} />
+      </section>
+      <section className="secao-impressao space-y-4">
+        <h2 className="font-display text-xl font-bold text-gold">Padrões</h2>
+        <Padroes metrics={metrics} />
       </section>
       <section className="secao-impressao space-y-4">
         <RelatorioCompleto markdown={detail.markdown} />
