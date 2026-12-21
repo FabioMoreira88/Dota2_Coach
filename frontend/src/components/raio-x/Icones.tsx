@@ -15,6 +15,11 @@ export const COR_ICONE: Record<TipoIcone, string> = {
   grafico: "var(--accent)",
   alerta: "var(--bad)",
   alvo: "var(--good)",
+  visao: "#4fb3c9",
+  vida: "#e05a7a",
+  item: "#c58f3a",
+  rota: "#7fb069",
+  raiox: "var(--accent)",
 };
 
 const DESENHOS: Record<TipoIcone, React.ReactNode> = {
@@ -121,6 +126,48 @@ const DESENHOS: Record<TipoIcone, React.ReactNode> = {
       <circle cx="12" cy="12" r="8.5" />
       <circle cx="12" cy="12" r="5" fill="currentColor" fillOpacity="0.2" />
       <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+    </>
+  ),
+  // Olho (visão e wards).
+  visao: (
+    <>
+      <path
+        d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+    </>
+  ),
+  // Coração (sobrevivência).
+  vida: (
+    <path
+      d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.6 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"
+      fill="currentColor"
+      fillOpacity="0.25"
+    />
+  ),
+  // Bolsa de itens.
+  item: (
+    <>
+      <path d="M5 9h14l-1.2 10.5H6.2z" fill="currentColor" fillOpacity="0.25" />
+      <path d="M9 9V7a3 3 0 016 0v2" />
+    </>
+  ),
+  // Rota (estrada com faixas).
+  rota: (
+    <>
+      <path d="M8 20.5L10.5 3.5M16 20.5L13.5 3.5" />
+      <path d="M12 6v2M12 11v2M12 16v2.5" />
+    </>
+  ),
+  // Raio-X (olho com varredura).
+  raiox: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="currentColor" fillOpacity="0.15" />
+      <path d="M6.5 12S8.8 8.5 12 8.5s5.5 3.5 5.5 3.5-2.3 3.5-5.5 3.5-5.5-3.5-5.5-3.5z" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+      <path d="M3.5 12h2M18.5 12h2" />
     </>
   ),
 };

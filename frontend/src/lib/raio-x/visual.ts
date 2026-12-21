@@ -16,7 +16,12 @@ export type TipoIcone =
   | "partidas"
   | "grafico"
   | "alerta"
-  | "alvo";
+  | "alvo"
+  | "visao"
+  | "vida"
+  | "item"
+  | "rota"
+  | "raiox";
 
 const REGRAS: [RegExp, TipoIcone][] = [
   [/tempo morto/i, "tempo"],
