@@ -1,30 +1,43 @@
 "use client";
 
+import { useState } from "react";
+import { Medalha } from "@/components/perfil/Medalha";
+import { Abas } from "@/components/raio-x/Abas";
+import { Contagem } from "@/components/raio-x/Animados";
+import { Medalhao } from "@/components/raio-x/Icones";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
-import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
-import { type Evolution, useEvolution } from "@/lib/api/evolucao";
-import { formatMetric, GOAL_STATUS, METRICS } from "@/lib/labels";
+import { type Evolution, useEvolution, useRankHistory } from "@/lib/api/evolucao";
+import type { TipoIcone } from "@/lib/raio-x/visual";
 import { Classificacao } from "./Classificacao";
+import { Metas } from "./Metas";
 import { NotasCoach } from "./NotasCoach";
-import { RaioXTabela } from "./RaioXTabela";
-import { type Ponto, SerieChart } from "./SerieChart";
+import { Numeros } from "./Numeros";
 
 export function Evolucao() {
   return <RequireMe>{() => <Conteudo />}</RequireMe>;
 }
 
-const day = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
-const shortDate = (iso?: string) => (iso ? day.format(new Date(iso)) : "—");
-const dateOnly = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-
-const decimal = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-const seconds = (v: number) => formatMetric(v, "SECONDS_DEAD");
+const ABAS = [
+  { id: "numeros", titulo: "Seus números" },
+  { id: "medalha", titulo: "Medalha" },
+  { id: "notas", titulo: "Notas do coach" },
+  { id: "metas", titulo: "Metas" },
+];
 
 function Conteudo() {
   const evolution = useEvolution();
+  const [aba, setAba] = useState("numeros");
   if (evolution.isPending) {
-    return <p className="text-muted">Carregando…</p>;
+    return (
+      <div className="space-y-4" aria-busy>
+        <div className="h-36 animate-pulse rounded-lg border border-border bg-card" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-32 animate-pulse rounded-lg border border-border bg-card" />
+          ))}
+        </div>
+      </div>
+    );
   }
   if (evolution.isError) {
     return <p role="alert">{SERVER_ERROR}</p>;
@@ -32,120 +45,72 @@ function Conteudo() {
   const e = evolution.data;
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Sua evolução</h1>
-        <p className="text-sm text-muted">
-          Sua medalha, os números de cada Raio-X, as notas do coach por partida e as metas dos seus focos ao longo do
-          tempo.
-        </p>
-      </div>
-      <Classificacao />
-      <RaioXSeries xRays={e.xRays ?? []} />
-      <NotasCoach scores={e.matchScores ?? []} />
-      <Metas goals={e.goals ?? []} />
+      <Topo e={e} />
+      <Abas abas={ABAS} ativa={aba} onChange={setAba} rotulo="Partes da evolução">
+        {aba === "numeros" && <Numeros xRays={e.xRays ?? []} />}
+        {aba === "medalha" && <Classificacao />}
+        {aba === "notas" && <NotasCoach scores={e.matchScores ?? []} />}
+        {aba === "metas" && <Metas goals={e.goals ?? []} />}
+      </Abas>
     </div>
   );
 }
 
-function RaioXSeries({ xRays }: { xRays: NonNullable<Evolution["xRays"]> }) {
-  if (xRays.length === 0) {
-    return (
-      <Card title="Raio-X">
-        <p className="text-sm text-muted">Gere um Raio-X no painel para começar a acompanhar seus números.</p>
-      </Card>
-    );
-  }
-  const data: Ponto[] = xRays.map((x) => ({ ...x, label: shortDate(x.collectedAt) }));
+/** Topo: a medalha atual e quatro contadores (Raio-X, partidas com nota, metas atingidas e dias acompanhando). */
+function Topo({ e }: { e: Evolution }) {
+  const rank = useRankHistory();
+  const [agora] = useState(() => Date.now());
+  const atual = rank.data?.changes?.filter((c) => c.rankTier != null).at(-1);
+  const xRays = e.xRays ?? [];
+  const goals = e.goals ?? [];
+  const atingidas = goals.filter((g) => g.reachedAt || g.status === "REACHED").length;
+  const inicio = [xRays[0]?.collectedAt, e.matchScores?.[0]?.scoredAt]
+    .filter((d): d is string => !!d)
+    .map((d) => Date.parse(d))
+    .sort((a, b) => a - b)[0];
+  const dias = inicio ? Math.max(1, Math.round((agora - inicio) / 86_400_000)) : null;
   return (
-    <RaioXTabela xRays={xRays}>
-      {xRays.length > 1 && (
-        <details className="mt-4 text-sm">
-          <summary className="cursor-pointer text-muted hover:text-foreground">Ver em gráficos</summary>
-          <div className="mt-3 grid gap-6 lg:grid-cols-2">
-            <div>
-              <h3 className="mb-1 text-sm text-muted">Ouro por minuto</h3>
-              <SerieChart
-                data={data}
-                series={[{ key: "goldPerMin", name: "Ouro/min", color: "var(--series-1)" }]}
-                format={decimal}
-              />
-            </div>
-            <div>
-              <h3 className="mb-1 text-sm text-muted">Last hits aos 10 min</h3>
-              <SerieChart
-                data={data}
-                series={[{ key: "lastHitsAt10", name: "Last hits aos 10", color: "var(--series-1)" }]}
-                format={decimal}
-              />
-            </div>
-            <div>
-              <h3 className="mb-1 text-sm text-muted">Mortes por fase da partida</h3>
-              <SerieChart
-                data={data}
-                format={decimal}
-                domain={[0, "auto"]}
-                series={[
-                  { key: "deaths0to10", name: "0 a 10 min", color: "var(--series-1)" },
-                  { key: "deaths10to20", name: "10 a 20 min", color: "var(--series-2)" },
-                  { key: "deaths20to30", name: "20 a 30 min", color: "var(--series-3)" },
-                  { key: "deaths30Plus", name: "30 min ou mais", color: "var(--series-4)" },
-                ]}
-              />
-            </div>
-            <div>
-              <h3 className="mb-1 text-sm text-muted">Tempo morto por partida</h3>
-              <SerieChart
-                data={data}
-                series={[{ key: "secondsDead", name: "Tempo morto", color: "var(--series-1)" }]}
-                format={seconds}
-                domain={[0, "auto"]}
-              />
-            </div>
+    <header className="card-edge relative overflow-hidden rounded-lg border border-border bg-card">
+      <div
+        aria-hidden
+        className="absolute inset-0 opacity-60"
+        style={{
+          background:
+            "radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 55%), radial-gradient(circle at 10% 90%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 50%)",
+        }}
+      />
+      <div className="relative flex flex-wrap items-center gap-6 p-5 sm:p-6">
+        <div className="min-w-[14rem] flex-1 space-y-1">
+          <p className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">Sua jornada</p>
+          <h1 className="text-2xl font-semibold sm:text-3xl">Sua evolução</h1>
+          <p className="text-sm text-muted">Medalha, números, notas do coach e metas ao longo do tempo.</p>
+        </div>
+        <ul className="flex flex-wrap gap-3">
+          <Contador icone="raiox" valor={xRays.length} rotulo="Raio-X" />
+          <Contador icone="kda" valor={e.matchScores?.length ?? 0} rotulo="partidas com nota" />
+          <Contador icone="vitoria" valor={atingidas} rotulo={`de ${goals.length} metas batidas`} />
+          {dias != null && <Contador icone="tempo" valor={dias} rotulo="dias acompanhando" />}
+        </ul>
+        {atual && (
+          <div className="flex flex-col items-center gap-1">
+            <Medalha rankTier={atual.rankTier} leaderboardRank={atual.leaderboardRank} size={84} />
           </div>
-        </details>
-      )}
-    </RaioXTabela>
+        )}
+      </div>
+    </header>
   );
 }
 
-function Metas({ goals }: { goals: NonNullable<Evolution["goals"]> }) {
+function Contador({ icone, valor, rotulo }: { icone: TipoIcone; valor: number; rotulo: string }) {
   return (
-    <Card title="Histórico das metas">
-      {goals.length === 0 ? (
-        <p className="text-sm text-muted">As metas aparecem depois do primeiro Raio-X com diagnóstico.</p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {goals.map((g) => {
-            const metric = g.metric ? METRICS[g.metric] : undefined;
-            const status = g.status ? GOAL_STATUS[g.status] : undefined;
-            return (
-              <li
-                key={`${g.diagnosedAt}-${g.ordinal}`}
-                className="flex flex-wrap items-start justify-between gap-2 py-2"
-              >
-                <div className="text-sm">
-                  <div className="font-medium">{g.title}</div>
-                  {metric && g.metric && (
-                    <div className="text-muted">
-                      {metric.label}
-                      {g.heroName ? ` (${g.heroName})` : ""}: era {formatMetric(g.baseline, g.metric)}, meta{" "}
-                      {metric.higherIsBetter ? "≥" : "≤"} {formatMetric(g.target, g.metric)}
-                      {g.current != null && `, agora ${formatMetric(g.current, g.metric)}`}
-                    </div>
-                  )}
-                  <div className="text-xs text-muted">
-                    Diagnóstico de {dateOnly.format(new Date(g.diagnosedAt ?? 0))}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {g.reachedAt && <Badge tone="good">atingida em {dateOnly.format(new Date(g.reachedAt))}</Badge>}
-                  {status ? <Badge tone={status.tone}>{status.label}</Badge> : <Badge>sem Raio-X depois</Badge>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Card>
+    <li className="surge flex min-w-28 items-center gap-2 rounded-lg border border-border bg-card/70 px-3 py-2">
+      <Medalhao tipo={icone} size={36} />
+      <span>
+        <span className="block font-display text-2xl leading-none font-bold">
+          <Contagem valor={valor} formatar={(v) => (v == null ? "—" : Math.round(v).toLocaleString("pt-BR"))} />
+        </span>
+        <span className="text-[11px] text-muted">{rotulo}</span>
+      </span>
+    </li>
   );
 }

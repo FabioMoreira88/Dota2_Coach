@@ -9,8 +9,10 @@ export function Abas({
   abas,
   ativa,
   onChange,
+  rotulo = "Partes do Raio-X",
   children,
 }: {
+  rotulo?: string;
   abas: Aba[];
   ativa: string;
   onChange: (id: string) => void;
@@ -33,7 +35,7 @@ export function Abas({
     <div>
       <div
         role="tablist"
-        aria-label="Partes do Raio-X"
+        aria-label={rotulo}
         className="abas nao-imprimir flex gap-1 overflow-x-auto border-b border-border"
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") mover(1);

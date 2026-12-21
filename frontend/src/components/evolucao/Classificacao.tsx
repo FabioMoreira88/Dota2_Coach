@@ -239,25 +239,37 @@ function Trocas({ changes, estimated, asOf }: { changes: Change[]; estimated: Es
         )}
       </div>
       {reversed.length > 0 && (
-        <ul className="mt-4 divide-y divide-border">
+        <ol className="mt-5 flex gap-2 overflow-x-auto pb-2" aria-label="Trocas de medalha">
           {reversed.map((c, i) => {
             const previous = reversed[i + 1];
             const up = previous && rankStep(c.rankTier!) > rankStep(previous.rankTier!);
+            const cor = !previous ? "var(--muted)" : up ? "var(--good)" : "var(--bad)";
             return (
-              <li key={`${c.at}-${c.rankTier}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <Medalha rankTier={c.rankTier} leaderboardRank={c.leaderboardRank} size={36} />
-                <span className="flex items-center gap-2 text-sm text-muted">
+              <li
+                key={`${c.at}-${c.rankTier}`}
+                className="surge flex shrink-0 items-center gap-2"
+                style={{ animationDelay: `${i * 90}ms` }}
+              >
+                <div
+                  className={`flex w-32 flex-col items-center gap-1 rounded-lg border p-3 text-center ${i === 0 ? "border-gold/60 bg-[color-mix(in_srgb,var(--gold)_8%,transparent)]" : "border-border"}`}
+                >
+                  <Medalha rankTier={c.rankTier} leaderboardRank={c.leaderboardRank} size={56} />
                   {previous ? (
                     <Badge tone={up ? "good" : "bad"}>{up ? "subiu" : "desceu"}</Badge>
                   ) : (
                     <Badge>primeira registrada</Badge>
                   )}
-                  {date.format(new Date(c.at!))}
-                </span>
+                  <span className="text-xs text-muted">{date.format(new Date(c.at!))}</span>
+                </div>
+                {previous && (
+                  <span aria-hidden className="text-2xl font-bold" style={{ color: cor }}>
+                    ⟵
+                  </span>
+                )}
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
       {firstKnown > start && !coveredByEstimate && known.length > 0 && (
         <p className="mt-2 text-xs text-muted">
