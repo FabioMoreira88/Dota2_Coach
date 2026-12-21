@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
+import { Contagem } from "@/components/raio-x/Animados";
+import { IconeMetrica, Medalhao } from "@/components/raio-x/Icones";
 import { Card } from "@/components/ui/Card";
+import { Emblema } from "@/components/ui/Emblema";
 import {
   CONFIG_DOWNLOAD_URL,
   formatCode,
@@ -15,6 +18,8 @@ import {
   useRevokeRecorder,
 } from "@/lib/api/gravacao";
 import { formatDateTime } from "@/lib/labels";
+import type { TipoIcone } from "@/lib/raio-x/visual";
+import { Fluxo, IconeGravando, IconeJogo, IlustraCodigo, IlustraInstalar, IlustraSteam } from "./Ilustracoes";
 
 /** Opção que liga o GSI no Dota. */
 export const LAUNCH_OPTION = "-gamestateintegration";
@@ -68,23 +73,76 @@ export function AvisoFechado() {
 
 type Tone = "good" | "warn" | "off";
 
-const DOT: Record<Tone, string> = {
-  good: "bg-good",
-  warn: "bg-gold",
-  off: "bg-border",
+const COR_TOM: Record<Tone, string> = {
+  good: "var(--good)",
+  warn: "var(--gold)",
+  off: "var(--muted)",
 };
 
-function Indicador({ tone, title, children }: { tone: Tone; title: string; children: ReactNode }) {
+const ROTULO_TOM: Record<Tone, string> = {
+  good: "ligado",
+  warn: "falta conectar",
+  off: "desligado",
+};
+
+function Indicador({
+  tone,
+  title,
+  icone,
+  children,
+}: {
+  tone: Tone;
+  title: string;
+  icone: ReactNode;
+  children: ReactNode;
+}) {
+  const cor = COR_TOM[tone];
   return (
-    <li className="flex items-start gap-3 rounded border border-border p-3">
+    <li
+      className="surge flex items-center gap-3 rounded-lg border p-3 sm:flex-col sm:p-4 sm:text-center"
+      style={{
+        borderColor: `color-mix(in srgb, ${cor} ${tone === "off" ? 25 : 55}%, transparent)`,
+        background: `color-mix(in srgb, ${cor} ${tone === "off" ? 4 : 10}%, transparent)`,
+      }}
+    >
       <span
-        aria-hidden
-        className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[tone]} ${tone === "good" ? "pulsar" : ""}`}
-      />
-      <div>
-        <p className="font-medium">{title}</p>
+        className={`relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${tone === "good" ? "pulsar" : ""}`}
+        style={{
+          color: cor,
+          opacity: tone === "off" ? 0.6 : 1,
+          boxShadow: `inset 0 0 0 2px color-mix(in srgb, ${cor} 60%, transparent)`,
+        }}
+      >
+        {icone}
+      </span>
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 font-medium sm:justify-center">
+          {title}
+          <span
+            className="rounded-full px-2 py-0.5 text-[11px] font-normal"
+            style={{ color: cor, background: `color-mix(in srgb, ${cor} 15%, transparent)` }}
+          >
+            {ROTULO_TOM[tone]}
+          </span>
+        </p>
         <p className="text-sm text-muted">{children}</p>
       </div>
+    </li>
+  );
+}
+
+/** Ligação entre dois sinais: pacotes andam por ela quando os dois lados estão ligados. */
+function Ligacao({ ligada }: { ligada: boolean }) {
+  return (
+    <li aria-hidden className="relative hidden h-[3px] self-center rounded bg-border sm:block">
+      {ligada &&
+        [0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="fluxo-pacote absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-good"
+            style={{ animationDelay: `${i * 0.8}s` }}
+          />
+        ))}
     </li>
   );
 }
@@ -92,44 +150,116 @@ function Indicador({ tone, title, children }: { tone: Tone; title: string; child
 /** Os três sinais: o app aberto, o Dota mandando dados e a partida sendo gravada. */
 export function Situacao({ status }: { status: RecordingStatus }) {
   const paired = status.paired ?? false;
+  const app: Tone = !paired ? "warn" : status.appOnline ? "good" : "off";
+  const dota: Tone = status.dotaConnected ? "good" : "off";
+  const agora: Tone = status.recordingNow ? "good" : "off";
   return (
-    <ul className="grid gap-3 sm:grid-cols-3">
-      <Indicador tone={!paired ? "warn" : status.appOnline ? "good" : "off"} title="Gravador">
+    <ul className="grid gap-3 sm:grid-cols-[1fr_2.5rem_1fr_2.5rem_1fr] sm:gap-0">
+      <Indicador tone={app} title="Gravador" icone={<Emblema size={30} />}>
         {!paired
           ? "Ainda não conectado à sua conta."
           : status.appOnline
             ? "Aberto neste momento."
             : "Fechado. Abra pelo menu Iniciar."}
       </Indicador>
-      <Indicador tone={status.dotaConnected ? "good" : "off"} title="Dota 2">
+      <Ligacao ligada={app === "good" && dota === "good"} />
+      <Indicador tone={dota} title="Dota 2" icone={<IconeJogo size={30} />}>
         {status.dotaConnected ? "Mandando dados para o gravador." : "Fechado ou sem a integração ligada."}
       </Indicador>
-      <Indicador tone={status.recordingNow ? "good" : "off"} title="Agora">
+      <Ligacao ligada={dota === "good" && agora === "good"} />
+      <Indicador
+        tone={agora}
+        title="Agora"
+        icone={
+          <span style={{ color: status.recordingNow ? "var(--bad)" : undefined }}>
+            <IconeGravando size={30} />
+          </span>
+        }
+      >
         {status.recordingNow ? "Gravando uma partida sua." : "Nenhuma partida em andamento."}
       </Indicador>
     </ul>
   );
 }
 
-function Passo({ n, done, title, children }: { n: number; done: boolean; title: string; children: ReactNode }) {
+function Passo({
+  n,
+  done,
+  title,
+  ilustracao,
+  children,
+}: {
+  n: number;
+  done: boolean;
+  title: string;
+  ilustracao: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <li className="flex gap-3">
-      <span
-        aria-label={done ? "feito" : `passo ${n}`}
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${
-          done ? "border-good bg-good text-white" : "border-gold text-gold"
-        }`}
-      >
-        {done ? "✓" : n}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="font-medium">
-          {title}
-          {done && <span className="ml-2 text-sm font-normal text-good">feito</span>}
-        </p>
-        <div className="space-y-2 text-sm text-muted">{children}</div>
+    <li
+      className={`card-edge grid gap-4 rounded-lg border bg-card p-4 lg:grid-cols-[1fr_1.15fr] ${
+        done ? "border-good/70" : "border-border"
+      }`}
+    >
+      <div className="flex gap-3">
+        <span
+          aria-label={done ? "feito" : `passo ${n}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-lg font-semibold ${
+            done ? "border-good bg-good text-white" : "border-gold text-gold"
+          }`}
+        >
+          {done ? "✓" : n}
+        </span>
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="pt-1.5 text-lg font-medium">
+            {title}
+            {done && <span className="ml-2 text-sm font-normal text-good">feito</span>}
+          </p>
+          <div className="space-y-2 text-sm text-muted">{children}</div>
+        </div>
       </div>
+      <div className={done ? "opacity-70" : ""}>{ilustracao}</div>
     </li>
+  );
+}
+
+/** Os três passos como uma trilha: quantos já estão feitos. */
+function Trilha({ feitos }: { feitos: boolean[] }) {
+  const total = feitos.filter(Boolean).length;
+  const nomes = ["Instalar", "Conectar", "Ativar no Dota"];
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted">
+        <strong className="text-foreground">
+          {total} de {feitos.length}
+        </strong>{" "}
+        {total === 1 ? "passo feito" : "passos feitos"}
+      </p>
+      <ol className="flex items-center" aria-label="Andamento dos passos">
+        {nomes.map((nome, i) => (
+          <li key={nome} className={`flex items-center ${i > 0 ? "flex-1" : ""}`}>
+            {i > 0 && (
+              <span className="mx-2 h-1 flex-1 overflow-hidden rounded bg-border">
+                <span
+                  className={`barra-cresce block h-full rounded ${feitos[i - 1] ? "bg-good" : ""}`}
+                  style={{ width: feitos[i - 1] ? "100%" : "0%" }}
+                />
+              </span>
+            )}
+            <span className="flex items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                  feitos[i] ? "bg-good text-white" : "border border-gold text-gold"
+                }`}
+              >
+                {feitos[i] ? "✓" : i + 1}
+              </span>
+              <span className={feitos[i] ? "text-foreground" : "text-muted"}>{nome}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -280,33 +410,42 @@ function Integrar({ status, onTest, testing }: { status: RecordingStatus; onTest
 
 type Teste = "parado" | "esperando" | "falhou";
 
-const GANHOS = [
-  "Ouro na mão e last hits por minuto em cada fase do jogo.",
-  "Quanto tempo você ficou com 2000 de ouro ou mais sem gastar.",
-  "Minutos sem nenhum last hit.",
-  "Cada morte com a região do mapa, o ouro que estava na mão e se havia buyback.",
-  "O segundo em que cada item ficou pronto.",
-  "Funciona mesmo quando a OpenDota não analisou o replay, e não expira depois de duas semanas.",
+const GANHOS: { tipo: TipoIcone; titulo: string; texto: string }[] = [
+  { tipo: "ouro", titulo: "Ouro e last hits", texto: "Por minuto, em cada fase do jogo." },
+  { tipo: "item", titulo: "Ouro parado", texto: "Quanto tempo você ficou com 2000 ou mais sem gastar." },
+  { tipo: "lasthit", titulo: "Minutos vazios", texto: "Os minutos sem nenhum last hit." },
+  { tipo: "morte", titulo: "Cada morte", texto: "A região do mapa, o ouro na mão e se havia buyback." },
+  { tipo: "tempo", titulo: "Itens no segundo", texto: "O momento exato em que cada item ficou pronto." },
+  {
+    tipo: "raiox",
+    titulo: "Sem depender do replay",
+    texto: "Funciona mesmo quando a OpenDota não analisou, e não expira em duas semanas.",
+  },
 ];
 
-const PERGUNTAS: { q: string; a: string }[] = [
+const PERGUNTAS: { tipo: TipoIcone; q: string; a: string }[] = [
   {
+    tipo: "alvo",
     q: "Posso ser banido por usar isso?",
     a: "Não. O Game State Integration é um recurso oficial da Valve, o mesmo usado por overlays de transmissão e por ferramentas de torneio. O gravador só grava: nada aparece na tela, nada é sugerido e nada é calculado durante a partida.",
   },
   {
+    tipo: "visao",
     q: "O que exatamente é gravado?",
     a: "Só as suas partidas: herói, ouro, last hits, vida e mana, itens, habilidades, posição no mapa e eventos como Roshan e torres. O chat dos outros jogadores não é gravado, e partidas que você só assiste são ignoradas.",
   },
   {
+    tipo: "grafico",
     q: "Pesa no computador ou na internet?",
     a: "Quase nada. O Dota manda no máximo duas mensagens por segundo para o gravador, e cada partida ocupa poucos MB. O envio acontece uma vez, depois que a partida termina.",
   },
   {
+    tipo: "tempo",
     q: "Preciso abrir o gravador toda vez?",
     a: "Não. Ele abre sozinho com o Windows e fica perto do relógio. Os 3 passos são feitos uma vez só.",
   },
   {
+    tipo: "alerta",
     q: "E se eu jogar sem internet ou com o gravador fechado?",
     a: "Sem internet, a partida fica guardada e é enviada quando a conexão voltar. Com o gravador fechado, a análise funciona do mesmo jeito, só sem a parte da gravação.",
   },
@@ -359,15 +498,38 @@ function Conteudo({ accountId }: { accountId: number }) {
   const data = status.data;
   const feitos = data ? passosFeitos(data) : { instalar: false, conectar: false, integrar: false };
 
+  const gravadas = data?.recordedMatches ?? 0;
+  const tudoPronto = feitos.instalar && feitos.conectar && feitos.integrar && (data?.appOnline ?? false);
+
   return (
     <section className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Gravação da partida</h1>
-        <p className="max-w-3xl text-sm text-muted">
-          Com o gravador aberto, o Dota manda para ele o estado do seu herói enquanto você joga. Depois da partida, a
-          análise usa essa gravação e fica bem mais completa. Nada aparece na tela durante o jogo.
-        </p>
-      </div>
+      <header className="banner-raiox card-edge relative overflow-hidden rounded-lg border border-border bg-card">
+        <div className="relative flex flex-wrap items-center gap-4 p-4 sm:p-5">
+          <span className="surge">
+            <Emblema size={60} />
+          </span>
+          <div className="min-w-0 flex-1 basis-72">
+            <h1 className="text-2xl font-semibold">Gravação da partida</h1>
+            <p className="max-w-2xl text-sm text-muted">
+              Com o gravador aberto, o Dota manda para ele o estado do seu herói enquanto você joga. Depois da partida,
+              a análise usa essa gravação e fica bem mais completa. Nada aparece na tela durante o jogo.
+            </p>
+          </div>
+          {data && (
+            <div className="surge flex items-center gap-3 rounded-lg border border-border bg-background/60 px-4 py-3">
+              <span className="text-bad">
+                <IconeGravando size={30} />
+              </span>
+              <div>
+                <p className="text-3xl font-semibold leading-none tabular-nums">
+                  <Contagem valor={gravadas} formatar={(v) => String(Math.round(v ?? 0))} />
+                </p>
+                <p className="text-xs text-muted">{gravadas === 1 ? "partida gravada" : "partidas gravadas"}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
 
       <Card title="Situação">
         {status.isPending ? (
@@ -379,11 +541,11 @@ function Conteudo({ accountId }: { accountId: number }) {
             {gravadorFechado(data) && <AvisoFechado />}
             <Situacao status={data} />
             <p className="text-sm text-muted">
-              {(data.recordedMatches ?? 0) === 0 ? (
+              {gravadas === 0 ? (
                 "Nenhuma partida gravada ainda."
               ) : (
                 <>
-                  {data.recordedMatches === 1 ? "1 partida gravada." : `${data.recordedMatches} partidas gravadas.`}{" "}
+                  {gravadas === 1 ? "1 partida gravada." : `${gravadas} partidas gravadas.`}{" "}
                   {data.lastMatchId && (
                     <>
                       A mais recente é a{" "}
@@ -405,55 +567,77 @@ function Conteudo({ accountId }: { accountId: number }) {
         )}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-        <Card title="Como começar (3 passos, uma vez só)">
-          <ol className="space-y-6">
-            <Passo n={1} done={feitos.instalar} title="Instale o gravador">
-              <Instalar />
-            </Passo>
-            <Passo n={2} done={feitos.conectar} title="Conecte a sua conta">
-              <Conectar paired={data?.paired ?? false} />
-            </Passo>
-            <Passo n={3} done={feitos.integrar} title="Ative a integração no Dota">
-              {data && <Integrar status={data} onTest={testar} testing={teste} />}
-            </Passo>
-          </ol>
-          {feitos.instalar && feitos.conectar && feitos.integrar && data?.appOnline && (
-            <p className="mt-5 rounded border border-good p-3 text-sm">
+      <Card title="Como funciona">
+        <Fluxo />
+      </Card>
+
+      <section aria-labelledby="como-comecar" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="como-comecar" className="text-lg font-semibold">
+            Como começar (3 passos, uma vez só)
+          </h2>
+          <div className="w-full max-w-md">
+            <Trilha feitos={[feitos.instalar, feitos.conectar, feitos.integrar]} />
+          </div>
+        </div>
+        <ol className="space-y-3">
+          <Passo n={1} done={feitos.instalar} title="Instale o gravador" ilustracao={<IlustraInstalar />}>
+            <Instalar />
+          </Passo>
+          <Passo n={2} done={feitos.conectar} title="Conecte a sua conta" ilustracao={<IlustraCodigo />}>
+            <Conectar paired={data?.paired ?? false} />
+          </Passo>
+          <Passo n={3} done={feitos.integrar} title="Ative a integração no Dota" ilustracao={<IlustraSteam />}>
+            {data && <Integrar status={data} onTest={testar} testing={teste} />}
+          </Passo>
+        </ol>
+        {tudoPronto && (
+          <p className="surge flex items-center gap-3 rounded-lg border border-good bg-good/15 p-3 text-sm">
+            <Medalhao tipo="vitoria" size={36} />
+            <span>
               Tudo pronto. Jogue normalmente: cada partida é gravada e enviada sozinha quando termina. Depois, é só
               analisar em{" "}
               <Link href="/partidas" className="underline">
                 Partidas
               </Link>
               .
-            </p>
-          )}
-        </Card>
+            </span>
+          </p>
+        )}
+      </section>
 
-        <div className="space-y-4">
-          <Card title="O que a gravação acrescenta">
-            <ul className="list-disc space-y-1.5 pl-5 text-sm">
-              {GANHOS.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
-          </Card>
-          <Card title="Perguntas comuns">
-            <div className="divide-y divide-border">
-              {PERGUNTAS.map((p) => (
-                <details key={p.q} className="group py-2">
-                  <summary className="cursor-pointer list-none font-medium marker:hidden">
-                    <span className="mr-2 inline-block text-xs text-gold transition-transform group-open:rotate-90">
-                      ▶
-                    </span>
-                    {p.q}
-                  </summary>
-                  <p className="mt-1.5 pl-5 text-sm text-muted">{p.a}</p>
-                </details>
-              ))}
-            </div>
-          </Card>
-        </div>
+      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+        <Card title="O que a gravação acrescenta">
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {GANHOS.map((g, i) => (
+              <li
+                key={g.titulo}
+                className="surge flex items-start gap-3 rounded-lg border border-border bg-background/40 p-3"
+                style={{ animationDelay: `${i * 70}ms` }}
+              >
+                <Medalhao tipo={g.tipo} size={40} />
+                <div>
+                  <p className="font-medium">{g.titulo}</p>
+                  <p className="text-sm text-muted">{g.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card title="Perguntas comuns">
+          <div className="divide-y divide-border">
+            {PERGUNTAS.map((p) => (
+              <details key={p.q} className="group py-2">
+                <summary className="flex cursor-pointer list-none items-center gap-2.5 font-medium marker:hidden">
+                  <IconeMetrica tipo={p.tipo} size={20} />
+                  <span className="flex-1">{p.q}</span>
+                  <span className="text-xs text-gold transition-transform group-open:rotate-90">▶</span>
+                </summary>
+                <p className="mt-1.5 pl-[1.875rem] text-sm text-muted">{p.a}</p>
+              </details>
+            ))}
+          </div>
+        </Card>
       </div>
 
       <ModoDesenvolvedor accountId={accountId} configured={data?.configured ?? false} />
