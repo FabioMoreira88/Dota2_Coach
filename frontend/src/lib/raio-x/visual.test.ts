@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { blocosDoFoco, iconeDaMetrica, lerNumero, menorEMelhor, segmentar } from "./visual";
+import {
+  blocosDoFoco,
+  iconeDaMetrica,
+  lerMudancaTexto,
+  lerNumero,
+  lerPadrao,
+  menorEMelhor,
+  nomesComPercentual,
+  secoesCoach,
+  segmentar,
+} from "./visual";
 
 describe("visual do Raio-X", () => {
   it("escolhe o ícone pela métrica", () => {
@@ -55,5 +65,59 @@ describe("visual do Raio-X", () => {
       ["meta", "Meta"],
     ]);
     expect(b[0].texto).toBe("2,1 mortes.\n\n- A: 1\n- B: 2");
+  });
+});
+
+describe("fechamento do coach", () => {
+  it("separa as seções", () => {
+    expect(secoesCoach("## Padrões\n\n- a\n\n## Ponto forte\n\nBom.")).toEqual([
+      { titulo: "Padrões", texto: "- a" },
+      { titulo: "Ponto forte", texto: "Bom." },
+    ]);
+  });
+
+  it("lê 'caiu de X para Y', com tempo em m:ss", () => {
+    expect(lerMudancaTexto("Mortes de 0 a 10 min caíram de 1,0 para **0,6**.")).toEqual({
+      label: "Mortes de 0 a 10 min",
+      before: 1,
+      after: 0.6,
+      format: "DECIMAL",
+    });
+    expect(lerMudancaTexto("O tempo morto por partida caiu de 5:59 para **5:10**.")).toMatchObject({
+      label: "Tempo morto por partida",
+      before: 359,
+      after: 310,
+      format: "SECONDS",
+    });
+    expect(lerMudancaTexto("Denies aos 10 min subiram de 8,6 para **11,8**.")?.after).toBe(11.8);
+  });
+
+  it("lê os padrões em anéis com o grupo, as partidas, as mortes e a dica", () => {
+    const a = lerPadrao(
+      "**Depois de uma vitória** você vence só 23,1% (13 partidas). Depois de uma derrota, 51,6% (31). Vale testar uma pausa de 15 min após vencer.",
+    );
+    expect(a?.titulo).toBe("Depois de uma vitória");
+    expect(a?.aneis).toEqual([
+      { valor: 0.231, rotulo: "Após vitória", jogos: 13 },
+      { valor: 0.516, rotulo: "Após derrota", jogos: 31 },
+    ]);
+    expect(a?.dica).toBe("Vale testar uma pausa de 15 min após vencer.");
+    const b = lerPadrao("**A 3ª partida da sessão** tem 30,0% de vitória e 8,6 mortes, mas são só 10 partidas.");
+    expect(b?.aneis).toEqual([{ valor: 0.3, rotulo: "3ª partida", jogos: null }]);
+    expect(b?.mortes).toBe(8.6);
+    const c = lerPadrao("**À noite** são 36,4% de vitória (55 partidas), contra 45,9% à tarde (37 partidas).");
+    expect(c?.aneis.map((x) => [x.rotulo, x.valor])).toEqual([
+      ["Noite", 0.364],
+      ["Tarde", 0.459],
+    ]);
+    expect(segmentar("- **À noite** são 36,4%.\n- **Tarde** 40%.").map((x) => x.tipo)).toEqual(["padroes"]);
+  });
+
+  it("acha nomes com percentual", () => {
+    expect(nomesComPercentual("**Ogre Magi** (50,5%), **Pudge** (49,7%) e Sniper (50,8%)")).toEqual([
+      { nome: "Ogre Magi", valor: 0.505 },
+      { nome: "Pudge", valor: 0.497 },
+      { nome: "Sniper", valor: 0.508 },
+    ]);
   });
 });

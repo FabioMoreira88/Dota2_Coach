@@ -28,9 +28,11 @@ export function Contagem({
       return;
     }
     let quadro = 0;
-    const inicio = performance.now();
+    let inicio: number | null = null;
     const passo = (agora: number) => {
-      const t = Math.min(1, (agora - inicio) / duracao);
+      // O relógio começa no primeiro quadro: o horário do quadro pode vir antes de um performance.now() anterior.
+      inicio ??= agora;
+      const t = Math.max(0, Math.min(1, (agora - inicio) / duracao));
       const suave = 1 - Math.pow(1 - t, 3);
       setAnimado(t < 1 ? valor * suave : null);
       if (t < 1) quadro = requestAnimationFrame(passo);

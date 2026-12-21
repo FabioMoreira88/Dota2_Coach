@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/test/fetchStub";
 import { renderWithClient } from "@/test/render";
@@ -173,7 +173,10 @@ describe("Raio-X", () => {
     renderWithClient(<RaioXDetalhe />);
     expect(await screen.findByRole("heading", { name: "Heisenberg" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Resumo" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: "Ouro por minuto" }).closest("section")).toHaveTextContent("512");
+    // O número conta até o valor quando a animação está ligada.
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Ouro por minuto" }).closest("section")).toHaveTextContent("512"),
+    );
     expect(screen.getByText("Desde o último diagnóstico")).toBeInTheDocument();
     expect(screen.getAllByText(/\+15 p\.p\./)).toHaveLength(2);
     expect(screen.getByText("melhoraram").parentElement).toHaveTextContent("1 melhoraram");
@@ -219,6 +222,28 @@ describe("Raio-X", () => {
     const custo = screen.getByRole("region", { name: "Por que custa partidas" });
     expect(within(custo).getByRole("rowheader", { name: "GPM" }).closest("li")).toHaveTextContent("● igual");
     expect(within(custo).getByRole("rowheader", { name: "Mortes" }).closest("li")).toHaveTextContent("▼ 19%");
+  });
+
+  it("fim do diagnóstico vira cartões: padrões com anéis, antes e agora e régua de percentil", async () => {
+    const texto =
+      "## 1. Morrer menos\n\nTexto.\n\n## Padrões para observar\n\n" +
+      "- **Depois de uma vitória** você vence só 23,1% (13 partidas). Depois de uma derrota, 51,6% (31). Vale testar uma pausa.\n" +
+      "- **À noite** são 36,4% de vitória (55 partidas), contra 45,9% à tarde (37 partidas).\n\n" +
+      "## Ponto forte\n\n- Mortes de 0 a 10 min caíram de 1,0 para **0,6**.\n- O tempo morto por partida caiu de 5:59 para **5:10**.\n\n" +
+      "| Métrica | Valor | Percentil |\n|---|---:|---:|\n| Mortes/min | 0,17 | p24 |";
+    stubApi({
+      "GET /api/v1/me": { body: ME },
+      "GET /api/v1/me/raio-x/7": { body: { ...DETALHE, diagnosis: { ...DETALHE.diagnosis, text: texto } } },
+    });
+    renderWithClient(<RaioXDetalhe />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Focos do coach" }));
+    const padroes = screen.getByRole("region", { name: "Padrões para observar" });
+    expect(within(padroes).getByRole("img", { name: "Após derrota: 52%" })).toBeInTheDocument();
+    expect(within(padroes).getByRole("img", { name: "Tarde: 46%" })).toBeInTheDocument();
+    expect(within(padroes).getByText("Vale testar uma pausa.")).toBeInTheDocument();
+    const forte = screen.getByRole("region", { name: "Ponto forte" });
+    expect(within(forte).getByLabelText("Tempo morto por partida: antes 5:59, agora 5:10")).toHaveTextContent("−0:49");
+    expect(within(forte).getByText("Ouro · p24")).toBeInTheDocument();
   });
 
   it("abas Heróis, Fases do jogo e Itens desenham o pool, as mortes por fase e os itens", async () => {

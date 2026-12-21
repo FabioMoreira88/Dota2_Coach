@@ -66,7 +66,9 @@ export type Tabela = { cabecalho: string[]; linhas: string[][] };
 export type Segmento =
   | { tipo: "texto"; texto: string }
   | { tipo: "lista"; texto: string; itens: ItemLista[] }
-  | { tipo: "tabela"; texto: string; tabela: Tabela };
+  | { tipo: "tabela"; texto: string; tabela: Tabela }
+  | { tipo: "mudancas"; texto: string; itens: MudancaTexto[] }
+  | { tipo: "padroes"; texto: string; itens: PadraoTexto[] };
 
 const ITEM = /^\s*[-*+]\s+(.*)$/;
 const SEPARADOR = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
@@ -124,9 +126,18 @@ export function segmentar(markdown: string): Segmento[] {
       let j = i;
       while (j < linhas.length && ITEM.test(linhas[j])) bloco.push(linhas[j++]);
       const itens = bloco.map((l) => lerItem(ITEM.exec(l)?.[1] ?? ""));
+      const conteudos = bloco.map((l) => ITEM.exec(l)?.[1] ?? "");
+      const mudancas = conteudos.map(lerMudancaTexto);
+      const padroes = conteudos.map(lerPadrao);
       if (itens.length >= 2 && itens.every((x): x is ItemLista => x != null)) {
         fecharTexto();
         out.push({ tipo: "lista", texto: bloco.join("\n"), itens });
+      } else if (mudancas.every((x): x is MudancaTexto => x != null)) {
+        fecharTexto();
+        out.push({ tipo: "mudancas", texto: bloco.join("\n"), itens: mudancas });
+      } else if (padroes.every((x): x is PadraoTexto => x != null)) {
+        fecharTexto();
+        out.push({ tipo: "padroes", texto: bloco.join("\n"), itens: padroes });
       } else {
         texto.push(...bloco);
       }
@@ -171,4 +182,120 @@ export function blocosDoFoco(texto: string): BlocoFoco[] {
     }
   }
   return blocos;
+}
+
+/** Seções "## Título" de um trecho do coach (o fechamento: padrões, pool, ponto forte...). */
+export function secoesCoach(texto: string): { titulo: string | null; texto: string }[] {
+  const secoes: { titulo: string | null; linhas: string[] }[] = [{ titulo: null, linhas: [] }];
+  for (const linha of texto.split("\n")) {
+    const h2 = /^##\s+(.*)$/.exec(linha);
+    if (h2) secoes.push({ titulo: h2[1].trim(), linhas: [] });
+    else secoes[secoes.length - 1].linhas.push(linha);
+  }
+  return secoes
+    .map((x) => ({ titulo: x.titulo, texto: x.linhas.join("\n").trim() }))
+    .filter((x) => x.titulo != null || x.texto !== "");
+}
+
+export type MudancaTexto = {
+  label: string;
+  before: number;
+  after: number;
+  format: "PERCENT" | "DECIMAL" | "SECONDS";
+};
+
+function lerValor(t: string): { valor: number; format: MudancaTexto["format"] } | null {
+  const tempo = /^(\d+):(\d{2})$/.exec(t);
+  if (tempo) return { valor: Number(tempo[1]) * 60 + Number(tempo[2]), format: "SECONDS" };
+  const n = lerNumero(t);
+  return n ? { valor: n.valor, format: n.percentual ? "PERCENT" : "DECIMAL" } : null;
+}
+
+const MUDOU =
+  /^(.+?)\s+(?:ca[íi]ram|caiu|subiram|subiu|foram|foi|passou|passaram|melhorou|melhoraram|piorou|pioraram|cresceu|cresceram)\s+de\s+\**(\d[\d,:]*(?:\.\d+)?%?)\**\s+para\s+\**(\d[\d,:]*(?:\.\d+)?%?)\**/i;
+
+/** "Mortes de 0 a 10 min caíram de 1,0 para **0,6**." vira métrica, antes e depois. */
+export function lerMudancaTexto(item: string): MudancaTexto | null {
+  const m = MUDOU.exec(item.replace(/\*\*/g, "").trim());
+  if (!m) return null;
+  const antes = lerValor(m[2]);
+  const depois = lerValor(m[3]);
+  if (!antes || !depois) return null;
+  const label = m[1].replace(/^(o|a|os|as)\s+/i, "").trim();
+  return {
+    label: label.charAt(0).toUpperCase() + label.slice(1),
+    before: antes.valor,
+    after: depois.valor,
+    format: depois.format,
+  };
+}
+
+export type AnelPadrao = { valor: number; rotulo: string; jogos: number | null };
+export type PadraoTexto = {
+  titulo: string;
+  texto: string;
+  aneis: AnelPadrao[];
+  mortes: number | null;
+  dica: string | null;
+};
+
+/** "51,6" (de um "51,6%") de 0 a 1, sem sobra de ponto flutuante. */
+function percentual(t: string): number {
+  return Math.round(Number(t.replace(",", ".")) * 10) / 1000;
+}
+
+/** Nome curto do grupo de um trecho ("Após derrota", "3ª partida", "Noite"...), pelo que o coach escreveu. */
+function rotuloDoTrecho(t: string): string {
+  const ordem = /(\d)ª partida/i.exec(t);
+  if (ordem) return `${ordem[1]}ª partida`;
+  const periodo = /\b(madrugada|manhã|tarde|noite)\b/i.exec(t);
+  if (periodo) return periodo[1].charAt(0).toUpperCase() + periodo[1].slice(1).toLowerCase();
+  const duracao = /(menos de \d+|mais de \d+|\d+ a \d+)\s*min/i.exec(t);
+  if (duracao) return `${duracao[1]} min`;
+  if (/derrota|perder/i.test(t)) return "Após derrota";
+  if (/vit[óo]ria|vencer/i.test(t)) return "Após vitória";
+  return "";
+}
+
+/**
+ * Item de "Padrões para observar": "**Depois de uma vitória** você vence só 23,1% (13 partidas). Depois de uma
+ * derrota, 51,6% (31). Vale testar...". Cada percentual vira um anel com o grupo e o número de partidas; a frase com
+ * a sugestão vira a dica.
+ */
+export function lerPadrao(item: string): PadraoTexto | null {
+  const m = /^\*\*(.+?)\*\*\s*,?\s*([\s\S]*)$/.exec(item.trim());
+  if (!m || !/%/.test(m[2])) return null;
+  const titulo = m[1].replace(/:$/, "").trim();
+  const completo = `${titulo} ${m[2]}`;
+  const aneis: AnelPadrao[] = [];
+  // Trechos separados por ponto, ponto e vírgula ou "contra": cada um fala de um grupo.
+  for (const trecho of completo.split(/[.;](?!\d)|\bcontra\b/)) {
+    for (const p of trecho.matchAll(/(\d+(?:,\d+)?)%(?:\s*\((\d+)(?:\s*partidas?)?\))?/g)) {
+      aneis.push({
+        valor: percentual(p[1]),
+        rotulo: rotuloDoTrecho(trecho) || titulo,
+        jogos: p[2] ? Number(p[2]) : null,
+      });
+    }
+  }
+  const mortes = /(\d+(?:,\d+)?)\s+mortes/i.exec(m[2]);
+  const dica = m[2]
+    .split(/(?<=\.)\s+/)
+    .find((f) => /\b(vale|tente|teste|testar|experimente|evite|pausa|fa[çc]a)\b/i.test(f));
+  return {
+    titulo,
+    texto: m[2].trim(),
+    aneis,
+    mortes: mortes ? Number(mortes[1].replace(",", ".")) : null,
+    dica: dica?.trim() ?? null,
+  };
+}
+
+/** "**Ogre Magi** (50,5%)" no texto: nome e percentual (quem desenha confere se é herói). */
+export function nomesComPercentual(texto: string): { nome: string; valor: number }[] {
+  const out: { nome: string; valor: number }[] = [];
+  for (const m of texto.matchAll(/\*{0,2}([A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*)\*{0,2}\s*\((\d+(?:,\d+)?)%\)/g)) {
+    if (!out.some((x) => x.nome === m[1])) out.push({ nome: m[1], valor: percentual(m[2]) });
+  }
+  return out;
 }
