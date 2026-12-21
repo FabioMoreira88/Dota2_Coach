@@ -5,11 +5,11 @@ import type { XRayDetail } from "@/lib/api/raio-x";
 import { formatDateTime, GOAL_STATUS, METRICS } from "@/lib/labels";
 import { dividirDiagnostico } from "@/lib/raio-x/diagnostico";
 import { separarExercicio } from "@/lib/raio-x/exercicio";
-import { iconeDaMetrica } from "@/lib/raio-x/visual";
+import { iconeDaMetrica, secoesCoach, type TipoIcone } from "@/lib/raio-x/visual";
 import { HeroiIcone } from "@/components/jogo/Imagens";
 import { BarraMeta } from "./BarraMeta";
 import { IconeMetrica, Medalhao } from "./Icones";
-import { TextoCoach } from "./TextoCoach";
+import { ConteudoCoach, TextoCoach } from "./TextoCoach";
 
 /**
  * Aba Focos do coach: como foram as metas anteriores (conferidas pelo app), um cartão por foco novo com a régua da
@@ -128,19 +128,38 @@ export function FocosCoach({ detail }: { detail: XRayDetail }) {
   );
 }
 
-/** O fim do diagnóstico (em geral o ponto forte), com o título do coach em destaque verde. */
+/** Ícone e cor de cada seção do fim do diagnóstico, pelo título. */
+function estiloSecao(titulo: string | null): { icone: TipoIcone; cor: string } {
+  const t = titulo ?? "";
+  if (/ponto forte|acerto|bom/i.test(t)) return { icone: "xp", cor: "var(--good)" };
+  if (/padr/i.test(t)) return { icone: "grafico", cor: "var(--gold)" };
+  if (/pool|patch|meta|her[óo]i/i.test(t)) return { icone: "vitoria", cor: "var(--accent)" };
+  return { icone: "grafico", cor: "var(--border)" };
+}
+
+/** O fim do diagnóstico (padrões, pool e patch, ponto forte): um cartão por seção, com o conteúdo em visual. */
 function Fechamento({ texto }: { texto: string }) {
-  const m = /^##\s+(.+)\n+([\s\S]*)$/.exec(texto);
-  const titulo = m ? m[1].trim() : "Ponto forte";
-  const corpo = m ? m[2] : texto;
   return (
-    <section className="card-edge rounded-lg border border-good/60 bg-card p-4" aria-label={titulo}>
-      <h3 className="mb-2 flex items-center gap-2 text-lg font-semibold text-good">
-        <span aria-hidden>★</span>
-        {titulo}
-      </h3>
-      <Markdown>{corpo}</Markdown>
-    </section>
+    <>
+      {secoesCoach(texto).map((s, i) => {
+        const titulo = s.titulo ?? "Ponto forte";
+        const e = estiloSecao(titulo);
+        return (
+          <section
+            key={i}
+            className="card-edge rounded-lg border bg-card p-4"
+            style={{ borderColor: `color-mix(in srgb, ${e.cor} 60%, transparent)` }}
+            aria-label={titulo}
+          >
+            <h3 className="mb-3 flex items-center gap-2.5 text-lg font-semibold">
+              <Medalhao tipo={e.icone} size={36} cor={e.cor} />
+              {titulo}
+            </h3>
+            <ConteudoCoach texto={s.texto} />
+          </section>
+        );
+      })}
+    </>
   );
 }
 

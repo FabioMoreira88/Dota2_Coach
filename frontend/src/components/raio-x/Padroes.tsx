@@ -107,12 +107,13 @@ export function rotuloCurto(label: string | undefined): { curto: string; dica: s
   return { curto: l, dica: l, simbolo: "jogo" };
 }
 
-type Simbolo = "jogo" | "lua" | "nascer" | "sol" | "por" | "ampulheta";
+export type Simbolo = "jogo" | "lua" | "nascer" | "sol" | "por" | "ampulheta";
 
-function Desenho({ simbolo }: { simbolo: Simbolo }) {
+/** Desenho de um grupo de partidas (lua para madrugada, sol para a tarde, ampulheta para a duração...). */
+export function Desenho({ simbolo, size = 22 }: { simbolo: Simbolo; size?: number }) {
   const comum = {
-    width: 22,
-    height: 22,
+    width: size,
+    height: size,
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
@@ -149,9 +150,9 @@ function Desenho({ simbolo }: { simbolo: Simbolo }) {
         </svg>
       );
     case "ampulheta":
-      return <IconeMetrica tipo="tempo" size={22} />;
+      return <IconeMetrica tipo="tempo" size={size} />;
     default:
-      return <IconeMetrica tipo="partidas" size={22} />;
+      return <IconeMetrica tipo="partidas" size={size} />;
   }
 }
 

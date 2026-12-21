@@ -4,18 +4,24 @@ export function Anel({
   size = 44,
   bom = 0.5,
   rotulo,
+  cor: corFixa,
+  texto: textoFixo,
 }: {
   valor: number | null;
   size?: number;
   bom?: number;
   rotulo: string;
+  /** Cor no lugar do verde/vermelho (ex.: neutra quando o valor está na média). */
+  cor?: string;
+  /** Texto no meio no lugar do percentual arredondado. */
+  texto?: string;
 }) {
   const stroke = 5;
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   const v = valor == null ? 0 : Math.max(0, Math.min(1, valor));
-  const cor = valor == null ? "var(--muted)" : valor >= bom ? "var(--good)" : "var(--bad)";
-  const texto = valor == null ? "—" : `${Math.round(v * 100)}%`;
+  const cor = corFixa ?? (valor == null ? "var(--muted)" : valor >= bom ? "var(--good)" : "var(--bad)");
+  const texto = textoFixo ?? (valor == null ? "—" : `${Math.round(v * 100)}%`);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${rotulo}: ${texto}`}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
