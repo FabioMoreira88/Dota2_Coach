@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Contagem } from "@/components/raio-x/Animados";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { Imagem } from "@/components/ui/Imagem";
 import { type HeroCard, useGameHeroes } from "@/lib/api/jogo";
 import { heroIcon, heroImage } from "@/lib/assets";
 import { ATRIBUTOS, type Atributo, PAPEIS, normalizar, papel } from "@/lib/guia/rotulos";
+import { BannerJogo } from "./BannerJogo";
 import { Complexidade, IconeAtributo } from "./Marcas";
 import { NavJogo } from "./NavJogo";
 
@@ -50,24 +50,13 @@ function Grade() {
 
   return (
     <section className="space-y-4">
-      <header className="banner-raiox card-edge relative overflow-hidden rounded-lg border border-border bg-card">
-        <FaixaDeRostos herois={herois.data ?? []} />
-        <div className="relative flex flex-wrap items-center gap-4 p-4 sm:p-5">
-          <div className="min-w-0 flex-1 basis-72">
-            <h1 className="text-2xl font-semibold">Jogo</h1>
-            <p className="max-w-2xl text-sm text-muted">
-              Todos os heróis e itens do Dota 2: skills com vídeo, atributos, talentos, aliados, inimigos e os itens que
-              mais funcionam.
-            </p>
-          </div>
-          <div className="surge flex items-center gap-3 rounded-lg border border-border bg-background/60 px-4 py-3">
-            <p className="text-3xl font-semibold leading-none tabular-nums">
-              <Contagem valor={total} formatar={(v) => String(Math.round(v ?? 0))} />
-            </p>
-            <p className="text-xs text-muted">heróis</p>
-          </div>
-        </div>
-      </header>
+      <BannerJogo
+        titulo="Jogo"
+        texto="Todos os heróis e itens do Dota 2: skills com vídeo, atributos, talentos, aliados, inimigos e os itens que mais funcionam."
+        total={total}
+        rotulo="heróis"
+        fundo={<FaixaDeRostos herois={herois.data ?? []} />}
+      />
 
       <NavJogo />
 
