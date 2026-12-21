@@ -372,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jogo/herois/{heroId}/historia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["heroHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jogo/herois/{heroId}/confrontos": {
         parameters: {
             query?: never;
@@ -1145,6 +1161,32 @@ export interface components {
             /** Format: int32 */
             level?: number;
             name?: string;
+        };
+        AbilityChange: {
+            key?: string;
+            /** Format: int32 */
+            changes?: number;
+        };
+        HeroHistory: {
+            /** Format: int32 */
+            heroId?: number;
+            heroKey?: string;
+            patches?: components["schemas"]["PatchChange"][];
+        };
+        PatchChange: {
+            patch?: string;
+            date?: string;
+            /** Format: int32 */
+            total?: number;
+            /** Format: int32 */
+            general?: number;
+            /** Format: int32 */
+            talents?: number;
+            /** Format: int32 */
+            innate?: number;
+            /** Format: int32 */
+            facets?: number;
+            abilities?: components["schemas"]["AbilityChange"][];
         };
         HeroMatchupsView: {
             /** Format: int32 */
@@ -2654,6 +2696,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HeroDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heroHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                heroId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroHistory"];
                 };
             };
             /** @description Bad Request */

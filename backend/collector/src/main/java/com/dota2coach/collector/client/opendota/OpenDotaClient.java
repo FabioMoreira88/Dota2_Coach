@@ -24,6 +24,7 @@ import com.dota2coach.collector.dto.opendota.OpenDotaWinLossResponse;
 import com.dota2coach.collector.support.RequestRateLimiter;
 import com.dota2coach.collector.support.Sleeper;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Duration;
 import java.net.URI;
 import java.util.List;
@@ -205,6 +206,16 @@ public class OpenDotaClient {
         List<OpenDotaPatchConstant> patches = get(uri -> uri.path("/constants/patch").build(),
                 new ParameterizedTypeReference<List<OpenDotaPatchConstant>>() {});
         return patches == null ? List.of() : patches;
+    }
+
+    /**
+     * Notas de todos os patches desde o 7.06d, por patch (ex.: "7_42a"). Em cada um, {@code heroes} traz por herói
+     * uma lista de notas gerais ou um mapa da habilidade (ou "talents", "hero_facet"...) para as notas.
+     */
+    public Map<String, JsonNode> getPatchNotes() {
+        Map<String, JsonNode> notes = get(uri -> uri.path("/constants/patchnotes").build(),
+                new ParameterizedTypeReference<Map<String, JsonNode>>() {});
+        return notes == null ? Map.of() : notes;
     }
 
     /** Partidas e vitórias de cada herói na rota (1 segura, 2 meio, 3 difícil), por faixa de duração. */

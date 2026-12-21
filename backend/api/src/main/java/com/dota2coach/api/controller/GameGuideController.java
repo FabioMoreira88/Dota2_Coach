@@ -1,10 +1,12 @@
 package com.dota2coach.api.controller;
 
 import com.dota2coach.collector.service.GameGuideService;
+import com.dota2coach.collector.service.HeroHistoryService;
 import com.dota2coach.collector.service.HeroMatchupService;
 import com.dota2coach.core.exception.ResourceNotFoundException;
 import com.dota2coach.core.model.game.HeroCard;
 import com.dota2coach.core.model.game.HeroDetail;
+import com.dota2coach.core.model.game.HeroHistory;
 import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemCard;
 import com.dota2coach.core.model.game.ItemDetail;
@@ -24,10 +26,12 @@ public class GameGuideController {
 
     private final GameGuideService guide;
     private final HeroMatchupService matchups;
+    private final HeroHistoryService history;
 
-    public GameGuideController(GameGuideService guide, HeroMatchupService matchups) {
+    public GameGuideController(GameGuideService guide, HeroMatchupService matchups, HeroHistoryService history) {
         this.guide = guide;
         this.matchups = matchups;
+        this.history = history;
     }
 
     @GetMapping("/herois")
@@ -44,6 +48,12 @@ public class GameGuideController {
     @GetMapping("/herois/{heroId}/confrontos")
     public HeroMatchupsView heroMatchups(@PathVariable @Positive int heroId) {
         return matchups.matchups(heroId);
+    }
+
+    /** Quantas mudanças o herói teve em cada patch, por habilidade, talentos, inata e facetas. */
+    @GetMapping("/herois/{heroId}/historia")
+    public HeroHistory heroHistory(@PathVariable @Positive int heroId) {
+        return history.history(heroId).orElseThrow(() -> new ResourceNotFoundException("Herói não encontrado"));
     }
 
     @GetMapping("/itens")

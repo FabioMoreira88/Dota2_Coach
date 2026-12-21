@@ -93,6 +93,28 @@ describe("Jogo: página do herói", () => {
       "GET /api/v1/constantes/herois/14/itens": {
         body: { heroId: 14, phases: [{ phase: "START", items: [{ itemId: 116, purchases: 10 }] }] },
       },
+      "GET /api/v1/jogo/herois/14/historia": {
+        body: {
+          heroId: 14,
+          heroKey: "pudge",
+          patches: [
+            { patch: "7.41", date: "2026-08-01T00:00:00Z", total: 1, general: 1, abilities: [] },
+            {
+              patch: "7.42",
+              date: "2026-11-18T00:00:00Z",
+              total: 5,
+              general: 0,
+              talents: 1,
+              innate: 1,
+              facets: 0,
+              abilities: [
+                { key: "pudge_rot", changes: 2 },
+                { key: "pudge_meat_hook", changes: 1 },
+              ],
+            },
+          ],
+        },
+      },
       "GET /api/v1/jogo/herois/14/confrontos": {
         body: {
           heroId: 14,
@@ -134,6 +156,20 @@ describe("Jogo: página do herói", () => {
     expect(screen.getByRole("link", { name: "Axe: 44% de vitória, -6,0 p.p." })).toBeInTheDocument();
     expect(screen.getByText("Itens que mais ganham")).toBeInTheDocument();
     expect(screen.queryByText("Com quem ele combina")).not.toBeInTheDocument();
+
+    expect(await screen.findByRole("button", { name: "Patch 7.42: 5 mudanças" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("heading", { name: /Patch 7\.42/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /notas oficiais/ })).toHaveAttribute(
+      "href",
+      "https://www.dota2.com/patches/7.42",
+    );
+    expect(screen.getByText("Skill mais mexida").parentElement).toHaveTextContent("Podridão");
+    fireEvent.click(screen.getByRole("button", { name: "Patch 7.41: 1 mudança" }));
+    expect(screen.getByRole("heading", { name: /Patch 7\.41/ })).toBeInTheDocument();
+    expect(screen.getByText("Atributos e gerais:", { exact: false })).toBeInTheDocument();
   });
 
   it("herói que não existe mostra o aviso", async () => {

@@ -6,6 +6,7 @@ import com.dota2coach.collector.client.stratz.StratzClient;
 import com.dota2coach.collector.client.valve.ValveDatafeedClient;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.GameGuideService;
+import com.dota2coach.collector.service.HeroHistoryService;
 import com.dota2coach.collector.service.HeroItemsService;
 import com.dota2coach.collector.service.HeroMatchupService;
 import com.dota2coach.collector.service.HeroPositionItemsService;
@@ -27,8 +28,10 @@ import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerHero;
 import com.dota2coach.core.model.PlayerSummary;
 import com.dota2coach.core.model.game.HeroDetail;
+import com.dota2coach.core.model.game.HeroHistory;
 import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemDetail;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -165,6 +168,15 @@ public class CollectorConfig {
                         .<Integer, List<HeroPositionShare>>build(),
                 Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1_000)
                         .<String, HeroItemBuild>build());
+    }
+
+    /** O que mudou em cada herói patch a patch, para a aba Jogo. */
+    @Bean
+    public HeroHistoryService heroHistoryService(OpenDotaClient client) {
+        Duration day = Duration.ofHours(24);
+        return new HeroHistoryService(client,
+                Caffeine.newBuilder().expireAfterWrite(day).maximumSize(300).<Integer, Optional<HeroHistory>>build(),
+                Caffeine.newBuilder().expireAfterWrite(day).maximumSize(1).<String, Map<String, JsonNode>>build());
     }
 
     /** Aliados, adversários e vitória por item de cada herói, para a aba Jogo. */

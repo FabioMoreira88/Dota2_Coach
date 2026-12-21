@@ -9,9 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.dota2coach.api.config.SecurityConfig;
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.collector.service.GameGuideService;
+import com.dota2coach.collector.service.HeroHistoryService;
 import com.dota2coach.collector.service.HeroMatchupService;
 import com.dota2coach.core.model.SteamId;
 import com.dota2coach.core.model.game.HeroCard;
+import com.dota2coach.core.model.game.HeroHistory;
 import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemCard;
 import java.util.List;
@@ -38,6 +40,9 @@ class GameGuideControllerTest {
 
     @MockitoBean
     private HeroMatchupService matchups;
+
+    @MockitoBean
+    private HeroHistoryService history;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -79,6 +84,20 @@ class GameGuideControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.strongAgainst[0].id").value(1))
                 .andExpect(jsonPath("$.heroWinRate").value(0.51));
+    }
+
+    @Test
+    void historiaDoHeroi() throws Exception {
+        when(history.history(59)).thenReturn(Optional.of(new HeroHistory(59, "huskar", List.of(
+                new HeroHistory.PatchChange("7.42", "2026-11-18T21:28:07Z", 3, 1, 0, 0, 0,
+                        List.of(new HeroHistory.AbilityChange("huskar_life_break", 2)))))));
+        when(history.history(999)).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/v1/jogo/herois/59/historia").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.patches[0].patch").value("7.42"))
+                .andExpect(jsonPath("$.patches[0].abilities[0].key").value("huskar_life_break"));
+        mvc.perform(get("/api/v1/jogo/herois/999/historia").with(player())).andExpect(status().isNotFound());
     }
 
     @Test
