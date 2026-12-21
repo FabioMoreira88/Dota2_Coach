@@ -1,0 +1,7 @@
+{"result": {"data": {"itemabilities": [
+  {"id": 1, "name": "item_blink", "name_loc": "Adaga de Translocação", "name_english_loc": "Blink Dagger", "neutral_item_tier": -1},
+  {"id": 22, "name": "item_ogre_axe", "name_loc": "Machado de Ogro", "name_english_loc": "Ogre Axe", "neutral_item_tier": -1},
+  {"id": 24, "name": "item_mithril_hammer", "name_loc": "Martelo de Mithril", "name_english_loc": "Mithril Hammer", "neutral_item_tier": -1},
+  {"id": 116, "name": "item_black_king_bar", "name_loc": "Bastão Preto da Realeza", "name_english_loc": "Black King Bar", "neutral_item_tier": -1},
+  {"id": 117, "name": "item_recipe_black_king_bar", "name_loc": "Receita", "name_english_loc": "Recipe", "neutral_item_tier": -1}
+]}, "status": 1}}

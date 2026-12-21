@@ -308,6 +308,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jogo/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jogo/itens/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["item"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jogo/herois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["heroes_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jogo/herois/{heroId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["hero"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{id}": {
         parameters: {
             query?: never;
@@ -924,6 +988,147 @@ export interface components {
             rankTier?: number;
             /** Format: int32 */
             leaderboardRank?: number;
+        };
+        ItemCard: {
+            /** Format: int32 */
+            id?: number;
+            key?: string;
+            name?: string;
+            englishName?: string;
+            /** Format: int32 */
+            cost?: number;
+            quality?: string;
+            components?: string[];
+            /** Format: int32 */
+            neutralTier?: number;
+        };
+        AbilityValue: {
+            name?: string;
+            label?: string;
+            values?: number[];
+            percent?: boolean;
+            scepter?: number[];
+            shard?: number[];
+        };
+        Bonus: {
+            key?: string;
+            label?: string;
+            value?: string;
+        };
+        ItemDetail: {
+            item?: components["schemas"]["ItemCard"];
+            bonuses?: components["schemas"]["Bonus"][];
+            sections?: components["schemas"]["Section"][];
+            lore?: string;
+            notes?: string[];
+            /** Format: double */
+            cooldown?: number;
+            /** Format: double */
+            manaCost?: number;
+            values?: components["schemas"]["AbilityValue"][];
+            buildsInto?: string[];
+        };
+        Section: {
+            title?: string;
+            text?: string;
+        };
+        HeroCard: {
+            /** Format: int32 */
+            id?: number;
+            key?: string;
+            name?: string;
+            primaryAttr?: string;
+            attackType?: string;
+            roles?: string[];
+            /** Format: int32 */
+            complexity?: number;
+        };
+        HeroAbility: {
+            /** Format: int32 */
+            id?: number;
+            key?: string;
+            name?: string;
+            description?: string;
+            lore?: string;
+            notes?: string[];
+            scepter?: string;
+            shard?: string;
+            ultimate?: boolean;
+            innate?: boolean;
+            passive?: boolean;
+            damageType?: string;
+            piercesImmunity?: boolean;
+            dispellable?: string;
+            /** Format: int32 */
+            maxLevel?: number;
+            cooldowns?: number[];
+            manaCosts?: number[];
+            healthCosts?: number[];
+            castRanges?: number[];
+            selfDamage?: boolean;
+            hasScepter?: boolean;
+            hasShard?: boolean;
+            grantedByScepter?: boolean;
+            grantedByShard?: boolean;
+            values?: components["schemas"]["AbilityValue"][];
+        };
+        HeroBaseStats: {
+            /** Format: double */
+            strBase?: number;
+            /** Format: double */
+            strGain?: number;
+            /** Format: double */
+            agiBase?: number;
+            /** Format: double */
+            agiGain?: number;
+            /** Format: double */
+            intBase?: number;
+            /** Format: double */
+            intGain?: number;
+            /** Format: double */
+            damageMin?: number;
+            /** Format: double */
+            damageMax?: number;
+            /** Format: double */
+            attackRate?: number;
+            /** Format: double */
+            attackRange?: number;
+            /** Format: double */
+            projectileSpeed?: number;
+            /** Format: double */
+            armor?: number;
+            /** Format: double */
+            magicResistance?: number;
+            /** Format: double */
+            moveSpeed?: number;
+            /** Format: double */
+            turnRate?: number;
+            /** Format: double */
+            visionDay?: number;
+            /** Format: double */
+            visionNight?: number;
+            /** Format: double */
+            maxHealth?: number;
+            /** Format: double */
+            healthRegen?: number;
+            /** Format: double */
+            maxMana?: number;
+            /** Format: double */
+            manaRegen?: number;
+        };
+        HeroDetail: {
+            hero?: components["schemas"]["HeroCard"];
+            hype?: string;
+            tagline?: string;
+            roleLevels?: number[];
+            stats?: components["schemas"]["HeroBaseStats"];
+            abilities?: components["schemas"]["HeroAbility"][];
+            talents?: components["schemas"]["HeroTalent"][];
+        };
+        HeroTalent: {
+            /** Format: int32 */
+            level?: number;
+            name?: string;
         };
         PairingResultResponse: {
             status?: string;
@@ -2186,6 +2391,234 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RankHistoryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemCard"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heroes_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroCard"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                heroId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroDetail"];
                 };
             };
             /** @description Bad Request */

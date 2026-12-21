@@ -11,4 +11,10 @@ public record OpenDotaItemConstant(
         @JsonProperty("dname") String displayName,
         @JsonProperty("cost") Integer cost,
         @JsonProperty("created") Boolean created,
-        @JsonProperty("components") List<String> components) {}
+        @JsonProperty("components") List<String> components,
+        @JsonProperty("qual") String quality) {
+
+    public OpenDotaItemConstant(int id, String displayName, Integer cost, Boolean created, List<String> components) {
+        this(id, displayName, cost, created, components, null);
+    }
+}

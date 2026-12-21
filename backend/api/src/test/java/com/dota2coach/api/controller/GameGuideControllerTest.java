@@ -1,0 +1,72 @@
+package com.dota2coach.api.controller;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.dota2coach.api.config.SecurityConfig;
+import com.dota2coach.api.security.SteamPrincipal;
+import com.dota2coach.collector.service.GameGuideService;
+import com.dota2coach.core.model.SteamId;
+import com.dota2coach.core.model.game.HeroCard;
+import com.dota2coach.core.model.game.ItemCard;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+@WebMvcTest(GameGuideController.class)
+@Import(SecurityConfig.class)
+class GameGuideControllerTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private GameGuideService guide;
+
+    private static RequestPostProcessor player() {
+        return authentication(UsernamePasswordAuthenticationToken.authenticated(
+                new SteamPrincipal(SteamId.fromAccountId(34839344L).steamId64()), null,
+                List.of(new SimpleGrantedAuthority("ROLE_PLAYER"))));
+    }
+
+    @Test
+    void listaOsHeroisEItens() throws Exception {
+        when(guide.heroes()).thenReturn(List.of(
+                new HeroCard(1, "antimage", "Anti-Mage", "agi", "Melee", List.of("Carry"), 1)));
+        when(guide.items()).thenReturn(List.of(
+                new ItemCard(1, "blink", "Adaga de Translocação", "Blink Dagger", 2250, "component", List.of(), null)));
+
+        mvc.perform(get("/api/v1/jogo/herois").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].key").value("antimage"))
+                .andExpect(jsonPath("$[0].complexity").value(1));
+        mvc.perform(get("/api/v1/jogo/itens").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Adaga de Translocação"));
+    }
+
+    @Test
+    void heroiOuItemQueNaoExisteDa404() throws Exception {
+        when(guide.hero(999)).thenReturn(Optional.empty());
+        when(guide.item(999)).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/v1/jogo/herois/999").with(player())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/jogo/itens/999").with(player())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void semLoginNaoAbre() throws Exception {
+        mvc.perform(get("/api/v1/jogo/herois")).andExpect(status().isUnauthorized());
+    }
+}

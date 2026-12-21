@@ -1,0 +1,4 @@
+{"result": {"data": {"heroes": [
+  {"id": 1, "name": "npc_dota_hero_antimage", "name_loc": "Anti-Mage", "name_english_loc": "Anti-Mage", "primary_attr": 1, "complexity": 1},
+  {"id": 14, "name": "npc_dota_hero_pudge", "name_loc": "Pudge", "name_english_loc": "Pudge", "primary_attr": 0, "complexity": 2}
+]}, "status": 1}}

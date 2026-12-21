@@ -1,0 +1,8 @@
+{
+  "blink": {"id": 1, "dname": "Blink Dagger", "cost": 2250, "qual": "component", "components": null, "created": false},
+  "ogre_axe": {"id": 22, "dname": "Ogre Axe", "cost": 1000, "qual": "component", "components": null, "created": false},
+  "mithril_hammer": {"id": 24, "dname": "Mithril Hammer", "cost": 1600, "qual": "component", "components": null, "created": false},
+  "black_king_bar": {"id": 116, "dname": "Black King Bar", "cost": 4050, "qual": "epic", "components": ["mithril_hammer", "ogre_axe"], "created": true},
+  "recipe_black_king_bar": {"id": 117, "dname": "Black King Bar Recipe", "cost": 1450},
+  "necronomicon": {"id": 106, "dname": "Necronomicon", "cost": 4050, "qual": "rare"}
+}

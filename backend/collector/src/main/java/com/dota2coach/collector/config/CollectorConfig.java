@@ -3,7 +3,9 @@ package com.dota2coach.collector.config;
 import com.dota2coach.collector.client.opendota.OpenDotaClient;
 import com.dota2coach.collector.client.steam.SteamOpenIdClient;
 import com.dota2coach.collector.client.stratz.StratzClient;
+import com.dota2coach.collector.client.valve.ValveDatafeedClient;
 import com.dota2coach.collector.service.GameConstantsService;
+import com.dota2coach.collector.service.GameGuideService;
 import com.dota2coach.collector.service.HeroItemsService;
 import com.dota2coach.collector.service.HeroPositionItemsService;
 import com.dota2coach.collector.service.LobbyRankService;
@@ -23,12 +25,15 @@ import com.dota2coach.core.model.MatchLobbyRank;
 import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerHero;
 import com.dota2coach.core.model.PlayerSummary;
+import com.dota2coach.core.model.game.HeroDetail;
+import com.dota2coach.core.model.game.ItemDetail;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
@@ -40,7 +45,8 @@ import org.springframework.web.client.RestClient;
 
 /** Beans do módulo de coleta. */
 @Configuration
-@EnableConfigurationProperties({OpenDotaProperties.class, SteamProperties.class, StratzProperties.class})
+@EnableConfigurationProperties({OpenDotaProperties.class, SteamProperties.class, StratzProperties.class,
+        ValveProperties.class})
 public class CollectorConfig {
 
     private static final Duration STEAM_TIMEOUT = Duration.ofSeconds(10);
@@ -100,6 +106,24 @@ public class CollectorConfig {
     public GameConstantsService gameConstantsService(OpenDotaClient client) {
         return new GameConstantsService(client, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24))
                 .maximumSize(2).<String, List<GameConstant>>build());
+    }
+
+    /** Aba Jogo: textos em português do datafeed da Valve e a estrutura das constantes da OpenDota. */
+    @Bean
+    public GameGuideService gameGuideService(RestClient.Builder builder, OpenDotaClient client,
+            ValveProperties properties) {
+        RestClient restClient = builder
+                .baseUrl(properties.baseUrl())
+                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
+                .requestFactory(requestFactory(properties.connectTimeout(), properties.readTimeout()))
+                .build();
+        Duration day = Duration.ofHours(24);
+        return new GameGuideService(client, new ValveDatafeedClient(restClient, properties.language()),
+                Caffeine.newBuilder().expireAfterWrite(day).maximumSize(2).<String, List<?>>build(),
+                Caffeine.newBuilder().expireAfterWrite(day).maximumSize(300)
+                        .<Integer, Optional<HeroDetail>>build(),
+                Caffeine.newBuilder().expireAfterWrite(day).maximumSize(1_000)
+                        .<Integer, Optional<ItemDetail>>build());
     }
 
     @Bean
