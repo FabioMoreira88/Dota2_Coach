@@ -461,3 +461,75 @@ h1 {
 .modo-impressao .fundo {
   display: none;
 }
+
+/* Gravação (components/gravacao): telas simuladas que se mexem, só se o sistema não pediu menos movimento. */
+.digitar {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fluxo-pacote {
+    animation: fluxo-andar 2.4s linear infinite both;
+  }
+  .fluxo-tracejado {
+    animation: tracejado-andar 900ms linear infinite;
+  }
+  .digitar {
+    animation: digitar 1.6s steps(var(--passos, 10)) both;
+  }
+  .cursor-piscar {
+    animation: cursor-piscar 1s steps(1) infinite;
+  }
+  .progresso-encher {
+    animation: progresso-encher 2.6s ease-out both;
+  }
+  .clique {
+    animation: clique 2.4s ease-in-out infinite;
+  }
+}
+@keyframes fluxo-andar {
+  from {
+    left: 0%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    left: calc(100% - 0.5rem);
+    opacity: 0;
+  }
+}
+@keyframes tracejado-andar {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+@keyframes digitar {
+  from {
+    width: 0;
+  }
+}
+@keyframes cursor-piscar {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes progresso-encher {
+  from {
+    width: 0;
+  }
+}
+@keyframes clique {
+  0%,
+  70%,
+  100% {
+    transform: scale(1);
+  }
+  78% {
+    transform: scale(0.95);
+  }
+}
