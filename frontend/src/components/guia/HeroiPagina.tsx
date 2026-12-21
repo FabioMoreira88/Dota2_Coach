@@ -13,6 +13,7 @@ import { type HeroDetail, useGameHero } from "@/lib/api/jogo";
 import { heroRender } from "@/lib/assets";
 import { NIVEL_MAXIMO, noNivel } from "@/lib/guia/nivel";
 import { ATRIBUTOS, PAPEIS, ataque, atributo } from "@/lib/guia/rotulos";
+import { Confrontos } from "./Confrontos";
 import { Complexidade, IconeAtributo } from "./Marcas";
 import { NavJogo } from "./NavJogo";
 import { Skills } from "./Skills";
@@ -93,6 +94,8 @@ function Heroi({ d }: { d: HeroDetail }) {
       <Card title="Talentos">
         <Talentos d={d} />
       </Card>
+
+      <Confrontos heroId={h?.id ?? 0} heroName={h?.name ?? ""} />
     </>
   );
 }

@@ -66,6 +66,31 @@ class StratzClientTest {
     }
 
     @Test
+    void aliadosSomamAsLinhasDeCadaHeroi() {
+        server.expect(requestTo(URL)).andExpect(content().string(containsString("matchUp")))
+                .andRespond(withSuccess("""
+                        {"data":{"heroStats":{"matchUp":[{"heroId":14,"with":[
+                          {"heroId2":5,"matchCount":100,"winCount":60},
+                          {"heroId2":5,"matchCount":20,"winCount":10},
+                          {"heroId2":8,"matchCount":50,"winCount":20}]}]}}}""", MediaType.APPLICATION_JSON));
+
+        assertThat(client.allies(14)).containsExactly(
+                new StratzClient.Tally(5, 120, 70), new StratzClient.Tally(8, 50, 20));
+    }
+
+    @Test
+    void vitoriaPorItemSomandoOsMinutos() {
+        server.expect(requestTo(URL)).andExpect(content().string(containsString("itemFullPurchase")))
+                .andRespond(withSuccess("""
+                        {"data":{"heroStats":{"itemFullPurchase":[
+                          {"itemId":116,"matchCount":300,"winCount":180},
+                          {"itemId":116,"matchCount":100,"winCount":40},
+                          {"itemId":0,"matchCount":5,"winCount":5}]}}}""", MediaType.APPLICATION_JSON));
+
+        assertThat(client.itemWins(14)).containsExactly(new StratzClient.Tally(116, 400, 220));
+    }
+
+    @Test
     void erroDoGraphqlViraServicoIndisponivel() {
         server.expect(requestTo(URL)).andRespond(withSuccess(
                 "{\"errors\":[{\"message\":\"token inválido\"}]}", MediaType.APPLICATION_JSON));

@@ -78,3 +78,23 @@ export function useGameItem(itemId: number) {
     },
   });
 }
+
+export type HeroMatchups = components["schemas"]["HeroMatchupsView"];
+
+/** Adversários, aliados e vitória por item do herói, nas partidas públicas recentes. */
+export function useHeroMatchups(heroId: number) {
+  return useQuery({
+    queryKey: ["jogo", "heroi", heroId, "confrontos"],
+    enabled: Number.isFinite(heroId) && heroId > 0,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async (): Promise<HeroMatchups> => {
+      const { data, response } = await api.GET("/api/v1/jogo/herois/{heroId}/confrontos", {
+        params: { path: { heroId } },
+      });
+      if (!data) {
+        throw new Error(`Falha ao carregar os confrontos (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}

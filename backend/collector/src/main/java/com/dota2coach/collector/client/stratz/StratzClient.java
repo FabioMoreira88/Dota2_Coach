@@ -41,6 +41,25 @@ public class StratzClient {
               }
             }""";
 
+    /** Partidas do herói com cada outro herói no mesmo time. */
+    static final String ALLIES_QUERY = """
+            query ($hero: Short!) {
+              heroStats {
+                matchUp(heroId: $hero, take: 200) { heroId with { heroId2 matchCount winCount } }
+              }
+            }""";
+
+    /** Partidas e vitórias de quem terminou cada item no herói. */
+    static final String ITEM_WINS_QUERY = """
+            query ($hero: Short!) {
+              heroStats {
+                itemFullPurchase(heroId: $hero) { itemId matchCount winCount }
+              }
+            }""";
+
+    /** Partidas e vitórias de um par (outro herói ou item). */
+    public record Tally(int id, int matches, int wins) {}
+
     /** Uma linha de compra: o item, o minuto (null nos itens iniciais) e em quantas partidas. */
     public record Purchase(int itemId, Integer minute, int matches) {}
 
@@ -80,6 +99,41 @@ public class StratzClient {
                     row.path("time").isNumber() ? row.path("time").asInt() : null, row.path("matchCount").asInt()));
         }
         return new PositionItems(sumMatches(stats.path("stats")), starting, purchases);
+    }
+
+    /** Partidas do herói com cada aliado (outro herói no mesmo time), pelo id do aliado. */
+    public List<Tally> allies(int heroId) {
+        JsonNode matchUp = query(ALLIES_QUERY, Map.of("hero", heroId)).path("heroStats").path("matchUp");
+        JsonNode row = matchUp.isArray() ? matchUp.path(0) : matchUp;
+        Map<Integer, int[]> byHero = new LinkedHashMap<>();
+        for (JsonNode pair : row.path("with")) {
+            int[] sum = byHero.computeIfAbsent(pair.path("heroId2").asInt(), k -> new int[2]);
+            sum[0] += pair.path("matchCount").asInt();
+            sum[1] += pair.path("winCount").asInt();
+        }
+        return tallies(byHero);
+    }
+
+    /** Partidas e vitórias de quem terminou cada item no herói, somando todos os minutos. */
+    public List<Tally> itemWins(int heroId) {
+        JsonNode rows = query(ITEM_WINS_QUERY, Map.of("hero", heroId)).path("heroStats").path("itemFullPurchase");
+        Map<Integer, int[]> byItem = new LinkedHashMap<>();
+        for (JsonNode row : rows) {
+            int[] sum = byItem.computeIfAbsent(row.path("itemId").asInt(), k -> new int[2]);
+            sum[0] += row.path("matchCount").asInt();
+            sum[1] += row.path("winCount").asInt();
+        }
+        return tallies(byItem);
+    }
+
+    private static List<Tally> tallies(Map<Integer, int[]> sums) {
+        List<Tally> out = new ArrayList<>();
+        sums.forEach((id, s) -> {
+            if (id > 0) {
+                out.add(new Tally(id, s[0], s[1]));
+            }
+        });
+        return out;
     }
 
     private static int sumMatches(JsonNode rows) {

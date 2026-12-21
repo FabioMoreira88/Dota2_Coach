@@ -9,8 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.dota2coach.api.config.SecurityConfig;
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.collector.service.GameGuideService;
+import com.dota2coach.collector.service.HeroMatchupService;
 import com.dota2coach.core.model.SteamId;
 import com.dota2coach.core.model.game.HeroCard;
+import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemCard;
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +35,9 @@ class GameGuideControllerTest {
 
     @MockitoBean
     private GameGuideService guide;
+
+    @MockitoBean
+    private HeroMatchupService matchups;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -63,6 +68,17 @@ class GameGuideControllerTest {
 
         mvc.perform(get("/api/v1/jogo/herois/999").with(player())).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/jogo/itens/999").with(player())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void confrontosDoHeroi() throws Exception {
+        when(matchups.matchups(14)).thenReturn(new HeroMatchupsView(14, 0.51,
+                List.of(new HeroMatchupsView.Pair(1, 1000, 0.6)), List.of(), List.of(), List.of(), List.of()));
+
+        mvc.perform(get("/api/v1/jogo/herois/14/confrontos").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.strongAgainst[0].id").value(1))
+                .andExpect(jsonPath("$.heroWinRate").value(0.51));
     }
 
     @Test
