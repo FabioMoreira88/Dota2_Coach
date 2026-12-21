@@ -630,6 +630,19 @@ export interface components {
             /** Format: int64 */
             remaining?: number;
         };
+        Highlights: {
+            /** Format: int32 */
+            rankTier?: number;
+            /** Format: int32 */
+            games?: number;
+            /** Format: int32 */
+            wins?: number;
+            /** Format: double */
+            kda?: number;
+            /** Format: double */
+            goldPerMin?: number;
+            topHeroIds?: number[];
+        };
         XRaySummaryResponse: {
             /** Format: int64 */
             id?: number;
@@ -640,6 +653,7 @@ export interface components {
             /** Format: int32 */
             recentWindow?: number;
             diagnosed?: boolean;
+            highlights?: components["schemas"]["Highlights"];
         };
         Change: {
             group?: string;
