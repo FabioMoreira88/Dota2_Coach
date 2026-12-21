@@ -1,0 +1,116 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubApi } from "@/test/fetchStub";
+import { renderWithClient } from "@/test/render";
+import { HeroiPagina } from "./HeroiPagina";
+
+vi.mock("next/navigation", () => ({ useParams: () => ({ heroId: "14" }), usePathname: () => "/jogo/herois/14" }));
+
+afterEach(() => vi.unstubAllGlobals());
+
+const PUDGE = {
+  hero: {
+    id: 14,
+    key: "pudge",
+    name: "Pudge",
+    primaryAttr: "str",
+    attackType: "Melee",
+    roles: ["Disabler"],
+    complexity: 2,
+  },
+  hype: "O açougueiro de Dota.",
+  tagline: "Puxa inimigos com o gancho",
+  roleLevels: [0, 0, 0, 3, 0, 3, 0, 0, 2],
+  stats: {
+    strBase: 25,
+    strGain: 4,
+    agiBase: 14,
+    agiGain: 1.4,
+    intBase: 16,
+    intGain: 1.8,
+    damageMin: 45,
+    damageMax: 51,
+    attackRate: 1.7,
+    attackRange: 150,
+    armor: 1.3,
+    magicResistance: 25,
+    moveSpeed: 285,
+    visionDay: 1800,
+    visionNight: 800,
+    maxHealth: 670,
+    maxMana: 267,
+  },
+  abilities: [
+    {
+      key: "pudge_meat_hook",
+      name: "Gancho de Carne",
+      description: "Puxa o primeiro alvo.",
+      damageType: "pure",
+      piercesImmunity: false,
+      cooldowns: [14, 13, 12, 11],
+      manaCosts: [110],
+      healthCosts: [],
+      selfDamage: false,
+      values: [{ name: "damage", label: "Dano", values: [150, 220, 290, 360], percent: false }],
+    },
+    {
+      key: "pudge_rot",
+      name: "Podridão",
+      description: "Causa dano em volta, inclusive no Pudge.",
+      damageType: "magical",
+      passive: false,
+      cooldowns: [],
+      manaCosts: [],
+      healthCosts: [],
+      selfDamage: true,
+      values: [],
+    },
+    { key: "pudge_dismember", name: "Desmembrar", description: "Prende e devora.", ultimate: true, values: [] },
+  ],
+  talents: [
+    { level: 10, name: "+8 de força" },
+    { level: 10, name: "+150 de alcance do gancho" },
+    { level: 25, name: "Podridão dá lentidão" },
+  ],
+};
+
+describe("Jogo: página do herói", () => {
+  it("mostra o herói, os atributos no nível, as skills e os talentos", async () => {
+    stubApi({
+      "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } },
+      "GET /api/v1/jogo/herois/14": { body: PUDGE },
+      "GET /api/v1/me/herois": { body: [{ heroId: 14, heroName: "Pudge", games: 1116, wins: 621, winRate: 0.5565 }] },
+    });
+    renderWithClient(<HeroiPagina />);
+
+    expect(await screen.findByRole("heading", { name: "Pudge" })).toBeInTheDocument();
+    expect(screen.getByText("Puxa inimigos com o gancho")).toBeInTheDocument();
+    expect(screen.getByLabelText("Controle: 3 de 3")).toBeInTheDocument();
+    expect(await screen.findByText("1116")).toBeInTheDocument();
+
+    expect(screen.getByText("670")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Nível do herói/), { target: { value: "2" } });
+    expect(screen.getByText("758")).toBeInTheDocument();
+
+    expect(screen.getByRole("heading", { name: "Gancho de Carne" })).toBeInTheDocument();
+    expect(screen.getByText("Dano puro")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Dano: 150 / 220 / 290 / 360" })).toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Podridão" }));
+    expect(screen.getByRole("note")).toHaveTextContent("machuca o próprio herói");
+
+    expect(screen.getByText("+150 de alcance do gancho")).toBeInTheDocument();
+    expect(screen.getByText("Podridão dá lentidão")).toBeInTheDocument();
+  });
+
+  it("herói que não existe mostra o aviso", async () => {
+    stubApi({
+      "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } },
+      "GET /api/v1/jogo/herois/14": { status: 404, body: { code: "NOT_FOUND" } },
+    });
+    renderWithClient(<HeroiPagina />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Herói não encontrado.");
+  });
+});
