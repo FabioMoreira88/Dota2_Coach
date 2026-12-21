@@ -57,7 +57,39 @@ describe("Raio-X", () => {
       heroPoolSize: 4,
       lanes: [{ lane: "MID_LANE", result: { games: 10, wins: 6 } }],
       laneCoverage: 0.41,
+      benchmarks: [
+        {
+          heroId: 74,
+          name: "Invoker",
+          games: 8,
+          metrics: {
+            GOLD_PER_MIN: { playerValue: 540, percentile: 0.8 },
+            DEATHS_PER_MIN: { playerValue: 0.2, percentile: 0.9 },
+          },
+        },
+      ],
+      patchMeta: {
+        patch: "7.40",
+        topForPosition: [
+          {
+            heroId: 74,
+            name: "Invoker",
+            bracketWinRate: 0.53,
+            bracketPickRate: 0.1,
+            yourRecent: { games: 8, wins: 5 },
+          },
+        ],
+        yourHeroes: [{ heroId: 74, name: "Invoker", bracketWinRate: 0.53, yourRecent: { games: 8, wins: 5 } }],
+        suggestions: [{ heroId: 13, name: "Puck", bracketWinRate: 0.54, similarTo: "Invoker", counters: [] }],
+      },
       patterns: {
+        matches: 20,
+        afterWin: { games: 10, wins: 7 },
+        afterLoss: { games: 9, wins: 3 },
+        bySessionGame: [
+          { label: "1ª partida da sessão", result: { games: 12, wins: 8 }, deathsPerMatch: 5 },
+          { label: "4ª partida ou mais", result: { games: 4, wins: 1 }, deathsPerMatch: 8 },
+        ],
         versus: [
           { heroId: 14, heroName: "Pudge", games: 6, wins: 1 },
           { heroId: 25, heroName: "Lina", games: 4, wins: 3 },
@@ -178,6 +210,24 @@ describe("Raio-X", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Itens" }));
     expect(screen.getByRole("img", { name: "Aderência ao meta com Invoker: 50%" })).toBeInTheDocument();
     expect(screen.getByText("17,5 min")).toBeInTheDocument();
+  });
+
+  it("abas Comparação, Meta e Padrões", async () => {
+    stubApi({ "GET /api/v1/me": { body: ME }, "GET /api/v1/me/raio-x/7": { body: DETALHE } });
+    renderWithClient(<RaioXDetalhe />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Comparação" }));
+    expect(screen.getByText("Ouro · p80")).toBeInTheDocument();
+    expect(screen.getByText("Abaixo · p90")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Meta" }));
+    expect(screen.getByText("NO SEU POOL")).toBeInTheDocument();
+    expect(screen.getByText("Parecido com Invoker, que você já joga bem.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Padrões" }));
+    expect(screen.getByRole("img", { name: "Logo depois de uma derrota: 33%" })).toBeInTheDocument();
+    expect(screen.getByText(/rende bem menos depois de uma derrota/)).toBeInTheDocument();
+    expect(screen.getByText("4ª partida ou mais").parentElement).toHaveTextContent("poucas partidas");
   });
 
   it("aba Relatório completo mostra o Markdown com tabela", async () => {
