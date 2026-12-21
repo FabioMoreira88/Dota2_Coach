@@ -49,27 +49,33 @@ describe("Evolucao", () => {
     renderWithClient(<Evolucao />);
 
     expect(await screen.findByText("Sua evolução")).toBeInTheDocument();
-    // Raio-X mais recente em cima: ouro subiu (verde) e tempo morto caiu (também verde, menos é melhor).
-    const ouro = screen.getAllByText("512")[0].closest("span[title]")!;
-    expect(ouro).toHaveClass("text-good");
-    expect(ouro).toHaveTextContent("+32");
-    const morto = screen.getAllByText("2:30")[0].closest("span[title]")!;
-    expect(morto).toHaveClass("text-good");
-    expect(morto).toHaveTextContent("−1:00");
-    expect(screen.getByText("Vencer mais")).toBeInTheDocument();
+    // Aba Números: cartão por métrica com a diferença desde o primeiro Raio-X, na cor certa.
+    const ouro = screen.getByRole("listitem", { name: "Ouro por minuto: 512" });
+    expect(ouro).toHaveTextContent("▲ 32");
+    const morto = screen.getByRole("listitem", { name: "Tempo morto por partida: 2:30" });
+    expect(morto).toHaveTextContent("▼ 1:00");
+    expect(screen.getByRole("img", { name: /melhoraram/ })).toBeInTheDocument();
+    // A tabela completa continua lá: tempo morto caiu (verde, menos é melhor).
+    const celula = screen.getAllByText("2:30")[1].closest("span[title]")!;
+    expect(celula).toHaveClass("text-good");
 
     // Notas do coach: a partida mais recente em cima, com herói, resultado e cor pela faixa da nota.
+    fireEvent.click(screen.getByRole("tab", { name: "Notas do coach" }));
+    expect(screen.getByText("Média das 2 partidas")).toBeInTheDocument();
     const rows = screen.getAllByRole("button", { name: /Sniper|Pudge/ });
     expect(rows[0]).toHaveTextContent("Sniper");
     expect(rows[0]).toHaveTextContent("vitória");
-    expect(screen.getByText("Média das 2 partidas")).toBeInTheDocument();
     expect(screen.getByText("8")).toHaveClass("text-good");
     expect(screen.getByText("4")).toHaveClass("text-bad");
     fireEvent.click(rows[0]);
     expect(screen.getByText("Ganhou a rota com 60 last hits aos 10 min.")).toBeInTheDocument();
+
+    // Metas: atingidas no topo e o cartão com a data e a régua.
+    fireEvent.click(screen.getByRole("tab", { name: "Metas" }));
+    expect(screen.getByText("Vencer mais")).toBeInTheDocument();
     expect(screen.getByText("atingida em 08/12/2026")).toBeInTheDocument();
     expect(screen.getByText("atingiu a meta")).toBeInTheDocument();
-    expect(screen.getByText(/era 45%, meta ≥ 50%, agora 55%/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "antes 45%, agora 55%, meta pelo menos 50%" })).toBeInTheDocument();
   });
 
   it("sem histórico explica o que falta", async () => {
@@ -79,7 +85,9 @@ describe("Evolucao", () => {
     });
     renderWithClient(<Evolucao />);
     expect(await screen.findByText(/Gere um Raio-X no painel/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Notas do coach" }));
     expect(screen.getByText(/primeira partida analisada com o coach/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Metas" }));
     expect(screen.getByText(/primeiro Raio-X com diagnóstico/)).toBeInTheDocument();
   });
 });
