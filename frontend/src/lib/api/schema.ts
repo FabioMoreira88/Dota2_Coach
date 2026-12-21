@@ -641,6 +641,18 @@ export interface components {
             recentWindow?: number;
             diagnosed?: boolean;
         };
+        Change: {
+            group?: string;
+            label?: string;
+            /** Format: double */
+            before?: number;
+            /** Format: double */
+            after?: number;
+            /** @enum {string} */
+            format?: "PERCENT" | "DECIMAL" | "SECONDS";
+            /** @enum {string} */
+            trend?: "IMPROVED" | "SAME" | "WORSE" | "NO_DATA";
+        };
         DiagnosisResponse: {
             /** Format: date-time */
             generatedAt?: string;
@@ -648,6 +660,22 @@ export interface components {
             model?: string;
             text?: string;
             goals?: components["schemas"]["GoalResponse"][];
+        };
+        FocusGoalCheck: {
+            /** Format: int32 */
+            ordinal?: number;
+            title?: string;
+            /** @enum {string} */
+            metric?: "WIN_RATE" | "GOLD_PER_MIN" | "XP_PER_MIN" | "LAST_HITS_PER_MIN" | "HERO_DAMAGE_PER_MIN" | "DEATHS_PER_MATCH" | "KDA" | "LAST_HITS_AT_10" | "DENIES_AT_10" | "DEATHS_0_10" | "DEATHS_10_20" | "DEATHS_20_30" | "DEATHS_30_PLUS" | "SECONDS_DEAD";
+            heroName?: string;
+            /** Format: double */
+            baseline?: number;
+            /** Format: double */
+            target?: number;
+            /** Format: double */
+            current?: number;
+            /** @enum {string} */
+            status?: "REACHED" | "ADVANCED" | "SAME" | "WORSE" | "MISSED" | "NO_DATA" | "NOT_APPLICABLE";
         };
         GoalResponse: {
             /** Format: int32 */
@@ -669,6 +697,20 @@ export interface components {
             metrics?: components["schemas"]["JsonNode"];
             markdown?: string;
             diagnosis?: components["schemas"]["DiagnosisResponse"];
+            evolution?: components["schemas"]["XRayEvolution"];
+            previousGoals?: components["schemas"]["FocusGoalCheck"][];
+        };
+        XRayEvolution: {
+            /** Format: date-time */
+            previousAt?: string;
+            /** @enum {string} */
+            previousPosition?: "CARRY" | "MID" | "OFFLANE" | "SOFT_SUPPORT" | "HARD_SUPPORT";
+            /** Format: int32 */
+            newMatches?: number;
+            /** Format: int32 */
+            recentWindow?: number;
+            changes?: components["schemas"]["Change"][];
+            sinceDiagnosis?: boolean;
         };
         RecentMatchResponse: {
             /** Format: int64 */
@@ -742,22 +784,6 @@ export interface components {
             /** Format: double */
             previousAverage?: number;
             lastScores?: number[];
-        };
-        FocusGoalCheck: {
-            /** Format: int32 */
-            ordinal?: number;
-            title?: string;
-            /** @enum {string} */
-            metric?: "WIN_RATE" | "GOLD_PER_MIN" | "XP_PER_MIN" | "LAST_HITS_PER_MIN" | "HERO_DAMAGE_PER_MIN" | "DEATHS_PER_MATCH" | "KDA" | "LAST_HITS_AT_10" | "DENIES_AT_10" | "DEATHS_0_10" | "DEATHS_10_20" | "DEATHS_20_30" | "DEATHS_30_PLUS" | "SECONDS_DEAD";
-            heroName?: string;
-            /** Format: double */
-            baseline?: number;
-            /** Format: double */
-            target?: number;
-            /** Format: double */
-            current?: number;
-            /** @enum {string} */
-            status?: "REACHED" | "ADVANCED" | "SAME" | "WORSE" | "MISSED" | "NO_DATA" | "NOT_APPLICABLE";
         };
         PainelResponse: {
             /** @enum {string} */
