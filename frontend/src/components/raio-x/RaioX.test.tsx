@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/test/fetchStub";
 import { renderWithClient } from "@/test/render";
@@ -173,7 +173,7 @@ describe("Raio-X", () => {
     renderWithClient(<RaioXDetalhe />);
     expect(await screen.findByRole("heading", { name: "Heisenberg" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Resumo" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: "Ouro por minuto" }).parentElement).toHaveTextContent("512");
+    expect(screen.getByRole("heading", { name: "Ouro por minuto" }).closest("section")).toHaveTextContent("512");
     expect(screen.getByText("Desde o último diagnóstico")).toBeInTheDocument();
     expect(screen.getAllByText(/\+15 p\.p\./)).toHaveLength(2);
     expect(screen.getByText("melhoraram").parentElement).toHaveTextContent("1 melhoraram");
@@ -191,6 +191,34 @@ describe("Raio-X", () => {
     expect(screen.getByText("Exercício para as próximas partidas")).toBeInTheDocument();
     expect(screen.getByText("Volte à base aos 9 minutos.")).toBeInTheDocument();
     expect(screen.getByText("Ponto forte")).toBeInTheDocument();
+  });
+
+  it("foco com lista de heróis e tabela da IA vira barras com o rosto do herói e comparativo", async () => {
+    const texto =
+      "## 1. Last hits\n\n**O que os números mostram:** abaixo da média.\n\n- Invoker: 48,5 (6 partidas)\n- Sniper: 49,7 (5 partidas)\n\n" +
+      "**Por que custa partidas:** menos ouro.\n\n| Métrica | Últimas 20 | 80 anteriores |\n|---|---:|---:|\n| GPM | 449 | 455 |\n| Mortes | 5,1 | 6,3 |";
+    stubApi({
+      "GET /api/v1/me": { body: ME },
+      "GET /api/v1/me/raio-x/7": { body: { ...DETALHE, diagnosis: { ...DETALHE.diagnosis, text: texto } } },
+      "GET /api/v1/constantes": {
+        body: {
+          heroes: [
+            { id: 74, key: "invoker", name: "Invoker" },
+            { id: 35, key: "sniper", name: "Sniper" },
+          ],
+          items: [],
+        },
+      },
+    });
+    renderWithClient(<RaioXDetalhe />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Focos do coach" }));
+    const numeros = await screen.findByRole("region", { name: "O que os números mostram" });
+    expect(await within(numeros).findByAltText("Sniper")).toBeInTheDocument();
+    expect(within(numeros).getByText("49,7")).toBeInTheDocument();
+    expect(within(numeros).getByText("5 partidas")).toBeInTheDocument();
+    const custo = screen.getByRole("region", { name: "Por que custa partidas" });
+    expect(within(custo).getByRole("rowheader", { name: "GPM" }).closest("li")).toHaveTextContent("● igual");
+    expect(within(custo).getByRole("rowheader", { name: "Mortes" }).closest("li")).toHaveTextContent("▼ 19%");
   });
 
   it("abas Heróis, Fases do jogo e Itens desenham o pool, as mortes por fase e os itens", async () => {
@@ -225,9 +253,9 @@ describe("Raio-X", () => {
     expect(screen.getByText("Parecido com Invoker, que você já joga bem.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "Padrões" }));
-    expect(screen.getByRole("img", { name: "Logo depois de uma derrota: 33%" })).toBeInTheDocument();
-    expect(screen.getByText(/rende bem menos depois de uma derrota/)).toBeInTheDocument();
-    expect(screen.getByText("4ª partida ou mais").parentElement).toHaveTextContent("poucas partidas");
+    expect(screen.getByRole("img", { name: "Depois de uma derrota: 33%" })).toBeInTheDocument();
+    expect(screen.getByText(/depois de perder/)).toBeInTheDocument();
+    expect(screen.getByTitle(/^4ª partida ou mais:/)).toHaveTextContent("4ª+");
   });
 
   it("aba Relatório completo mostra o Markdown com tabela", async () => {

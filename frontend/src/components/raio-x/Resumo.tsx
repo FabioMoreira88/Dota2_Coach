@@ -6,6 +6,10 @@ import { Card } from "@/components/ui/Card";
 import type { XRayDetail } from "@/lib/api/raio-x";
 import { formatDateTime } from "@/lib/labels";
 import { diferenca, formatar, seta, TENDENCIA } from "@/lib/raio-x/formato";
+import { iconeDaMetrica } from "@/lib/raio-x/visual";
+import { Contagem } from "./Animados";
+import { CartaoMudanca } from "./CartaoMudanca";
+import { IconeMetrica, Medalhao } from "./Icones";
 import {
   type Change,
   heroisMaisJogados,
@@ -48,19 +52,19 @@ export function Resumo({
         </section>
         <Numero
           titulo="KDA"
-          valor={formatar(n ? latest?.kda : null, "DECIMAL")}
+          valor={n ? latest?.kda : null}
           detalhe={`média das últimas ${n} partidas`}
           change={mudanca(evolution, "KDA")}
         />
         <Numero
           titulo="Ouro por minuto"
-          valor={formatar(n ? latest?.goldPerMin : null, "DECIMAL")}
+          valor={n ? latest?.goldPerMin : null}
           detalhe={`média das últimas ${n} partidas`}
           change={mudanca(evolution, "Ouro por minuto")}
         />
         <Numero
           titulo="Last hits aos 10 min"
-          valor={formatar(metrics.details?.lastHitsAt10, "DECIMAL")}
+          valor={metrics.details?.lastHitsAt10}
           detalhe={`${metrics.details?.analyzedMatches ?? 0} partidas com replay analisado`}
           change={mudanca(evolution, "Last hits aos 10 min")}
         />
@@ -111,21 +115,26 @@ function Numero({
   change,
 }: {
   titulo: string;
-  valor: string;
+  valor: number | null | undefined;
   detalhe: string;
   change?: Change;
 }) {
   return (
     <section className="card-edge flex flex-col justify-between gap-1 rounded-lg border border-border bg-card p-4">
-      <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">{titulo}</h3>
-      <p className="font-display text-3xl font-bold tabular-nums">{valor}</p>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">{titulo}</h3>
+        <Medalhao tipo={iconeDaMetrica(titulo)} size={34} />
+      </div>
+      <p className="font-display text-3xl font-bold">
+        <Contagem valor={valor} formatar={(v) => formatar(v, "DECIMAL")} />
+      </p>
       <p className="text-xs text-muted">{detalhe}</p>
       <Variacao change={change} />
     </section>
   );
 }
 
-/** Seta e diferença em relação ao Raio-X comparado. */
+/** Pílula com a seta e a diferença em relação ao Raio-X comparado, e o valor de antes. */
 function Variacao({ change }: { change?: Change }) {
   if (!change || !change.trend || change.trend === "NO_DATA") {
     return <p className="text-xs text-muted">Sem comparação anterior.</p>;
@@ -133,11 +142,11 @@ function Variacao({ change }: { change?: Change }) {
   const t = TENDENCIA[change.trend];
   const d = diferenca(change);
   return (
-    <p className={`text-sm font-semibold ${t.classe}`}>
-      {seta(change)} {d ?? t.texto}{" "}
-      <span className="font-normal text-muted">
-        ({t.texto}; antes {formatar(change.before, change.format)})
+    <p className="flex flex-wrap items-center gap-2 text-xs" title={t.texto}>
+      <span className={`rounded-full bg-border/50 px-2 py-0.5 font-bold tabular-nums ${t.classe}`}>
+        {seta(change)} {change.trend === "SAME" ? "igual" : (d ?? t.texto)}
       </span>
+      <span className="text-muted">antes {formatar(change.before, change.format)}</span>
     </p>
   );
 }
@@ -158,49 +167,71 @@ function Evolucao({ detail }: { detail: XRayDetail }) {
   const poucas = (evolution.newMatches ?? 0) < (evolution.recentWindow ?? 0);
   return (
     <Card title={evolution.sinceDiagnosis ? "Desde o último diagnóstico" : "Desde o último Raio-X"}>
-      <p className="mb-3 text-sm text-muted">
-        Comparado com o Raio-X de {formatDateTime(evolution.previousAt)} · {evolution.newMatches ?? 0} partidas novas
-        {poucas ? " (o recorte ainda mistura partidas antigas, então as mudanças são um sinal, não uma conclusão)" : ""}
+      <p className="mb-3 text-xs text-muted">
+        Comparado com {formatDateTime(evolution.previousAt)} · {evolution.newMatches ?? 0} partidas novas
+        {poucas ? " · ainda mistura partidas antigas, é um sinal e não uma conclusão" : ""}
       </p>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Contador valor={p.melhorou} texto="melhoraram" classe="border-good text-good" />
-        <Contador valor={p.piorou} texto="pioraram" classe="border-bad text-bad" />
-        <Contador valor={p.igual} texto="ficaram iguais" classe="border-border text-muted" />
-      </div>
-      <div className="gap-6 md:columns-2">
+      <Placar melhorou={p.melhorou} igual={p.igual} piorou={p.piorou} />
+      <div className="mt-5 space-y-5">
         {porGrupo(changes).map((g) => (
-          <div key={g.group} className="mb-4 break-inside-avoid">
-            <h3 className="mb-1 text-xs font-semibold tracking-wider text-gold uppercase">{g.group}</h3>
-            <ul className="divide-y divide-border text-sm">
-              {g.changes.map((c) => {
-                const t = TENDENCIA[c.trend ?? "NO_DATA"];
-                return (
-                  <li key={c.label} className="flex items-center justify-between gap-3 py-1.5">
-                    <span>{c.label}</span>
-                    <span className="flex items-center gap-2 tabular-nums">
-                      <span className="text-muted">{formatar(c.before, c.format)}</span>
-                      <span className="text-muted">→</span>
-                      <strong>{formatar(c.after, c.format)}</strong>
-                      <span className={`w-20 text-right text-xs font-semibold ${t.classe}`} title={t.texto}>
-                        {seta(c)} {diferenca(c)}
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
+          <section key={g.group} aria-label={g.group}>
+            <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wider text-gold uppercase">
+              <IconeMetrica tipo={iconeDoGrupo(g.group)} size={18} />
+              {g.group}
+            </h3>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {g.changes.map((c, i) => (
+                <CartaoMudanca key={c.label} change={c} atraso={i * 80} />
+              ))}
             </ul>
-          </div>
+          </section>
         ))}
       </div>
     </Card>
   );
 }
 
-function Contador({ valor, texto, classe }: { valor: number; texto: string; classe: string }) {
+function iconeDoGrupo(grupo: string | undefined) {
+  if (/replay/i.test(grupo ?? "")) return "partidas" as const;
+  if (/fundamento/i.test(grupo ?? "")) return "grafico" as const;
+  return "vitoria" as const;
+}
+
+/** Barra única dividida em melhorou, igual e piorou, com a contagem em cada pedaço. */
+function Placar({ melhorou, igual, piorou }: { melhorou: number; igual: number; piorou: number }) {
+  const total = melhorou + igual + piorou;
+  if (total === 0) return null;
+  const partes = [
+    { n: melhorou, texto: "melhoraram", cor: "var(--good)", simbolo: "▲" },
+    { n: igual, texto: "iguais", cor: "var(--muted)", simbolo: "●" },
+    { n: piorou, texto: "pioraram", cor: "var(--bad)", simbolo: "▼" },
+  ].filter((x) => x.n > 0);
   return (
-    <span className={`rounded-full border px-3 py-1 text-sm ${classe}`}>
-      <strong className="tabular-nums">{valor}</strong> {texto}
-    </span>
+    <div className="space-y-1.5">
+      <div
+        className="barra-cresce flex h-7 gap-0.5 overflow-hidden rounded-full"
+        role="img"
+        aria-label={`${melhorou} melhoraram, ${igual} ficaram iguais, ${piorou} pioraram`}
+      >
+        {partes.map((x) => (
+          <span
+            key={x.texto}
+            className="flex items-center justify-center text-xs font-bold text-white"
+            style={{ flex: x.n, background: x.cor }}
+          >
+            {x.simbolo} {x.n}
+          </span>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-4 text-xs text-muted">
+        {partes.map((x) => (
+          <span key={x.texto} className="flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: x.cor }} />
+            <strong className="tabular-nums">{x.n}</strong> {x.texto}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 

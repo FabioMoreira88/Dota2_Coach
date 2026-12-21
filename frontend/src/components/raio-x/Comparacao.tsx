@@ -5,11 +5,15 @@ import { Card } from "@/components/ui/Card";
 import { formatar } from "@/lib/raio-x/formato";
 import {
   type BenchmarkMetric,
+  type Change,
   BENCHMARKS,
   faixaPercentil,
   type StatBlock,
   type XRayMetrics,
 } from "@/lib/raio-x/metricas";
+import { iconeDaMetrica } from "@/lib/raio-x/visual";
+import { CartaoMudanca } from "./CartaoMudanca";
+import { IconeMetrica } from "./Icones";
 
 /**
  * Aba Comparação: em que percentil a sua média está entre todas as partidas públicas do herói (faixas abaixo, bronze,
@@ -32,7 +36,7 @@ export function Comparacao({ metrics }: { metrics: XRayMetrics }) {
             {herois.map((h) => (
               <section key={h.heroId ?? h.name} className="rounded-lg border border-border p-3">
                 <header className="mb-3 flex items-center gap-2">
-                  <HeroiIcone hero={h.heroId ?? h.name} size={32} />
+                  <HeroiIcone hero={h.heroId ?? h.name} size={40} />
                   <h3 className="flex-1 font-semibold">{h.name}</h3>
                   <span className="text-xs text-muted">{h.games} partidas</span>
                 </header>
@@ -45,7 +49,10 @@ export function Comparacao({ metrics }: { metrics: XRayMetrics }) {
                     return (
                       <li key={k}>
                         <div className="flex justify-between text-sm">
-                          <span>{info.label}</span>
+                          <span className="flex items-center gap-1.5">
+                            <IconeMetrica tipo={iconeDaMetrica(info.label)} size={16} />
+                            {info.label}
+                          </span>
                           <span className="tabular-nums">
                             <strong>{formatar(m.playerValue, "DECIMAL")}</strong>{" "}
                             <span className="text-xs font-semibold" style={{ color: f.cor }}>
@@ -79,7 +86,10 @@ function Regua({ p, cor }: { p: number; cor: string }) {
         <span className="flex-1 bg-gold" />
       </div>
       <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/50" />
-      <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p * 100}%`, background: cor }} />
+      <div
+        className="barra-cresce absolute inset-y-0 left-0 rounded-full"
+        style={{ width: `${p * 100}%`, background: cor }}
+      />
     </div>
   );
 }
@@ -119,38 +129,23 @@ function AgoraEAntes({ latest, previous }: { latest?: StatBlock; previous?: Stat
   }
   return (
     <Card title={`Últimas ${latest.matches} partidas contra as ${previous.matches} anteriores`}>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-muted">
-            <th className="py-1 font-normal">Métrica</th>
-            <th className="py-1 text-right font-normal">Anteriores</th>
-            <th className="py-1 text-right font-normal">Últimas</th>
-            <th className="py-1 text-right font-normal">Variação</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {LINHAS.map((l) => {
-            const antes = previous[l.chave] ?? 0;
-            const agora = latest[l.chave] ?? 0;
-            const d = agora - antes;
-            const relevante = Math.abs(d) > Math.max(l.formato === "PERCENT" ? 0.02 : 0.05, Math.abs(antes) * 0.05);
-            const bom = l.maiorMelhor ? d > 0 : d < 0;
-            const classe = !relevante ? "text-muted" : bom ? "text-good" : "text-bad";
-            return (
-              <tr key={l.chave}>
-                <td className="py-1.5">{l.label}</td>
-                <td className="py-1.5 text-right text-muted tabular-nums">{formatar(antes, l.formato)}</td>
-                <td className="py-1.5 text-right font-semibold tabular-nums">{formatar(agora, l.formato)}</td>
-                <td className={`py-1.5 text-right text-xs font-semibold tabular-nums ${classe}`}>
-                  {!relevante
-                    ? "● igual"
-                    : `${d > 0 ? "▲" : "▼"} ${l.formato === "PERCENT" ? `${formatar(Math.abs(d) * 100, "DECIMAL")} p.p.` : formatar(Math.abs(d), l.formato)}`}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {LINHAS.map((l, i) => {
+          const antes = previous[l.chave] ?? 0;
+          const agora = latest[l.chave] ?? 0;
+          const d = agora - antes;
+          const relevante = Math.abs(d) > Math.max(l.formato === "PERCENT" ? 0.02 : 0.05, Math.abs(antes) * 0.05);
+          const bom = l.maiorMelhor ? d > 0 : d < 0;
+          const change: Change = {
+            label: l.label,
+            before: antes,
+            after: agora,
+            format: l.formato,
+            trend: !relevante ? "SAME" : bom ? "IMPROVED" : "WORSE",
+          };
+          return <CartaoMudanca key={l.chave} change={change} atraso={i * 70} />;
+        })}
+      </ul>
     </Card>
   );
 }
