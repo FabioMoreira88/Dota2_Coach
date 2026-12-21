@@ -40,8 +40,40 @@ describe("Raio-X", () => {
       rankTier: 45,
       overview: { recent: { games: 20, wins: 11 } },
       fundamentals: { latest: { matches: 20, kda: 3.4, goldPerMin: 512 } },
-      details: { analyzedMatches: 6, lastHitsAt10: 36.4 },
-      heroes: [{ heroId: 74, name: "Invoker", recent: { games: 8, wins: 5 } }],
+      details: {
+        analyzedMatches: 6,
+        lastHitsAt10: 36.4,
+        laningByHero: [{ heroName: "Invoker", matches: 5, lastHitsAt10: 41 }],
+        deathsByPhase: [
+          { label: "0 a 10 min", deathsPerMatch: 1.1, share: 0.2 },
+          { label: "10 a 20 min", deathsPerMatch: 2.1, share: 0.38 },
+        ],
+        secondsDeadPerMatch: 171,
+        itemTimings: [{ heroName: "Invoker", itemName: "Blink Dagger", matches: 5, medianMinute: 17.5 }],
+      },
+      heroes: [
+        { heroId: 74, name: "Invoker", recent: { games: 8, wins: 5 }, kda: 3.9, goldPerMin: 540, bracketWinRate: 0.47 },
+      ],
+      heroPoolSize: 4,
+      lanes: [{ lane: "MID_LANE", result: { games: 10, wins: 6 } }],
+      laneCoverage: 0.41,
+      patterns: {
+        versus: [
+          { heroId: 14, heroName: "Pudge", games: 6, wins: 1 },
+          { heroId: 25, heroName: "Lina", games: 4, wins: 3 },
+        ],
+      },
+      items: [
+        {
+          heroId: 74,
+          heroName: "Invoker",
+          matchesWithItems: 8,
+          playerTop: [{ itemId: 1, name: "Blink Dagger", matches: 6, meta: true }],
+          metaTop: ["Blink Dagger", "Black King Bar"],
+          adherence: 0.5,
+          missingMeta: ["Black King Bar"],
+        },
+      ],
     },
     markdown: "## Heróis\n\n| Herói | Partidas |\n|---|---:|\n| Ogre Magi | 6 |\n",
     evolution: {
@@ -127,6 +159,25 @@ describe("Raio-X", () => {
     expect(screen.getByText("Exercício para as próximas partidas")).toBeInTheDocument();
     expect(screen.getByText("Volte à base aos 9 minutos.")).toBeInTheDocument();
     expect(screen.getByText("Ponto forte")).toBeInTheDocument();
+  });
+
+  it("abas Heróis, Fases do jogo e Itens desenham o pool, as mortes por fase e os itens", async () => {
+    stubApi({ "GET /api/v1/me": { body: ME }, "GET /api/v1/me/raio-x/7": { body: DETALHE } });
+    renderWithClient(<RaioXDetalhe />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Heróis" }));
+    expect(screen.getByRole("img", { name: "Vitória com Invoker: 63%" })).toBeInTheDocument();
+    expect(screen.getByText("Contra quem você mais perde").closest("section")).toHaveTextContent("Pudge");
+    expect(screen.getByText("Contra quem você mais ganha").closest("section")).toHaveTextContent("Lina");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Fases do jogo" }));
+    expect(screen.getByText("Fase em que você mais morre").closest("li")).toHaveTextContent("10 a 20 min");
+    expect(screen.getByText("2:51")).toBeInTheDocument();
+    expect(screen.getByText("Meio")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Itens" }));
+    expect(screen.getByRole("img", { name: "Aderência ao meta com Invoker: 50%" })).toBeInTheDocument();
+    expect(screen.getByText("17,5 min")).toBeInTheDocument();
   });
 
   it("aba Relatório completo mostra o Markdown com tabela", async () => {

@@ -33,6 +33,33 @@ export type StatBlock = {
 
 export type DeathPhase = { label?: string; deathsPerMatch?: number; share?: number };
 
+export type Lane = "SAFE_LANE" | "MID_LANE" | "OFF_LANE" | "JUNGLE" | "ROAMING" | "UNKNOWN";
+
+export const LANE_LABELS: Record<Lane, string> = {
+  SAFE_LANE: "Rota segura",
+  MID_LANE: "Meio",
+  OFF_LANE: "Rota difícil",
+  JUNGLE: "Selva",
+  ROAMING: "Roaming",
+  UNKNOWN: "Desconhecida",
+};
+
+export type ItemUse = { itemId?: number; name?: string; matches?: number; meta?: boolean };
+
+export type HeroItems = {
+  heroId?: number;
+  heroName?: string;
+  matchesWithItems?: number;
+  playerTop?: ItemUse[];
+  metaTop?: string[];
+  adherence?: number;
+  missingMeta?: string[];
+};
+
+export type ItemTiming = { heroName?: string; itemName?: string; matches?: number; medianMinute?: number };
+
+export type VersusLine = { heroId?: number; heroName?: string; games?: number; wins?: number };
+
 export type XRayMetrics = {
   playerName?: string;
   rankTier?: number | null;
@@ -47,14 +74,19 @@ export type XRayMetrics = {
   };
   heroes?: HeroLine[];
   heroPoolSize?: number;
+  lanes?: { lane?: Lane; result?: WinLoss }[];
   laneCoverage?: number;
+  items?: HeroItems[];
+  patterns?: { matches?: number; versus?: VersusLine[] } | null;
   fundamentals?: { latest?: StatBlock; previous?: StatBlock };
   details?: {
     analyzedMatches?: number;
     lastHitsAt10?: number | null;
     deniesAt10?: number | null;
+    laningByHero?: { heroName?: string; matches?: number; lastHitsAt10?: number }[];
     deathsByPhase?: DeathPhase[];
     secondsDeadPerMatch?: number;
+    itemTimings?: ItemTiming[];
   };
 };
 
@@ -102,4 +134,18 @@ export function porGrupo(changes: Change[]): { group: string; changes: Change[] 
     groups.set(key, [...(groups.get(key) ?? []), c]);
   }
   return [...groups].map(([group, list]) => ({ group, changes: list }));
+}
+
+/** Heróis inimigos com pelo menos {@code minGames} partidas, dos piores para você aos melhores. */
+export function contraQuem(m: XRayMetrics, minGames = 3): { piores: VersusLine[]; melhores: VersusLine[] } {
+  const lista = (m.patterns?.versus ?? []).filter((v) => (v.games ?? 0) >= minGames);
+  const rate = (v: VersusLine) => (v.wins ?? 0) / (v.games ?? 1);
+  const ordenada = [...lista].sort((a, b) => rate(a) - rate(b) || (b.games ?? 0) - (a.games ?? 0));
+  return {
+    piores: ordenada.filter((v) => rate(v) < 0.5).slice(0, 5),
+    melhores: ordenada
+      .filter((v) => rate(v) > 0.5)
+      .reverse()
+      .slice(0, 5),
+  };
 }

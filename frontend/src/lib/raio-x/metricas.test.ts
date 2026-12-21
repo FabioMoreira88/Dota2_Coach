@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heroisMaisJogados, lerMetricas, mudanca, placar, porGrupo, taxa } from "./metricas";
+import { contraQuem, heroisMaisJogados, lerMetricas, mudanca, placar, porGrupo, taxa } from "./metricas";
 
 describe("métricas do Raio-X", () => {
   it("lê só objetos", () => {
@@ -37,5 +37,24 @@ describe("métricas do Raio-X", () => {
       ["Puck (média do jogador)", 1],
       ["Fundamentos (últimas 20 partidas)", 2],
     ]);
+  });
+});
+
+describe("contra quem", () => {
+  it("separa os inimigos em piores e melhores, com amostra mínima", () => {
+    const m = lerMetricas({
+      patterns: {
+        versus: [
+          { heroName: "Pudge", games: 6, wins: 1 },
+          { heroName: "Lina", games: 4, wins: 3 },
+          { heroName: "Axe", games: 2, wins: 0 },
+          { heroName: "Lion", games: 4, wins: 2 },
+          { heroName: "Zeus", games: 5, wins: 2 },
+        ],
+      },
+    });
+    const r = contraQuem(m);
+    expect(r.piores.map((v) => v.heroName)).toEqual(["Pudge", "Zeus"]);
+    expect(r.melhores.map((v) => v.heroName)).toEqual(["Lina"]);
   });
 });
