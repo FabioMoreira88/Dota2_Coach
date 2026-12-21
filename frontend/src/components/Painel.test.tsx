@@ -69,10 +69,14 @@ describe("Painel", () => {
       },
     });
     renderWithClient(<Painel />);
-    expect(await screen.findByText("1. Morrer menos no início")).toBeInTheDocument();
+    expect(await screen.findByText("Morrer menos no início")).toBeInTheDocument();
     expect(screen.getByText("atingiu a meta")).toBeInTheDocument();
     expect(screen.getByText("avançou, ainda sem a meta")).toBeInTheDocument();
-    expect(screen.getByText(/Taxa de vitória: era 45%, agora 48%, meta ≥ 50%/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "antes 45%, agora 48%, meta pelo menos 50%" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: /Caminho até a meta/ }).map((e) => e.getAttribute("aria-label"))).toEqual(
+      ["Caminho até a meta: 100%", "Caminho até a meta: 60%"],
+    );
+    expect(screen.getByRole("img", { name: "Últimas notas: 7, 6" })).toBeInTheDocument();
     expect(screen.getByText("Rota")).toBeInTheDocument();
     expect(screen.getByText("Ogre Magi")).toBeInTheDocument();
     expect(screen.getByText("vitória")).toBeInTheDocument();

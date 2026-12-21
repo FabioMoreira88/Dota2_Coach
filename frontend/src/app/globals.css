@@ -224,6 +224,15 @@ h1 {
   .surge {
     animation: surgir 500ms ease-out both;
   }
+  .radar-cresce {
+    animation: radar-crescer 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes radar-crescer {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
 }
 @keyframes barra-crescer {
   from {

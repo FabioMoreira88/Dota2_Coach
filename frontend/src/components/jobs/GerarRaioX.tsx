@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Medalhao } from "@/components/raio-x/Icones";
 import { Card } from "@/components/ui/Card";
 import { useAiUsage, useStartXRay } from "@/lib/api/jobs";
 import { JobProgress } from "./JobProgress";
@@ -24,10 +25,13 @@ export function GerarRaioX({ first }: { first: boolean }) {
           start.mutate({ diagnose: diagnose && !noAi }, { onSuccess: (job) => setStarted(job.id) });
         }}
       >
-        <p className="text-sm text-muted">
-          Lê suas partidas recentes na OpenDota e compara com o Raio-X anterior. Com o diagnóstico, o coach escreve até
-          3 focos com metas.
-        </p>
+        <div className="flex items-start gap-4">
+          <Medalhao tipo="raiox" size={56} />
+          <p className="text-sm text-muted">
+            Lê suas partidas recentes e compara com o Raio-X anterior. Com o diagnóstico, o coach escreve até 3 focos
+            com metas.
+          </p>
+        </div>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
