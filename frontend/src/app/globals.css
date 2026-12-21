@@ -556,3 +556,21 @@ h1 {
     transform: scale(1.08) translateX(24px);
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .item-flutuar {
+    animation: item-flutuar 4s ease-in-out infinite;
+  }
+  .receita-seta {
+    animation: receita-seta 1.4s ease-in-out infinite;
+  }
+}
+@keyframes item-flutuar {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes receita-seta {
+  50% {
+    transform: translateX(5px);
+  }
+}
