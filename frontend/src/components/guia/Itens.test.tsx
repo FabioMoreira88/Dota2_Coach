@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/test/fetchStub";
 import { renderWithClient } from "@/test/render";
+import { GUIA_ITENS, itensContra } from "@/lib/guia/guiaItens";
 import { ItemPagina } from "./ItemPagina";
 import { ITENS_SEM_FILTRO, ItensGrade, filtrarItens } from "./ItensGrade";
 
@@ -81,6 +82,12 @@ describe("Jogo: itens", () => {
     stubApi({
       ...ME,
       "GET /api/v1/jogo/itens": { body: ITENS },
+      "GET /api/v1/jogo/herois": {
+        body: [
+          { id: 26, key: "lion", name: "Lion", primaryAttr: "int", roles: [] },
+          { id: 69, key: "doom_bringer", name: "Doom", primaryAttr: "str", roles: [] },
+        ],
+      },
       "GET /api/v1/jogo/itens/116": {
         body: {
           item: ITENS[3],
@@ -107,5 +114,22 @@ describe("Jogo: itens", () => {
     expect(screen.getByText("95s de recarga")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: /Martelo de Mithril/ })).toHaveAttribute("href", "/jogo/itens/24");
     expect(screen.getByRole("heading", { name: "Receita" })).toBeInTheDocument();
+
+    expect(screen.getByRole("heading", { name: "Quando comprar" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Meio");
+    expect(await screen.findByRole("link", { name: /Lion/ })).toHaveAttribute("href", "/jogo/herois/26");
+    expect(screen.getByRole("heading", { name: /Essencial contra/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Não resolve contra/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Doom/ })).toHaveAttribute("href", "/jogo/herois/69");
+  });
+
+  it("acha os itens do guia que são essenciais contra um herói", () => {
+    const contraLion = itensContra("lion").map((i) => i.key);
+    expect(contraLion).toContain("black_king_bar");
+    expect(contraLion).toContain("lotus_orb");
+    expect(contraLion).not.toContain("satanic");
+    for (const g of Object.values(GUIA_ITENS)) {
+      expect(g.quando.length).toBeGreaterThan(0);
+    }
   });
 });

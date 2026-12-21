@@ -6,12 +6,13 @@ import { Contagem } from "@/components/raio-x/Animados";
 import { IconeMetrica } from "@/components/raio-x/Icones";
 import { RequireMe, SERVER_ERROR } from "@/components/RequireMe";
 import { Card } from "@/components/ui/Card";
-import { Imagem } from "@/components/ui/Imagem";
 import { type ItemCard, type ItemDetail, useGameItem, useGameItems } from "@/lib/api/jogo";
-import { itemImage } from "@/lib/assets";
+import { guiaDoItem } from "@/lib/guia/guiaItens";
 import { categoria, corDaCategoria, CATEGORIAS, ouro } from "@/lib/guia/itens";
 import type { TipoIcone } from "@/lib/raio-x/visual";
 import { IconeAtributo } from "./Marcas";
+import { GuiaDoItem } from "./GuiaDoItem";
+import { IconeItem } from "./IconeItem";
 import { Moeda } from "./Moeda";
 import { NavJogo } from "./NavJogo";
 
@@ -74,35 +75,11 @@ function Conteudo({ itemId }: { itemId: number }) {
   );
 }
 
-function IconeItem({ item, size }: { item: Pick<ItemCard, "key" | "name">; size: number }) {
-  const altura = Math.round((size * 64) / 88);
-  return (
-    <Imagem
-      sources={itemImage(item.key ?? "")}
-      alt=""
-      width={size}
-      height={altura}
-      className="rounded-md object-cover"
-      fallback={
-        <span
-          className="flex items-center justify-center rounded-md border border-border bg-card text-xs text-muted"
-          style={{ width: size, height: altura }}
-        >
-          {(item.name ?? "?")
-            .split(" ")
-            .map((w) => w[0])
-            .join("")
-            .slice(0, 3)}
-        </span>
-      }
-    />
-  );
-}
-
 function Item({ d }: { d: ItemDetail }) {
   const it = d.item;
   const cat = it ? categoria(it) : "other";
   const cor = corDaCategoria(cat);
+  const guia = guiaDoItem(it?.key);
   const nomeCat = CATEGORIAS.find((c) => c.key === cat)?.nome ?? "";
   return (
     <>
@@ -213,6 +190,8 @@ function Item({ d }: { d: ItemDetail }) {
           )}
         </Card>
       )}
+
+      {guia && <GuiaDoItem guia={guia} nome={it?.name ?? ""} />}
 
       <Receita d={d} />
     </>
