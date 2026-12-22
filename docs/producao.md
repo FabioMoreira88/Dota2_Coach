@@ -178,6 +178,50 @@ gunzip -c backups/dota2coach-AAAA-MM-DD_HHMM.sql.gz | \
 docker compose --env-file .env start api
 ```
 
-Os backups ficam no próprio VPS. Para não perder tudo se o servidor sumir, copie a pasta `backups` de
-vez em quando para fora (ou ative o backup/snapshot do provedor do VPS). As gravações das partidas
-ficam no volume Docker `gravacoes` e não entram no `pg_dump`; o snapshot do provedor cobre as duas coisas.
+Os backups ficam no próprio VPS e, com o passo abaixo, também numa cópia criptografada fora dele. As gravações
+das partidas ficam no volume Docker `gravacoes` e não entram no `pg_dump`; o snapshot do provedor do VPS cobre
+as duas coisas.
+
+### Backup fora do servidor
+
+O contêiner `backup-fora` manda, a cada 6 horas, os backups novos para um armazenamento compatível com S3, e lá
+apaga os com mais de 30 dias. Antes de sair do servidor, nomes e conteúdo são criptografados com a
+`BACKUP_FORA_SENHA`. Ele fica parado até você preencher o `.env`.
+
+**Cloudflare R2** (10 GB grátis, sem custo para baixar):
+
+1. Em <https://dash.cloudflare.com>, abra **R2 Object Storage** e crie um bucket, ex.: `dota2coach-backup`.
+2. Em **R2 > Manage API tokens**, crie um token com permissão **Object Read & Write** só para esse bucket.
+3. A Cloudflare mostra o *Access Key ID*, o *Secret Access Key* e o endpoint
+   (`https://<id da conta>.r2.cloudflarestorage.com`). Copie direto para o `.env` do servidor, não para o chat.
+
+**Backblaze B2**: crie um bucket privado e uma *Application Key* só para ele. O endpoint é o *S3 Endpoint* do
+bucket, com `https://` na frente.
+
+No servidor:
+
+```bash
+openssl rand -base64 32                           # gera a BACKUP_FORA_SENHA
+nano /opt/dota2coach/.env                         # preencha BACKUP_FORA_ENDPOINT, _BUCKET, _CHAVE_ID,
+                                                  # _CHAVE_SECRETA e _SENHA
+cd /opt/dota2coach
+docker compose --env-file .env up -d backup-fora
+docker compose --env-file .env logs -f backup-fora  # deve aparecer "backup fora do VPS ok"
+```
+
+**Guarde a `BACKUP_FORA_SENHA` também fora do servidor**, por exemplo num gerenciador de senhas. Sem ela, as
+cópias não abrem.
+
+Para restaurar uma cópia de fora, num servidor novo com o `.env` preenchido:
+
+```bash
+cd /opt/dota2coach
+docker compose --env-file .env run --rm --entrypoint sh -v "$PWD/backups:/restaurar" backup-fora -c \
+  'export RCLONE_CONFIG_NUVEM_TYPE=s3 RCLONE_CONFIG_NUVEM_PROVIDER=Other RCLONE_CONFIG_NUVEM_REGION=auto \
+     RCLONE_CONFIG_NUVEM_ENDPOINT="$BACKUP_FORA_ENDPOINT" RCLONE_CONFIG_NUVEM_ACCESS_KEY_ID="$BACKUP_FORA_CHAVE_ID" \
+     RCLONE_CONFIG_NUVEM_SECRET_ACCESS_KEY="$BACKUP_FORA_CHAVE_SECRETA" RCLONE_CONFIG_COFRE_TYPE=crypt \
+     RCLONE_CONFIG_COFRE_REMOTE="nuvem:$BACKUP_FORA_BUCKET/dota2coach" \
+     RCLONE_CONFIG_COFRE_PASSWORD="$(rclone obscure "$BACKUP_FORA_SENHA")"; rclone ls cofre: && rclone copy cofre: /restaurar'
+```
+
+Depois siga "Restaurar um backup" acima com o arquivo que chegou em `backups`.
