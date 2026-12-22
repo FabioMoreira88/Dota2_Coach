@@ -234,8 +234,8 @@ public class GameGuideService {
     }
 
     /**
-     * Talentos aos pares por nível (10, 15, 20, 25). O texto usa {@code {s:valor}}, que vem do próprio talento ou do
-     * bônus que ele dá numa skill.
+     * Talentos aos pares por nível (10, 15, 20, 25). O texto usa {@code {s:valor}}, que vem do próprio talento ou, como
+     * {@code {s:bonus_valor}}, do bônus que ele dá numa skill.
      */
     private static List<HeroTalent> talents(List<ValveAbility> talents, List<ValveAbility> abilities) {
         Map<String, Map<String, String>> fromAbilities = new HashMap<>();
@@ -248,8 +248,11 @@ public class GameGuideService {
                     continue;
                 }
                 for (ValveAbility.Bonus b : v.bonuses()) {
-                    fromAbilities.computeIfAbsent(b.name(), k -> new HashMap<>())
-                            .put(v.name(), DatafeedText.number(Math.abs(b.value())));
+                    // O texto do talento chama o valor de "bonus_" + nome do valor da skill, ex.: {s:bonus_damage}.
+                    Map<String, String> values = fromAbilities.computeIfAbsent(b.name(), k -> new HashMap<>());
+                    String value = DatafeedText.number(Math.abs(b.value()));
+                    values.put(v.name(), value);
+                    values.put("bonus_" + v.name(), value);
                 }
             }
         }
