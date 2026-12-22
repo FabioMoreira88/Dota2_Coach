@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { navegar } from "@/lib/api/assinatura";
 import { stubApi } from "@/test/fetchStub";
 import { renderWithClient } from "@/test/render";
-import { MinhaAssinatura, situacao } from "./MinhaAssinatura";
+import { MinhaAssinatura, ofertas, situacao } from "./MinhaAssinatura";
 
 let busca = new URLSearchParams();
 vi.mock("next/navigation", () => ({ useSearchParams: () => busca }));
@@ -172,6 +172,16 @@ describe("MinhaAssinatura", () => {
     expect(await screen.findByText(/cancelada com reembolso/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Plano atual: Grátis" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Desistir com reembolso" })).not.toBeInTheDocument();
+  });
+
+  it("oferece o Fundador só enquanto houver vaga", () => {
+    expect(ofertas({ fundadorVagasRestantes: 3 }).map((o) => o.oferta)).toEqual([
+      "FUNDADOR",
+      "PRO_MENSAL",
+      "PRO_ANUAL",
+    ]);
+    expect(ofertas({ fundadorVagasRestantes: 3 })[0].detalhe).toContain("restam 3 vagas");
+    expect(ofertas({ fundadorVagasRestantes: 0 }).map((o) => o.oferta)).toEqual(["PRO_MENSAL", "PRO_ANUAL"]);
   });
 
   it("descreve cancelamento e pagamento pendente", () => {

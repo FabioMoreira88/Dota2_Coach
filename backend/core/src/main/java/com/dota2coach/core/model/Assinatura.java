@@ -164,6 +164,25 @@ public class Assinatura {
         this.atualizadaEm = agora;
     }
 
+    /**
+     * Plano dado à mão pelo admin (testes, parceiros, compensação), sem cobrança e sem renovação.
+     *
+     * @param fim até quando vale
+     */
+    public void concederManual(Plano novoPlano, Instant fim, Instant agora) {
+        this.plano = novoPlano;
+        this.status = StatusAssinatura.ATIVA;
+        this.provedor = "manual";
+        this.idExterno = null;
+        this.periodicidade = null;
+        this.inicio = agora;
+        this.fimPeriodo = fim;
+        this.renovacaoAutomatica = false;
+        this.canceladaEm = null;
+        this.reembolsadaEm = null;
+        this.atualizadaEm = agora;
+    }
+
     /** Pagamento devolvido e assinatura encerrada na hora (direito de arrependimento). */
     public void reembolsar(Instant agora) {
         this.reembolsadaEm = agora;

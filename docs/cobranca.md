@@ -46,8 +46,8 @@ Git: ficam só no `.env` do seu PC (teste) e no `.env` do servidor (real).
    recorrentes em BRL:
    - R$ 19,90 por mês → copie o id (`price_...`) para `STRIPE_PRECO_PRO_MENSAL`;
    - R$ 199 por ano → `STRIPE_PRECO_PRO_ANUAL`;
-   - Fundador R$ 14,90 por mês → `STRIPE_PRECO_FUNDADOR` (não aparece no site; a venda para os primeiros
-     assinantes entra junto com o admin e os cupons).
+   - Fundador R$ 14,90 por mês → `STRIPE_PRECO_FUNDADOR`. Aparece em Minha assinatura enquanto houver vaga
+     (`FUNDADOR_VAGAS`, padrão 100). Cada assinatura de Fundador que não acabou ocupa uma vaga; quem sai libera.
 3. **Chave secreta:** em *Developers > API keys*, crie uma *restricted key* com escrita em Checkout Sessions,
    Customer portal, Subscriptions e Refunds, e leitura em Charges e Prices. Vai em `STRIPE_SECRET_KEY`.
 4. **Webhook:** em *Developers > Webhooks > Add endpoint*:
@@ -62,6 +62,17 @@ Git: ficam só no `.env` do seu PC (teste) e no `.env` do servidor (real).
    ser cobrado de novo.
 7. **Recuperar pagamentos** (*Settings > Billing > Subscriptions and emails*): tentativas automáticas por até
    2 semanas e, no fim, cancelar a assinatura. O app dá 3 dias de Pro durante as tentativas.
+
+## Administração (/admin)
+
+Coloque o seu account id da Steam em `ADMIN_ACCOUNT_IDS` (vários separados por vírgula). Na página `/admin`:
+
+- números do lançamento: Pro e Fundador valendo, vagas de Fundador livres e reembolsos dos últimos 30 dias;
+- **plano dado à mão**: Pro ou Fundador por 1 a 400 dias, para testes, parceiros e compensação. Não cobra, não
+  renova e não tem primeira semana limitada. Quem paga pela Stripe não muda por aqui: para compensar, use um
+  cupom da Stripe (*Product catalog > Coupons*; o pagamento já aceita códigos promocionais).
+
+Quem não está na lista recebe 403 em todas as rotas `/api/v1/admin`.
 
 ## Testar no PC
 
