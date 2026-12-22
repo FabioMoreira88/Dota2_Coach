@@ -1,6 +1,6 @@
 # Imagem de produção da API (Spring Boot, Java 21).
 # Construa na pasta backend:  docker build -t dota2coach-api .
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 # Baixa as dependências antes de copiar o código, para o cache do Docker reaproveitar essa etapa.
 COPY .mvn .mvn
@@ -17,7 +17,7 @@ COPY . .
 RUN ./mvnw -B -q -pl api -am package -DskipTests \
     && cp api/target/api-*-SNAPSHOT.jar /app.jar
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN groupadd --system app && useradd --system --gid app --home /app app \
     && mkdir -p /data/gsi && chown app:app /data/gsi
 WORKDIR /app
