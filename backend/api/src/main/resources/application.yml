@@ -76,10 +76,36 @@ dota2coach:
     ai-daily-limit: ${AI_DAILY_LIMIT:5}
     # Teto do app inteiro por dia, somando todas as contas.
     ai-global-daily-limit: ${AI_GLOBAL_DAILY_LIMIT:200}
-    # Orçamento da IA em dólares por mês: por conta e do app inteiro (US$ 50 é o orçamento de R$ 300 do ADR 0003).
-    ai-user-monthly-budget-usd: ${AI_USER_MONTHLY_BUDGET_USD:1.5}
+    # Orçamento da IA do app inteiro, em dólares por mês. O teto de cada conta vem do plano (dota2coach.planos).
     ai-monthly-budget-usd: ${AI_MONTHLY_BUDGET_USD:50}
     threads: 2
+    # Diagnóstico do Raio-X com o Opus; comentário de partida com o Sonnet. Os dois são provedores do bloco coach.
+    coach-provider: claude
+    comment-provider: claude-sonnet
+  # O que cada plano libera por mês. Teto da IA em dólares, que segura o gasto se um texto sair mais longo: um
+  # diagnóstico do Opus custa uns US$ 0,11 e um comentário do Sonnet no máximo uns US$ 0,06.
+  planos:
+    gratis:
+      diagnosticos-mes: 1
+      comentarios-mes: 0
+      teto-ia-usd: 0.15
+      raio-x-mes: 5
+      gravacao: false
+    pro:
+      diagnosticos-mes: 4
+      comentarios-mes: 15
+      teto-ia-usd: 1.40
+      raio-x-mes: 60
+      gravacao: true
+    # Fundador: sem bloco próprio, libera o mesmo que o Pro.
+    carencia-dias: 3
+  # Cobrança do Pro pela Stripe. Sem a chave, a cobrança fica desligada. Passo a passo em docs/cobranca.md.
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    preco-pro-mensal: ${STRIPE_PRECO_PRO_MENSAL:}
+    preco-pro-anual: ${STRIPE_PRECO_PRO_ANUAL:}
+    preco-fundador: ${STRIPE_PRECO_FUNDADOR:}
   # Limite de requisições à API por minuto. Protege a cota da OpenDota e o servidor de quem martela a API.
   limites:
     enabled: ${RATE_LIMIT_ENABLED:true}
@@ -95,6 +121,14 @@ dota2coach:
         effort: high
         input-price-per-million: 4.0
         output-price-per-million: 20.0
+        read-timeout: 10m
+      claude-sonnet:
+        type: anthropic
+        api-key: ${ANTHROPIC_API_KEY:}
+        model: claude-sonnet-5-6
+        effort: high
+        input-price-per-million: 2.0
+        output-price-per-million: 10.0
         read-timeout: 10m
       gpt-oss-120b-groq:
         type: openai-compatible

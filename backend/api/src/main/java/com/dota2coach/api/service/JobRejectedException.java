@@ -10,6 +10,7 @@ public class JobRejectedException extends RuntimeException {
         POSITION_REQUIRED,
         ALREADY_RUNNING,
         AI_LIMIT_REACHED,
+        XRAY_LIMIT_REACHED,
         AI_UNAVAILABLE
     }
 

@@ -13,14 +13,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.dota2coach.api.config.JobProperties;
+import com.dota2coach.api.config.PlanoProperties;
+import com.dota2coach.api.config.PlanoProperties.Limites;
 import com.dota2coach.api.service.JobRejectedException.Reason;
 import com.dota2coach.core.enums.JobStatus;
 import com.dota2coach.core.enums.JobType;
+import com.dota2coach.core.enums.Plano;
+import com.dota2coach.core.enums.StatusAssinatura;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
+import com.dota2coach.core.model.Assinatura;
 import com.dota2coach.core.model.Job;
 import com.dota2coach.core.model.MatchReview;
 import com.dota2coach.core.model.XRayReport;
+import com.dota2coach.core.repository.AssinaturaRepository;
 import com.dota2coach.core.repository.JobRepository;
 import com.dota2coach.core.service.PlayerProfileService;
 import java.time.Clock;
@@ -49,6 +55,9 @@ class JobServiceTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private AssinaturaRepository assinaturas;
+
     private final PlayerProfileService profiles = mock(PlayerProfileService.class);
     private final XRayGenerationService xRays = mock(XRayGenerationService.class);
     private final MatchAnalysisService matches = mock(MatchAnalysisService.class);
@@ -57,10 +66,13 @@ class JobServiceTest {
 
     @BeforeEach
     void setUp() {
-        JobProperties props = new JobProperties(2, 3, 1.0, 5.0, ZoneId.of("America/Sao_Paulo"), null, null, null, "gsi");
-        service = new JobService(jobs, profiles, xRays, matches, coach,
-                new AiBudgetService(jdbc, props, Clock.fixed(NOW, ZoneOffset.UTC)), props, Runnable::run,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+        JobProperties props = new JobProperties(2, 3, 5.0, ZoneId.of("America/Sao_Paulo"), null, null, null, null, "gsi");
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        // Pro com teto de US$ 1 para o teste do orçamento; o Grátis fica com os padrões (1 diagnóstico, 5 Raio-X).
+        PlanoProperties planoProps = new PlanoProperties(null, new Limites(4, 15, 1.0, 60, true), null, null, null);
+        service = new JobService(jobs, profiles, xRays, matches, coach, new AiBudgetService(jdbc, props, clock),
+                new PlanoService(assinaturas, planoProps, clock), props, Runnable::run, clock);
+        assinaturas.save(new Assinatura(ACCOUNT, Plano.PRO, "manual", NOW.minusSeconds(86_400), null, false));
         when(profiles.position(ACCOUNT)).thenReturn(Optional.of(Position.MID));
         XRayReport report = mock(XRayReport.class);
         when(report.getId()).thenReturn(42L);
@@ -97,7 +109,10 @@ class JobServiceTest {
         assertThat(job.getStatus()).isEqualTo(JobStatus.DONE);
         assertThat(job.getMessage()).isEqualTo("Raio-X e diagnóstico prontos.");
         verify(xRays).diagnose(any(), eq("claude"), any());
-        assertThat(service.aiUsage(ACCOUNT)).isEqualTo(new JobService.AiUsage(2, 1));
+        assertThat(service.aiUsage(ACCOUNT).usedToday()).isEqualTo(1);
+        assertThat(service.aiUsage(ACCOUNT).diagnosesThisMonth()).isEqualTo(1);
+        assertThat(service.aiUsage(ACCOUNT).commentsThisMonth()).isZero();
+        assertThat(service.aiUsage(ACCOUNT).plano()).isEqualTo(Plano.PRO);
     }
 
     @Test
@@ -139,12 +154,116 @@ class JobServiceTest {
         service.startMatch(ACCOUNT, MATCH, null, false);
         service.startMatch(ACCOUNT, MATCH, null, true);
 
-        assertThat(service.aiUsage(ACCOUNT)).isEqualTo(new JobService.AiUsage(2, 2));
+        assertThat(service.aiUsage(ACCOUNT).usedToday()).isEqualTo(2);
+        assertThat(service.aiUsage(ACCOUNT).diagnosisRemaining()).isZero();
+        // O comentário de partida usa o Sonnet; o diagnóstico, o Opus.
+        verify(matches).comment(any(), eq("claude-sonnet"), any());
         assertThatThrownBy(() -> service.startXRay(ACCOUNT, true))
                 .isInstanceOfSatisfying(JobRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED));
         // Sem IA continua liberado.
         assertThat(reload(service.startXRay(ACCOUNT, false)).getStatus()).isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void primeiraSemanaDaAssinaturaPagaLiberaMenosEContaDesdeOPagamento() {
+        long nova = 777L;
+        when(profiles.position(nova)).thenReturn(Optional.of(Position.MID));
+        when(xRays.generate(eq(nova), any(), anyInt(), any())).thenReturn(
+                new XRayGenerationService.Generated(mock(XRayReport.class), null, null, 0));
+        // Usou o diagnóstico do Grátis antes de assinar: não conta na primeira semana do Pro.
+        Job antes = new Job(nova, JobType.RAIO_X, null, Position.MID, true, NOW.minusSeconds(7_200));
+        antes.done("ok", NOW);
+        jobs.save(antes);
+        Assinatura paga = new Assinatura(nova, Plano.PRO, "stripe", NOW.minusSeconds(3_600), null, true);
+        paga.sincronizar(Plano.PRO, StatusAssinatura.ATIVA, "stripe", "sub_1", "cus_1", "MENSAL",
+                NOW.minusSeconds(3_600), NOW.plusSeconds(30L * 86_400), true, null, NOW);
+        assinaturas.save(paga);
+
+        JobService.AiUsage uso = service.aiUsage(nova);
+        assertThat(uso.diagnosisLimit()).isEqualTo(1);
+        assertThat(uso.commentLimit()).isEqualTo(4);
+        assertThat(uso.diagnosesThisMonth()).isZero();
+        assertThat(uso.firstWeekUntil()).isEqualTo(NOW.minusSeconds(3_600).plusSeconds(7L * 86_400));
+
+        assertThat(reload(service.startXRay(nova, true)).getStatus()).isEqualTo(JobStatus.DONE);
+        assertThatThrownBy(() -> service.startXRay(nova, true))
+                .isInstanceOfSatisfying(JobRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED);
+                    assertThat(e.getMessage()).contains("primeira semana do Pro").contains("1 diagnóstico(s)");
+                });
+        // O Pro dado à mão (setUp) não tem primeira semana.
+        assertThat(service.aiUsage(ACCOUNT).firstWeekUntil()).isNull();
+        assertThat(service.aiUsage(ACCOUNT).diagnosisLimit()).isEqualTo(4);
+    }
+
+    @Test
+    void gratisTemUmUsoDoCoachPorMes() {
+        long gratis = 555L;
+        when(profiles.position(gratis)).thenReturn(Optional.of(Position.MID));
+        when(xRays.generate(eq(gratis), any(), anyInt(), any())).thenReturn(
+                new XRayGenerationService.Generated(mock(XRayReport.class), null, null, 0));
+        Job lastMonth = new Job(gratis, JobType.PARTIDA, MATCH, Position.MID, true,
+                Instant.parse("2026-11-30T12:00:00Z"));
+        lastMonth.done("ok", NOW);
+        jobs.save(lastMonth);
+
+        assertThat(service.aiUsage(gratis).plano()).isEqualTo(Plano.GRATIS);
+        assertThat(reload(service.startXRay(gratis, true)).getStatus()).isEqualTo(JobStatus.DONE);
+        assertThat(service.aiUsage(gratis).diagnosesThisMonth()).isEqualTo(1);
+        assertThatThrownBy(() -> service.startXRay(gratis, true))
+                .isInstanceOfSatisfying(JobRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED);
+                    assertThat(e.getMessage()).contains("1 diagnóstico(s)").contains("plano Grátis")
+                            .contains("Assine o Pro");
+                });
+        assertThat(reload(service.startXRay(gratis, false)).getStatus()).isEqualTo(JobStatus.DONE);
+        // O comentário de partida não está no Grátis; a análise sem ele continua liberada.
+        when(matches.analyze(anyLong(), anyLong(), any(), any(), any())).thenReturn(analyzed(true, false));
+        assertThatThrownBy(() -> service.startMatch(gratis, MATCH, null, true))
+                .isInstanceOfSatisfying(JobRejectedException.class,
+                        e -> assertThat(e.getMessage()).contains("não faz parte do plano Grátis"));
+        assertThat(reload(service.startMatch(gratis, MATCH, null, false)).getStatus()).isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void proTemQuinzeComentariosEQuatroDiagnosticosPorMes() {
+        for (int i = 0; i < 15; i++) {
+            Job done = new Job(ACCOUNT, JobType.PARTIDA, MATCH, Position.MID, true, NOW.minusSeconds(86_400L * 2));
+            done.done("ok", NOW);
+            jobs.save(done);
+        }
+        when(matches.analyze(anyLong(), anyLong(), any(), any(), any())).thenReturn(analyzed(true, false));
+
+        assertThatThrownBy(() -> service.startMatch(ACCOUNT, MATCH, null, true))
+                .isInstanceOfSatisfying(JobRejectedException.class,
+                        e -> assertThat(e.getMessage()).contains("15 comentário de partida(s)"));
+        // Os diagnósticos têm limite separado.
+        assertThat(service.aiUsage(ACCOUNT).diagnosisRemaining()).isEqualTo(2);
+        assertThat(reload(service.startXRay(ACCOUNT, true)).getStatus()).isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void gratisTemCincoRaioXPorMesSemContarAsFalhas() {
+        long gratis = 556L;
+        when(profiles.position(gratis)).thenReturn(Optional.of(Position.MID));
+        for (int i = 0; i < 5; i++) {
+            Job done = new Job(gratis, JobType.RAIO_X, null, Position.MID, false, NOW.minusSeconds(3600L * i));
+            done.done("ok", NOW);
+            jobs.save(done);
+        }
+        Job failed = new Job(gratis, JobType.RAIO_X, null, Position.MID, false, NOW);
+        failed.fail("erro", NOW);
+        jobs.save(failed);
+
+        assertThatThrownBy(() -> service.startXRay(gratis, false))
+                .isInstanceOfSatisfying(JobRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(Reason.XRAY_LIMIT_REACHED);
+                    assertThat(e.getMessage()).contains("5 Raio-X do plano Grátis");
+                });
+        // A análise de partida não conta como Raio-X.
+        when(matches.analyze(anyLong(), anyLong(), any(), any(), any())).thenReturn(analyzed(true, false));
+        assertThat(reload(service.startMatch(gratis, MATCH, null, false)).getStatus()).isEqualTo(JobStatus.DONE);
     }
 
     @Test

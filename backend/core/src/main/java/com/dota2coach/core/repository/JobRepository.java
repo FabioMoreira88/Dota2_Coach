@@ -1,6 +1,7 @@
 package com.dota2coach.core.repository;
 
 import com.dota2coach.core.enums.JobStatus;
+import com.dota2coach.core.enums.JobType;
 import com.dota2coach.core.model.Job;
 import java.time.Instant;
 import java.util.Collection;
@@ -18,6 +19,12 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 
     long countByAccountIdAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(long accountId, JobStatus status,
             Instant since);
+
+    long countByAccountIdAndTypeAndStatusNotAndCreatedAtGreaterThanEqual(long accountId, JobType type,
+            JobStatus status, Instant since);
+
+    long countByAccountIdAndTypeAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(long accountId, JobType type,
+            JobStatus status, Instant since);
 
     long countByUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(JobStatus status, Instant since);
 

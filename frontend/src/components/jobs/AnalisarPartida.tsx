@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { useAiUsage, useStartMatch } from "@/lib/api/jobs";
+import { aiRemaining, aiUsageNote, useAiUsage, useStartMatch } from "@/lib/api/jobs";
 import { POSITION_LABELS, POSITIONS, type Position } from "@/lib/labels";
+import { AssineOPro } from "./AssineOPro";
 import { JobProgress } from "./JobProgress";
 import { useCurrentJob } from "./useCurrentJob";
 
@@ -30,7 +31,7 @@ export function AnalisarPartida({
   const usage = useAiUsage();
   const start = useStartMatch();
   const { jobId, setStarted, anyRunning } = useCurrentJob("PARTIDA", matchId);
-  const remaining = usage.data?.remaining;
+  const remaining = aiRemaining(usage.data, "comment");
   const noAi = remaining === 0;
 
   return (
@@ -76,12 +77,9 @@ export function AnalisarPartida({
             className="accent-(--accent)"
           />
           Com comentário do coach
-          {remaining != null && (
-            <span className="text-muted">
-              {noAi ? "(limite de hoje atingido)" : `(usa 1 dos ${remaining} usos de hoje)`}
-            </span>
-          )}
+          {remaining != null && <span className="text-muted">{aiUsageNote(usage.data, "comment")}</span>}
         </label>
+        <AssineOPro usage={usage.data} show={noAi} />
         {start.isError && (
           <p role="alert" className="text-sm text-bad">
             {start.error.message}

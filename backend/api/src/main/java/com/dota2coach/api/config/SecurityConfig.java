@@ -58,6 +58,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/gsi").permitAll()
                         // O app de gravação não tem sessão: ele se identifica com o token dele (Bearer).
                         .requestMatchers("/api/v1/gravador/**").permitAll()
+                        // A Stripe não tem sessão: o aviso é conferido pela assinatura no cabeçalho.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/stripe/webhook").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
@@ -67,7 +69,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(csrfHandler)
-                        .ignoringRequestMatchers("/gsi", "/api/v1/gravador/**"))
+                        .ignoringRequestMatchers("/gsi", "/api/v1/gravador/**", "/api/v1/stripe/webhook"))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new JsonAuthenticationEntryPoint()))
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")

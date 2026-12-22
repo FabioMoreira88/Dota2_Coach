@@ -30,7 +30,41 @@ export function isActive(job: Job | undefined | null) {
   return job?.status === "QUEUED" || job?.status === "RUNNING";
 }
 
-/** Quantas vezes o coach (IA paga) ainda pode ser usado hoje. */
+/** Usos do coach que restam agora para o diagnóstico do Raio-X ou para o comentário de partida. */
+export function aiRemaining(usage: AiUsage | undefined, kind: "diagnosis" | "comment"): number | undefined {
+  return kind === "diagnosis" ? usage?.diagnosisRemaining : usage?.commentRemaining;
+}
+
+/**
+ * Texto ao lado da opção do coach: quantos usos restam, ou qual limite acabou (o do plano no mês ou o do dia).
+ * Vazio enquanto o uso não carregou.
+ */
+export function aiUsageNote(usage: AiUsage | undefined, kind: "diagnosis" | "comment"): string {
+  const remaining = aiRemaining(usage, kind);
+  if (usage == null || remaining == null) {
+    return "";
+  }
+  if (remaining > 0) {
+    return `(usa 1 dos ${remaining} que restam)`;
+  }
+  const limit = kind === "diagnosis" ? usage.diagnosisMonthlyLimit : usage.commentMonthlyLimit;
+  const used = kind === "diagnosis" ? usage.diagnosesThisMonth : usage.commentsThisMonth;
+  if (limit === 0) {
+    return "(faz parte do Pro)";
+  }
+  if (usage.firstWeekUntil && (used ?? 0) >= (limit ?? Infinity)) {
+    return "(limite da primeira semana)";
+  }
+  const monthly = (used ?? 0) >= (limit ?? Infinity);
+  return monthly ? `(limite do plano ${usage.planName} neste mês)` : "(limite de hoje atingido)";
+}
+
+/** Se os Raio-X do mês do plano já acabaram. */
+export function xrayLimitReached(usage: AiUsage | undefined): boolean {
+  return usage?.xrayMonthlyLimit != null && (usage.xraysThisMonth ?? 0) >= usage.xrayMonthlyLimit;
+}
+
+/** Plano da conta e quanto dele já foi usado: o coach (IA paga) no dia e no mês, e os Raio-X do mês. */
 export function useAiUsage(enabled = true) {
   return useQuery({
     queryKey: ["uso-ia"],

@@ -1,7 +1,9 @@
 package com.dota2coach.api.exception;
 
 import com.dota2coach.api.dto.response.ErrorResponse;
+import com.dota2coach.api.service.CobrancaException;
 import com.dota2coach.api.service.JobRejectedException;
+import com.dota2coach.api.service.PlanoInsuficienteException;
 import com.dota2coach.api.service.RecorderException;
 import com.dota2coach.api.service.RecordingNotConfiguredException;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
@@ -54,10 +56,29 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> jobRejected(JobRejectedException e) {
         HttpStatus status = switch (e.reason()) {
             case POSITION_REQUIRED, ALREADY_RUNNING -> HttpStatus.CONFLICT;
-            case AI_LIMIT_REACHED -> HttpStatus.TOO_MANY_REQUESTS;
+            case AI_LIMIT_REACHED, XRAY_LIMIT_REACHED -> HttpStatus.TOO_MANY_REQUESTS;
             case AI_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
         };
         return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
+    }
+
+    @ExceptionHandler(CobrancaException.class)
+    public ResponseEntity<ErrorResponse> cobranca(CobrancaException e) {
+        HttpStatus status = switch (e.reason()) {
+            case BILLING_UNAVAILABLE, PROVIDER_ERROR -> HttpStatus.SERVICE_UNAVAILABLE;
+            case ALREADY_SUBSCRIBED, NO_SUBSCRIPTION, REFUND_NOT_ALLOWED -> HttpStatus.CONFLICT;
+            case INVALID_SIGNATURE -> HttpStatus.BAD_REQUEST;
+        };
+        if (e.reason() == CobrancaException.Reason.PROVIDER_ERROR) {
+            log.warn("Stripe: {}", e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
+        }
+        return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
+    }
+
+    @ExceptionHandler(PlanoInsuficienteException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse planoInsuficiente(PlanoInsuficienteException e) {
+        return new ErrorResponse("PLAN_REQUIRED", e.getMessage());
     }
 
     @ExceptionHandler(RecordingNotConfiguredException.class)

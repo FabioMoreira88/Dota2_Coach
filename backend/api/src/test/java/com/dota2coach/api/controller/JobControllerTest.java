@@ -25,6 +25,7 @@ import com.dota2coach.collector.service.HeroItemsService;
 import com.dota2coach.collector.service.HeroPositionItemsService;
 import com.dota2coach.collector.service.MetaService;
 import com.dota2coach.core.enums.JobType;
+import com.dota2coach.core.enums.Plano;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.GameConstant;
@@ -171,13 +172,21 @@ class JobControllerTest {
 
     @Test
     void usoDaIaHoje() throws Exception {
-        when(jobs.aiUsage(ACCOUNT)).thenReturn(new JobService.AiUsage(5, 7));
+        when(jobs.aiUsage(ACCOUNT)).thenReturn(new JobService.AiUsage(Plano.GRATIS, 5, 7, 1, 1, 0, 0, 5, 2, null));
 
         mvc.perform(get("/api/v1/me/uso-ia").with(player()))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("GRATIS"))
+                .andExpect(jsonPath("$.planName").value("Grátis"))
                 .andExpect(jsonPath("$.dailyLimit").value(5))
                 .andExpect(jsonPath("$.usedToday").value(7))
-                .andExpect(jsonPath("$.remaining").value(0));
+                .andExpect(jsonPath("$.diagnosisMonthlyLimit").value(1))
+                .andExpect(jsonPath("$.diagnosesThisMonth").value(1))
+                .andExpect(jsonPath("$.diagnosisRemaining").value(0))
+                .andExpect(jsonPath("$.commentMonthlyLimit").value(0))
+                .andExpect(jsonPath("$.commentRemaining").value(0))
+                .andExpect(jsonPath("$.xrayMonthlyLimit").value(5))
+                .andExpect(jsonPath("$.xraysThisMonth").value(2));
     }
 
     @Test

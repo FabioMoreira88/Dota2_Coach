@@ -61,6 +61,13 @@ export function AccountMenu() {
           compact
         />
       </span>
+      <Link
+        href="/assinatura"
+        aria-current={pathname.startsWith("/assinatura") ? "page" : undefined}
+        className="rounded px-2 py-1 text-muted hover:bg-card hover:text-foreground aria-[current=page]:text-gold"
+      >
+        Assinatura
+      </Link>
       <button
         type="button"
         onClick={() => logout.mutate()}
