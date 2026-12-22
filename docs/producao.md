@@ -100,6 +100,64 @@ Na aba **Actions** do GitHub:
 Para cada versão nova, mescle os PRs e rode o **Deploy produção** de novo. O instalador só precisa ser
 gerado de novo quando o app de gravação mudar.
 
+## 7. Endurecer o servidor (antes de abrir aos usuários)
+
+Faça isso **depois** de conseguir entrar no servidor com uma chave SSH, senão você pode ficar trancado
+para fora. A ideia é: ninguém entra como `root` e ninguém entra com senha, só com chave.
+
+**No seu PC (PowerShell)**, crie a sua chave pessoal de administrador (diferente da chave do deploy):
+
+```powershell
+ssh-keygen -t ed25519 -f $HOME\.ssh\dota2coach_admin
+Get-Content $HOME\.ssh\dota2coach_admin.pub      # chave pública: vai para o servidor
+```
+
+**No servidor, ainda como `root`**, crie o seu usuário administrador e cole a chave pública:
+
+```bash
+adduser --gecos "" admin                          # escolha uma senha forte: ela vale só para o sudo
+usermod -aG sudo admin
+mkdir -p /home/admin/.ssh
+nano /home/admin/.ssh/authorized_keys             # cole a linha que começa com ssh-ed25519
+chown -R admin:admin /home/admin/.ssh && chmod 700 /home/admin/.ssh && chmod 600 /home/admin/.ssh/authorized_keys
+```
+
+**Abra um segundo PowerShell** e confira que entra com a chave, sem fechar o primeiro:
+
+```powershell
+ssh -i $HOME\.ssh\dota2coach_admin admin@IP_DO_VPS
+sudo whoami                                       # deve responder root
+```
+
+Só depois disso, **no servidor**, desligue o login de `root` e o login por senha, e ligue as atualizações
+de segurança automáticas e o bloqueio de quem erra a senha muitas vezes:
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/99-dota2coach.conf > /dev/null <<'CONF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+CONF
+sudo sshd -t && sudo systemctl restart ssh        # o sshd -t confere o arquivo antes de reiniciar
+
+sudo apt update && sudo apt install -y unattended-upgrades fail2ban
+sudo dpkg-reconfigure -plow unattended-upgrades    # responda "Yes"
+sudo systemctl enable --now fail2ban               # já vem protegendo o SSH
+```
+
+Confira de novo, num terceiro PowerShell, que `ssh -i $HOME\.ssh\dota2coach_admin admin@IP_DO_VPS` ainda entra
+e que `ssh root@IP_DO_VPS` é recusado.
+
+Também vale:
+
+- **Limite de gasto da IA**: no console da Anthropic, em *Billing*, defina um limite mensal. O app já tem o
+  limite por conta (`AI_DAILY_LIMIT`) e o teto do app inteiro por dia (`AI_GLOBAL_DAILY_LIMIT`), mas o limite no
+  console é a última barreira.
+- **Portas**: o Docker abre portas por fora do `ufw`. Por isso, no `docker-compose.yml` de produção, só o Caddy
+  publica portas (80 e 443). Não acrescente `ports:` no banco nem na API.
+- **Backup fora do servidor**: o backup diário fica em `/opt/dota2coach/backups`, no mesmo VPS. Se o servidor
+  se perder, o backup vai junto. Copie de tempos em tempos para outro lugar (veja "Dia a dia no servidor").
+
 ## Dia a dia no servidor
 
 ```bash
