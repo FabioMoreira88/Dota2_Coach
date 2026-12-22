@@ -1120,6 +1120,14 @@ export interface components {
             piercesImmunity?: boolean;
             dispellable?: string;
         };
+        AbilityInteractions: {
+            ready?: boolean;
+            /** Format: int32 */
+            loaded?: number;
+            /** Format: int32 */
+            total?: number;
+            skills?: components["schemas"]["AbilityInteraction"][];
+        };
         ItemCard: {
             /** Format: int32 */
             id?: number;
@@ -2736,7 +2744,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AbilityInteraction"][];
+                    "*/*": components["schemas"]["AbilityInteractions"];
                 };
             };
             /** @description Bad Request */

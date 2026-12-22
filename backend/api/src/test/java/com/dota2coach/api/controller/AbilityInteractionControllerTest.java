@@ -11,6 +11,7 @@ import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.collector.service.AbilityInteractionService;
 import com.dota2coach.core.model.SteamId;
 import com.dota2coach.core.model.game.AbilityInteraction;
+import com.dota2coach.core.model.game.AbilityInteractions;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,15 +34,15 @@ class AbilityInteractionControllerTest {
 
     @Test
     void listaAsSkills() throws Exception {
-        when(interactions.all()).thenReturn(List.of(new AbilityInteraction(14, "pudge", "Pudge", "pudge_dismember",
-                "Desmembrar", true, "magical", true, "strong")));
+        when(interactions.all()).thenReturn(new AbilityInteractions(true, 1, 1, List.of(new AbilityInteraction(14,
+                "pudge", "Pudge", "pudge_dismember", "Desmembrar", true, "magical", true, "strong"))));
 
         mvc.perform(get("/api/v1/jogo/skills").with(authentication(UsernamePasswordAuthenticationToken.authenticated(
                         new SteamPrincipal(SteamId.fromAccountId(34839344L).steamId64()), null,
                         List.of(new SimpleGrantedAuthority("ROLE_PLAYER"))))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].piercesImmunity").value(true))
-                .andExpect(jsonPath("$[0].dispellable").value("strong"));
+                .andExpect(jsonPath("$.skills[0].piercesImmunity").value(true))
+                .andExpect(jsonPath("$.skills[0].dispellable").value("strong"));
     }
 
     @Test

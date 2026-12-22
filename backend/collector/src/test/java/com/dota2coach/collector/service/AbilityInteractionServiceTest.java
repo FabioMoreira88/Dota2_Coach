@@ -8,10 +8,12 @@ import static org.mockito.Mockito.when;
 
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.model.game.AbilityInteraction;
+import com.dota2coach.core.model.game.AbilityInteractions;
 import com.dota2coach.core.model.game.HeroAbility;
 import com.dota2coach.core.model.game.HeroCard;
 import com.dota2coach.core.model.game.HeroDetail;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -37,14 +39,24 @@ class AbilityInteractionServiceTest {
                 List.of())));
         when(guide.hero(2)).thenThrow(new ExternalServiceUnavailableException("Valve", new RuntimeException()));
         when(guide.hero(3)).thenReturn(Optional.empty());
-        AbilityInteractionService service =
-                new AbilityInteractionService(guide, Caffeine.newBuilder().<String, List<AbilityInteraction>>build());
+        List<Runnable> queued = new ArrayList<>();
+        AbilityInteractionService service = new AbilityInteractionService(guide,
+                Caffeine.newBuilder().<String, List<AbilityInteraction>>build(), queued::add);
 
-        List<AbilityInteraction> all = service.all();
+        AbilityInteractions pending = service.all();
+        assertThat(pending.ready()).isFalse();
+        assertThat(pending.skills()).isEmpty();
         service.all();
+        assertThat(queued).hasSize(1);
 
-        assertThat(all).containsExactly(new AbilityInteraction(14, "pudge", "pudge", "pudge_dismember",
+        queued.getFirst().run();
+        AbilityInteractions all = service.all();
+
+        assertThat(all.ready()).isTrue();
+        assertThat(all.loaded()).isEqualTo(1);
+        assertThat(all.skills()).containsExactly(new AbilityInteraction(14, "pudge", "pudge", "pudge_dismember",
                 "PUDGE_DISMEMBER", false, "magical", true, "strong"));
+        assertThat(queued).hasSize(1);
         verify(guide, times(1)).heroes();
     }
 }
