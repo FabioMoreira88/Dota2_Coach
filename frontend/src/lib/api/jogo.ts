@@ -98,3 +98,24 @@ export function useHeroMatchups(heroId: number) {
     },
   });
 }
+
+export type HeroHistory = components["schemas"]["HeroHistory"];
+export type PatchChange = components["schemas"]["PatchChange"];
+
+/** Quantas mudanças o herói teve em cada patch desde o 7.06d. Só muda com patch. */
+export function useHeroHistory(heroId: number) {
+  return useQuery({
+    queryKey: ["jogo", "heroi", heroId, "historia"],
+    enabled: Number.isFinite(heroId) && heroId > 0,
+    ...PATCH,
+    queryFn: async (): Promise<HeroHistory> => {
+      const { data, response } = await api.GET("/api/v1/jogo/herois/{heroId}/historia", {
+        params: { path: { heroId } },
+      });
+      if (!data) {
+        throw new Error(`Falha ao carregar a história do herói (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}
