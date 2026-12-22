@@ -6,6 +6,7 @@ import com.dota2coach.collector.client.stratz.StratzClient;
 import com.dota2coach.collector.client.valve.ValveDatafeedClient;
 import com.dota2coach.collector.service.GameConstantsService;
 import com.dota2coach.collector.service.GameGuideService;
+import com.dota2coach.collector.service.HeroComparisonService;
 import com.dota2coach.collector.service.HeroHistoryService;
 import com.dota2coach.collector.service.HeroItemsService;
 import com.dota2coach.collector.service.HeroMatchupService;
@@ -21,12 +22,14 @@ import com.dota2coach.collector.support.RequestRateLimiter;
 import com.dota2coach.collector.support.Sleeper;
 import com.dota2coach.core.model.CurrentMeta;
 import com.dota2coach.core.model.GameConstant;
+import com.dota2coach.core.model.HeroBenchmark;
 import com.dota2coach.core.model.HeroItemBuild;
 import com.dota2coach.core.model.HeroPositionShare;
 import com.dota2coach.core.model.MatchLobbyRank;
 import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerHero;
 import com.dota2coach.core.model.PlayerSummary;
+import com.dota2coach.core.model.game.HeroComparison;
 import com.dota2coach.core.model.game.HeroDetail;
 import com.dota2coach.core.model.game.HeroHistory;
 import com.dota2coach.core.model.game.HeroMatchupsView;
@@ -168,6 +171,16 @@ public class CollectorConfig {
                         .<Integer, List<HeroPositionShare>>build(),
                 Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1_000)
                         .<String, HeroItemBuild>build());
+    }
+
+    /** O jogador num herói comparado com os percentis públicos dele, para a aba Jogo. */
+    @Bean
+    public HeroComparisonService heroComparisonService(OpenDotaClient client) {
+        return new HeroComparisonService(client,
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(200)
+                        .<Integer, HeroBenchmark>build(),
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(10)).maximumSize(10_000)
+                        .<HeroComparisonService.Key, HeroComparison>build());
     }
 
     /** O que mudou em cada herói patch a patch, para a aba Jogo. */

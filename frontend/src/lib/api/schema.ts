@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/herois/{heroId}/comparacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/evolucao": {
         parameters: {
             query?: never;
@@ -921,6 +937,29 @@ export interface components {
             percentRank?: number;
             /** Format: int32 */
             analyzed?: number;
+        };
+        HeroComparison: {
+            /** Format: int32 */
+            heroId?: number;
+            /** Format: int32 */
+            games?: number;
+            metrics?: components["schemas"]["Metric"][];
+        };
+        Metric: {
+            key?: string;
+            label?: string;
+            higherIsBetter?: boolean;
+            /** Format: double */
+            yours?: number;
+            /** Format: double */
+            percentile?: number;
+            curve?: components["schemas"]["Point"][];
+        };
+        Point: {
+            /** Format: double */
+            percentile?: number;
+            /** Format: double */
+            value?: number;
         };
         EvolutionResponse: {
             xRays?: components["schemas"]["XRayPoint"][];
@@ -2356,6 +2395,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyHeroResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    comparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                heroId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroComparison"];
                 };
             };
             /** @description Bad Request */

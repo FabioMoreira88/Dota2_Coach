@@ -20,6 +20,7 @@ import { ItensContraHeroi } from "./ItensContraHeroi";
 import { Complexidade, IconeAtributo } from "./Marcas";
 import { NavJogo } from "./NavJogo";
 import { Skills } from "./Skills";
+import { VoceVsMedia } from "./VoceVsMedia";
 
 /** Página de um herói da aba Jogo: atributos, skills com vídeo e talentos. */
 export function HeroiPagina() {
@@ -86,6 +87,8 @@ function Heroi({ d }: { d: HeroDetail }) {
           <SeuHeroi heroId={h?.id ?? 0} />
         </div>
       </header>
+
+      <VoceVsMedia heroId={h?.id ?? 0} heroName={h?.name ?? ""} />
 
       <Card title="Atributos">
         <Atributos d={d} />
