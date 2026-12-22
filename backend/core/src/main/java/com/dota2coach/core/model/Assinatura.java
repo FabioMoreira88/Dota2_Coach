@@ -38,6 +38,14 @@ public class Assinatura {
     @Column(name = "id_externo", length = 100)
     private String idExterno;
 
+    /** Cliente no provedor de pagamento, para abrir a página de gerenciamento dele. */
+    @Column(name = "cliente_externo", length = 100)
+    private String clienteExterno;
+
+    /** MENSAL ou ANUAL; vazio no Pro dado à mão. */
+    @Column(name = "periodicidade", length = 10)
+    private String periodicidade;
+
     @Column(name = "inicio", nullable = false)
     private Instant inicio;
 
@@ -108,8 +116,35 @@ public class Assinatura {
         return atualizadaEm;
     }
 
+    public String getClienteExterno() {
+        return clienteExterno;
+    }
+
+    public String getPeriodicidade() {
+        return periodicidade;
+    }
+
     public void setIdExterno(String idExterno) {
         this.idExterno = idExterno;
+    }
+
+    /**
+     * Copia o estado que o provedor de pagamento informou. O provedor é a fonte da verdade: cada aviso dele traz a
+     * assinatura inteira, então aplicar o mesmo aviso duas vezes não muda nada.
+     */
+    public void sincronizar(Plano plano, StatusAssinatura status, String provedor, String idExterno,
+            String clienteExterno, String periodicidade, Instant fimPeriodo, boolean renovacaoAutomatica,
+            Instant canceladaEm, Instant agora) {
+        this.plano = plano;
+        this.status = status;
+        this.provedor = provedor;
+        this.idExterno = idExterno;
+        this.clienteExterno = clienteExterno;
+        this.periodicidade = periodicidade;
+        this.fimPeriodo = fimPeriodo;
+        this.renovacaoAutomatica = renovacaoAutomatica;
+        this.canceladaEm = canceladaEm;
+        this.atualizadaEm = agora;
     }
 
     public void mudarStatus(StatusAssinatura novo, Instant agora) {

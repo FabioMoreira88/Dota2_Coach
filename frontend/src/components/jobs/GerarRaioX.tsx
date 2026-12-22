@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Medalhao } from "@/components/raio-x/Icones";
 import { Card } from "@/components/ui/Card";
 import { aiRemaining, aiUsageNote, useAiUsage, useStartXRay, xrayLimitReached } from "@/lib/api/jobs";
+import { AssineOPro } from "./AssineOPro";
 import { JobProgress } from "./JobProgress";
 import { useCurrentJob } from "./useCurrentJob";
 
@@ -50,6 +51,7 @@ export function GerarRaioX({ first }: { first: boolean }) {
             libera de novo.
           </p>
         )}
+        <AssineOPro usage={usage.data} show={noAi || noXray} />
         {start.isError && (
           <p role="alert" className="text-sm text-bad">
             {start.error.message}

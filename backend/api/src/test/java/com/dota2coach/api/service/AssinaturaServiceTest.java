@@ -1,0 +1,199 @@
+package com.dota2coach.api.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.dota2coach.api.config.AppProperties;
+import com.dota2coach.api.config.PlanoProperties;
+import com.dota2coach.api.config.StripeProperties;
+import com.dota2coach.api.service.AssinaturaService.Oferta;
+import com.dota2coach.api.service.CobrancaException.Reason;
+import com.dota2coach.core.enums.Plano;
+import com.dota2coach.core.enums.StatusAssinatura;
+import com.dota2coach.core.model.Assinatura;
+import com.dota2coach.core.repository.AssinaturaRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+
+/** Assinatura pela Stripe com o banco de verdade (H2 com as migrações) e a Stripe trocada por um mock. */
+@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+class AssinaturaServiceTest {
+
+    private static final long ACCOUNT = 34839344L;
+    private static final Instant NOW = Instant.parse("2026-12-22T15:00:00Z");
+    private static final long FIM = NOW.getEpochSecond() + 30L * 86_400;
+    private static final String SEGREDO = "whsec_teste";
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Autowired
+    private AssinaturaRepository assinaturas;
+
+    private final StripeGateway stripe = mock(StripeGateway.class);
+    private AssinaturaService service;
+    private PlanoService planos;
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        planos = new PlanoService(assinaturas, new PlanoProperties(null, null, null, null), clock);
+        service = criar(new StripeProperties("sk_test_x", SEGREDO, null, "price_mensal", "price_anual",
+                "price_fundador", null), clock);
+    }
+
+    private AssinaturaService criar(StripeProperties props, Clock clock) {
+        return new AssinaturaService(assinaturas, planos, stripe, props,
+                new AppProperties(null, "https://app.exemplo.com.br/"), JSON, clock);
+    }
+
+    private static JsonNode sub(String status, boolean cancelaNoFim, String preco) throws Exception {
+        return JSON.readTree("""
+                {"id":"sub_1","customer":"cus_1","status":"%s","cancel_at_period_end":%s,"canceled_at":null,
+                 "metadata":{"account_id":"%d"},
+                 "items":{"data":[{"price":{"id":"%s"},"current_period_end":%d}]}}"""
+                .formatted(status, cancelaNoFim, ACCOUNT, preco, FIM));
+    }
+
+    private void aviso(String tipo, String objeto) {
+        String corpo = "{\"type\":\"" + tipo + "\",\"data\":{\"object\":" + objeto + "}}";
+        service.processarAviso(corpo, StripeWebhookVerifierTest.cabecalho(corpo, SEGREDO, NOW.getEpochSecond()));
+    }
+
+    @Test
+    void checkoutAbreAPaginaDaStripeComOPrecoEAVolta() {
+        when(stripe.criarCheckout(anyString(), anyLong(), any(), anyString(), anyString()))
+                .thenReturn("https://checkout.stripe.com/c/pay/cs_1");
+
+        assertThat(service.checkout(ACCOUNT, Oferta.PRO_ANUAL)).isEqualTo("https://checkout.stripe.com/c/pay/cs_1");
+        verify(stripe).criarCheckout(eq("price_anual"), eq(ACCOUNT), isNull(),
+                eq("https://app.exemplo.com.br/assinatura?pagamento=ok"), eq("https://app.exemplo.com.br/assinatura"));
+    }
+
+    @Test
+    void semAChaveACobrancaFicaDesligada() {
+        AssinaturaService desligado = criar(new StripeProperties(null, null, null, null, null, null, null),
+                Clock.fixed(NOW, ZoneOffset.UTC));
+
+        assertThat(desligado.situacao(ACCOUNT).cobrancaLigada()).isFalse();
+        assertThatThrownBy(() -> desligado.checkout(ACCOUNT, Oferta.PRO_MENSAL))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.BILLING_UNAVAILABLE));
+        verify(stripe, never()).criarCheckout(anyString(), anyLong(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void pagamentoConfirmadoLiberaOProAteOFimDoPeriodo() throws Exception {
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("active", false, "price_mensal"));
+
+        aviso("checkout.session.completed",
+                "{\"subscription\":\"sub_1\",\"customer\":\"cus_1\",\"client_reference_id\":\"" + ACCOUNT + "\"}");
+
+        Assinatura a = assinaturas.findById(ACCOUNT).orElseThrow();
+        assertThat(a.getPlano()).isEqualTo(Plano.PRO);
+        assertThat(a.getStatus()).isEqualTo(StatusAssinatura.ATIVA);
+        assertThat(a.getProvedor()).isEqualTo("stripe");
+        assertThat(a.getIdExterno()).isEqualTo("sub_1");
+        assertThat(a.getClienteExterno()).isEqualTo("cus_1");
+        assertThat(a.getPeriodicidade()).isEqualTo("MENSAL");
+        assertThat(a.getFimPeriodo()).isEqualTo(Instant.ofEpochSecond(FIM));
+        assertThat(a.isRenovacaoAutomatica()).isTrue();
+        assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.PRO);
+
+        // Quem já assina vai para o portal, não para uma segunda assinatura.
+        assertThatThrownBy(() -> service.checkout(ACCOUNT, Oferta.PRO_MENSAL))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.ALREADY_SUBSCRIBED));
+        when(stripe.criarPortal("cus_1", "https://app.exemplo.com.br/assinatura")).thenReturn("https://portal");
+        assertThat(service.portal(ACCOUNT)).isEqualTo("https://portal");
+    }
+
+    @Test
+    void cancelarARenovacaoMantemOProAteOFimEDepoisEncerra() throws Exception {
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("active", true, "price_anual"));
+        aviso("customer.subscription.updated", sub("active", true, "price_anual").toString());
+
+        Assinatura a = assinaturas.findById(ACCOUNT).orElseThrow();
+        assertThat(a.getStatus()).isEqualTo(StatusAssinatura.CANCELADA);
+        assertThat(a.isRenovacaoAutomatica()).isFalse();
+        assertThat(a.getPeriodicidade()).isEqualTo("ANUAL");
+        assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.PRO);
+
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("canceled", false, "price_anual"));
+        aviso("customer.subscription.deleted", "{\"id\":\"sub_1\",\"metadata\":{}}");
+
+        assertThat(assinaturas.findById(ACCOUNT).orElseThrow().getStatus()).isEqualTo(StatusAssinatura.ENCERRADA);
+        assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.GRATIS);
+    }
+
+    @Test
+    void avisoUsaOEstadoAtualDaStripeEPagamentoFalhoViraPendente() throws Exception {
+        // O aviso diz "active", mas a Stripe agora diz "past_due": vale o que a Stripe diz agora.
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("past_due", false, "price_fundador"));
+        aviso("customer.subscription.updated", sub("active", false, "price_fundador").toString());
+
+        Assinatura a = assinaturas.findById(ACCOUNT).orElseThrow();
+        assertThat(a.getPlano()).isEqualTo(Plano.FUNDADOR);
+        assertThat(a.getStatus()).isEqualTo(StatusAssinatura.PAGAMENTO_PENDENTE);
+    }
+
+    @Test
+    void precoDesconhecidoEPrimeiroPagamentoIncompletoNaoMudamNada() throws Exception {
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("active", false, "price_outro"));
+        aviso("customer.subscription.created", sub("active", false, "price_outro").toString());
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("incomplete", false, "price_mensal"));
+        aviso("customer.subscription.created", sub("incomplete", false, "price_mensal").toString());
+
+        assertThat(assinaturas.findById(ACCOUNT)).isEmpty();
+    }
+
+    @Test
+    void periodoNoFormatoAntigoDaApi() throws Exception {
+        JsonNode antigo = JSON.readTree("""
+                {"id":"sub_1","customer":"cus_1","status":"active","cancel_at_period_end":false,
+                 "current_period_end":%d,"metadata":{"account_id":"%d"},
+                 "items":{"data":[{"price":{"id":"price_mensal"}}]}}""".formatted(FIM, ACCOUNT));
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(antigo);
+        aviso("customer.subscription.updated", antigo.toString());
+
+        assertThat(assinaturas.findById(ACCOUNT).orElseThrow().getFimPeriodo()).isEqualTo(Instant.ofEpochSecond(FIM));
+    }
+
+    @Test
+    void avisoSemAssinaturaValidaERecusado() {
+        String corpo = "{\"type\":\"customer.subscription.updated\",\"data\":{\"object\":{\"id\":\"sub_1\"}}}";
+        assertThatThrownBy(() -> service.processarAviso(corpo, "t=1,v1=00"))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.INVALID_SIGNATURE));
+        verify(stripe, never()).buscarAssinatura(anyString());
+    }
+
+    @Test
+    void excluirAContaCancelaNaStripeNaHora() throws Exception {
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("active", false, "price_mensal"));
+        aviso("customer.subscription.created", sub("active", false, "price_mensal").toString());
+
+        service.cancelarAoExcluirConta(ACCOUNT);
+        verify(stripe).cancelarAgora("sub_1");
+
+        // Pro dado à mão não passa pela Stripe.
+        service.cancelarAoExcluirConta(1L);
+        assinaturas.save(new Assinatura(2L, Plano.PRO, "manual", NOW, null, false));
+        service.cancelarAoExcluirConta(2L);
+        verify(stripe).cancelarAgora(anyString());
+    }
+}

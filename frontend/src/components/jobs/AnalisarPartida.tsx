@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { aiRemaining, aiUsageNote, useAiUsage, useStartMatch } from "@/lib/api/jobs";
 import { POSITION_LABELS, POSITIONS, type Position } from "@/lib/labels";
+import { AssineOPro } from "./AssineOPro";
 import { JobProgress } from "./JobProgress";
 import { useCurrentJob } from "./useCurrentJob";
 
@@ -78,6 +79,7 @@ export function AnalisarPartida({
           Com comentário do coach
           {remaining != null && <span className="text-muted">{aiUsageNote(usage.data, "comment")}</span>}
         </label>
+        <AssineOPro usage={usage.data} show={noAi} />
         {start.isError && (
           <p role="alert" className="text-sm text-bad">
             {start.error.message}

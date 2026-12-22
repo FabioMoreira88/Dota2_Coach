@@ -99,6 +99,13 @@ dota2coach:
       gravacao: true
     # Fundador: sem bloco próprio, libera o mesmo que o Pro.
     carencia-dias: 3
+  # Cobrança do Pro pela Stripe. Sem a chave, a cobrança fica desligada. Passo a passo em docs/cobranca.md.
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    preco-pro-mensal: ${STRIPE_PRECO_PRO_MENSAL:}
+    preco-pro-anual: ${STRIPE_PRECO_PRO_ANUAL:}
+    preco-fundador: ${STRIPE_PRECO_FUNDADOR:}
   # Limite de requisições à API por minuto. Protege a cota da OpenDota e o servidor de quem martela a API.
   limites:
     enabled: ${RATE_LIMIT_ENABLED:true}
