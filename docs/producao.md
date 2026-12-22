@@ -100,6 +100,64 @@ Na aba **Actions** do GitHub:
 Para cada versão nova, mescle os PRs e rode o **Deploy produção** de novo. O instalador só precisa ser
 gerado de novo quando o app de gravação mudar.
 
+## 7. Endurecer o servidor (antes de abrir aos usuários)
+
+Faça isso **depois** de conseguir entrar no servidor com uma chave SSH, senão você pode ficar trancado
+para fora. A ideia é: ninguém entra como `root` e ninguém entra com senha, só com chave.
+
+**No seu PC (PowerShell)**, crie a sua chave pessoal de administrador (diferente da chave do deploy):
+
+```powershell
+ssh-keygen -t ed25519 -f $HOME\.ssh\dota2coach_admin
+Get-Content $HOME\.ssh\dota2coach_admin.pub      # chave pública: vai para o servidor
+```
+
+**No servidor, ainda como `root`**, crie o seu usuário administrador e cole a chave pública:
+
+```bash
+adduser --gecos "" admin                          # escolha uma senha forte: ela vale só para o sudo
+usermod -aG sudo admin
+mkdir -p /home/admin/.ssh
+nano /home/admin/.ssh/authorized_keys             # cole a linha que começa com ssh-ed25519
+chown -R admin:admin /home/admin/.ssh && chmod 700 /home/admin/.ssh && chmod 600 /home/admin/.ssh/authorized_keys
+```
+
+**Abra um segundo PowerShell** e confira que entra com a chave, sem fechar o primeiro:
+
+```powershell
+ssh -i $HOME\.ssh\dota2coach_admin admin@IP_DO_VPS
+sudo whoami                                       # deve responder root
+```
+
+Só depois disso, **no servidor**, desligue o login de `root` e o login por senha, e ligue as atualizações
+de segurança automáticas e o bloqueio de quem erra a senha muitas vezes:
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/99-dota2coach.conf > /dev/null <<'CONF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+CONF
+sudo sshd -t && sudo systemctl restart ssh        # o sshd -t confere o arquivo antes de reiniciar
+
+sudo apt update && sudo apt install -y unattended-upgrades fail2ban
+sudo dpkg-reconfigure -plow unattended-upgrades    # responda "Yes"
+sudo systemctl enable --now fail2ban               # já vem protegendo o SSH
+```
+
+Confira de novo, num terceiro PowerShell, que `ssh -i $HOME\.ssh\dota2coach_admin admin@IP_DO_VPS` ainda entra
+e que `ssh root@IP_DO_VPS` é recusado.
+
+Também vale:
+
+- **Limite de gasto da IA**: no console da Anthropic, em *Billing*, defina um limite mensal. O app já tem o
+  limite por conta (`AI_DAILY_LIMIT`) e o teto do app inteiro por dia (`AI_GLOBAL_DAILY_LIMIT`), mas o limite no
+  console é a última barreira.
+- **Portas**: o Docker abre portas por fora do `ufw`. Por isso, no `docker-compose.yml` de produção, só o Caddy
+  publica portas (80 e 443). Não acrescente `ports:` no banco nem na API.
+- **Backup fora do servidor**: o backup diário fica em `/opt/dota2coach/backups`, no mesmo VPS. Se o servidor
+  se perder, o backup vai junto. Copie de tempos em tempos para outro lugar (veja "Dia a dia no servidor").
+
 ## Dia a dia no servidor
 
 ```bash
@@ -120,6 +178,50 @@ gunzip -c backups/dota2coach-AAAA-MM-DD_HHMM.sql.gz | \
 docker compose --env-file .env start api
 ```
 
-Os backups ficam no próprio VPS. Para não perder tudo se o servidor sumir, copie a pasta `backups` de
-vez em quando para fora (ou ative o backup/snapshot do provedor do VPS). As gravações das partidas
-ficam no volume Docker `gravacoes` e não entram no `pg_dump`; o snapshot do provedor cobre as duas coisas.
+Os backups ficam no próprio VPS e, com o passo abaixo, também numa cópia criptografada fora dele. As gravações
+das partidas ficam no volume Docker `gravacoes` e não entram no `pg_dump`; o snapshot do provedor do VPS cobre
+as duas coisas.
+
+### Backup fora do servidor
+
+O contêiner `backup-fora` manda, a cada 6 horas, os backups novos para um armazenamento compatível com S3, e lá
+apaga os com mais de 30 dias. Antes de sair do servidor, nomes e conteúdo são criptografados com a
+`BACKUP_FORA_SENHA`. Ele fica parado até você preencher o `.env`.
+
+**Cloudflare R2** (10 GB grátis, sem custo para baixar):
+
+1. Em <https://dash.cloudflare.com>, abra **R2 Object Storage** e crie um bucket, ex.: `dota2coach-backup`.
+2. Em **R2 > Manage API tokens**, crie um token com permissão **Object Read & Write** só para esse bucket.
+3. A Cloudflare mostra o *Access Key ID*, o *Secret Access Key* e o endpoint
+   (`https://<id da conta>.r2.cloudflarestorage.com`). Copie direto para o `.env` do servidor, não para o chat.
+
+**Backblaze B2**: crie um bucket privado e uma *Application Key* só para ele. O endpoint é o *S3 Endpoint* do
+bucket, com `https://` na frente.
+
+No servidor:
+
+```bash
+openssl rand -base64 32                           # gera a BACKUP_FORA_SENHA
+nano /opt/dota2coach/.env                         # preencha BACKUP_FORA_ENDPOINT, _BUCKET, _CHAVE_ID,
+                                                  # _CHAVE_SECRETA e _SENHA
+cd /opt/dota2coach
+docker compose --env-file .env up -d backup-fora
+docker compose --env-file .env logs -f backup-fora  # deve aparecer "backup fora do VPS ok"
+```
+
+**Guarde a `BACKUP_FORA_SENHA` também fora do servidor**, por exemplo num gerenciador de senhas. Sem ela, as
+cópias não abrem.
+
+Para restaurar uma cópia de fora, num servidor novo com o `.env` preenchido:
+
+```bash
+cd /opt/dota2coach
+docker compose --env-file .env run --rm --entrypoint sh -v "$PWD/backups:/restaurar" backup-fora -c \
+  'export RCLONE_CONFIG_NUVEM_TYPE=s3 RCLONE_CONFIG_NUVEM_PROVIDER=Other RCLONE_CONFIG_NUVEM_REGION=auto \
+     RCLONE_CONFIG_NUVEM_ENDPOINT="$BACKUP_FORA_ENDPOINT" RCLONE_CONFIG_NUVEM_ACCESS_KEY_ID="$BACKUP_FORA_CHAVE_ID" \
+     RCLONE_CONFIG_NUVEM_SECRET_ACCESS_KEY="$BACKUP_FORA_CHAVE_SECRETA" RCLONE_CONFIG_COFRE_TYPE=crypt \
+     RCLONE_CONFIG_COFRE_REMOTE="nuvem:$BACKUP_FORA_BUCKET/dota2coach" \
+     RCLONE_CONFIG_COFRE_PASSWORD="$(rclone obscure "$BACKUP_FORA_SENHA")"; rclone ls cofre: && rclone copy cofre: /restaurar'
+```
+
+Depois siga "Restaurar um backup" acima com o arquivo que chegou em `backups`.

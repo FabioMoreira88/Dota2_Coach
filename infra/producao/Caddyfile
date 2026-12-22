@@ -25,15 +25,22 @@ www.{$DOMINIO} {
 		reverse_proxy api:8080
 	}
 
-	# O resto é o site (Next.js).
+	# O resto é o site (Next.js). A API manda a própria CSP, mais fechada; esta vale só para as páginas.
+	# Imagens e vídeos de heróis e itens vêm da CDN da Valve e da OpenDota (img-src https:).
 	handle {
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https://cdn.cloudflare.steamstatic.com; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
 		reverse_proxy web:3000
 	}
 
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		# Ninguém embute o site num iframe (clickjacking).
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
 		-Server
+		-X-Powered-By
 	}
 }

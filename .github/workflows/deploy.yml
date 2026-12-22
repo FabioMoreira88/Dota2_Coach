@@ -71,7 +71,7 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           destino="$VPS_USUARIO@$VPS_HOST"
-          scp -i ~/.ssh/id_deploy infra/producao/docker-compose.yml infra/producao/Caddyfile infra/producao/backup.sh "$destino:/opt/dota2coach/"
+          scp -i ~/.ssh/id_deploy infra/producao/docker-compose.yml infra/producao/Caddyfile infra/producao/backup.sh infra/producao/backup-fora.sh "$destino:/opt/dota2coach/"
           ssh -i ~/.ssh/id_deploy "$destino" "
             set -e
             cd /opt/dota2coach
