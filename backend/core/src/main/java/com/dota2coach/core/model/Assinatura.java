@@ -59,6 +59,10 @@ public class Assinatura {
     @Column(name = "cancelada_em")
     private Instant canceladaEm;
 
+    /** Código do link de indicação ou da campanha de onde o jogador veio, se veio de um. */
+    @Column(name = "origem", length = 40)
+    private String origem;
+
     /** Quando o pagamento foi devolvido pelo direito de arrependimento; vazio se nunca foi. */
     @Column(name = "reembolsada_em")
     private Instant reembolsadaEm;
@@ -124,6 +128,17 @@ public class Assinatura {
         return clienteExterno;
     }
 
+    public String getOrigem() {
+        return origem;
+    }
+
+    /** Guarda de onde o jogador veio; sem código, mantém o que já estava. */
+    public void registrarOrigem(String codigo) {
+        if (codigo != null && !codigo.isBlank()) {
+            this.origem = codigo;
+        }
+    }
+
     public Instant getReembolsadaEm() {
         return reembolsadaEm;
     }
@@ -161,6 +176,25 @@ public class Assinatura {
         this.fimPeriodo = fimPeriodo;
         this.renovacaoAutomatica = renovacaoAutomatica;
         this.canceladaEm = canceladaEm;
+        this.atualizadaEm = agora;
+    }
+
+    /**
+     * Plano dado à mão pelo admin (testes, parceiros, compensação), sem cobrança e sem renovação.
+     *
+     * @param fim até quando vale
+     */
+    public void concederManual(Plano novoPlano, Instant fim, Instant agora) {
+        this.plano = novoPlano;
+        this.status = StatusAssinatura.ATIVA;
+        this.provedor = "manual";
+        this.idExterno = null;
+        this.periodicidade = null;
+        this.inicio = agora;
+        this.fimPeriodo = fim;
+        this.renovacaoAutomatica = false;
+        this.canceladaEm = null;
+        this.reembolsadaEm = null;
         this.atualizadaEm = agora;
     }
 

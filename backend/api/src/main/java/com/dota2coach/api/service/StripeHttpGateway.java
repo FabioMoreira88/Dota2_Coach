@@ -23,7 +23,7 @@ public class StripeHttpGateway implements StripeGateway {
 
     @Override
     public String criarCheckout(String precoId, long accountId, String clienteId, String sucessoUrl,
-            String cancelarUrl) {
+            String cancelarUrl, String origem) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("mode", "subscription");
         form.add("line_items[0][price]", precoId);
@@ -37,6 +37,9 @@ public class StripeHttpGateway implements StripeGateway {
         form.add("allow_promotion_codes", "true");
         if (clienteId != null) {
             form.add("customer", clienteId);
+        }
+        if (origem != null) {
+            form.add("subscription_data[metadata][origem]", origem);
         }
         return post("/v1/checkout/sessions", form).path("url").asText();
     }

@@ -100,6 +100,10 @@ dota2coach:
     # Fundador: sem bloco próprio, libera o mesmo que o Pro.
     carencia-dias: 3
   # Cobrança do Pro pela Stripe. Sem a chave, a cobrança fica desligada. Passo a passo em docs/cobranca.md.
+  # Lançamento: quem abre a página /admin (account ids da Steam, separados por vírgula) e as vagas de Fundador.
+  lancamento:
+    admins: ${ADMIN_ACCOUNT_IDS:}
+    fundador-vagas: ${FUNDADOR_VAGAS:100}
   stripe:
     secret-key: ${STRIPE_SECRET_KEY:}
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:}

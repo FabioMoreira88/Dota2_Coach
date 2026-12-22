@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>core</artifactId>
-    <name>Dota 2 Coach - core</name>
+    <name>Raio-X Coach - core</name>
     <description>Dominio: entidades, repositorios e servicos de negocio</description>
 
     <dependencies>

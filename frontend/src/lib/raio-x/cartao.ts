@@ -81,9 +81,9 @@ export async function gerarCartao(dados: DadosCartao, fonteTitulo: string): Prom
   escudo(c, 64, 52, 2.2);
   c.fillStyle = "#e9e4da";
   c.font = `700 30px ${fonteTitulo}`;
-  c.fillText("DOTA 2", 150, 98);
+  c.fillText("RAIO-X", 150, 98);
   c.fillStyle = "#c9a45c";
-  c.fillText("COACH", 150 + c.measureText("DOTA 2 ").width, 98);
+  c.fillText("COACH", 150 + c.measureText("RAIO-X ").width, 98);
 
   c.fillStyle = "#c9a45c";
   c.font = `600 18px ${corpo}`;

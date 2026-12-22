@@ -66,7 +66,7 @@ class AssinaturaControllerTest {
                 Instant.parse("2027-01-01T00:00:00Z"), true);
         a.sincronizar(Plano.PRO, StatusAssinatura.ATIVA, "stripe", "sub_1", "cus_1", "MENSAL", null,
                 Instant.parse("2027-01-01T00:00:00Z"), true, null, Instant.parse("2026-12-01T00:00:00Z"));
-        when(assinaturas.situacao(ACCOUNT)).thenReturn(new AssinaturaService.Situacao(Plano.PRO, a, true, Instant.parse("2026-12-08T00:00:00Z")));
+        when(assinaturas.situacao(ACCOUNT)).thenReturn(new AssinaturaService.Situacao(Plano.PRO, a, true, Instant.parse("2026-12-08T00:00:00Z"), 37));
 
         mvc.perform(get("/api/v1/me/assinatura").with(player()))
                 .andExpect(status().isOk())
@@ -77,13 +77,14 @@ class AssinaturaControllerTest {
                 .andExpect(jsonPath("$.renovacaoAutomatica").value(true))
                 .andExpect(jsonPath("$.gerenciavel").value(true))
                 .andExpect(jsonPath("$.reembolsoAte").value("2026-12-08T00:00:00Z"))
-                .andExpect(jsonPath("$.reembolsada").value(false));
+                .andExpect(jsonPath("$.reembolsada").value(false))
+                .andExpect(jsonPath("$.fundadorVagasRestantes").value(37));
         mvc.perform(get("/api/v1/me/assinatura")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void checkoutDevolveOEnderecoDaStripeEPedeCsrf() throws Exception {
-        when(assinaturas.checkout(ACCOUNT, Oferta.PRO_MENSAL)).thenReturn("https://checkout.stripe.com/cs_1");
+        when(assinaturas.checkout(ACCOUNT, Oferta.PRO_MENSAL, null)).thenReturn("https://checkout.stripe.com/cs_1");
 
         mvc.perform(post("/api/v1/me/assinatura/checkout").with(player()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"oferta\":\"PRO_MENSAL\"}")).andExpect(status().isForbidden());
@@ -91,6 +92,16 @@ class AssinaturaControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"oferta\":\"PRO_MENSAL\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://checkout.stripe.com/cs_1"));
+        // O código de origem vai junto; fora do formato, é recusado.
+        when(assinaturas.checkout(ACCOUNT, Oferta.PRO_ANUAL, "twitch-fulano")).thenReturn("https://c/2");
+        mvc.perform(post("/api/v1/me/assinatura/checkout").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"oferta\":\"PRO_ANUAL\",\"origem\":\"twitch-fulano\"}"))
+                .andExpect(jsonPath("$.url").value("https://c/2"));
+        mvc.perform(post("/api/v1/me/assinatura/checkout").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"oferta\":\"PRO_ANUAL\",\"origem\":\"<script>\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

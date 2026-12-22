@@ -12,7 +12,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Duration;
 
-/** Fala com a API do Dota 2 Coach ({@code /api/v1/gravador}). */
+/** Fala com a API do Raio-X Coach ({@code /api/v1/gravador}). */
 public final class ServerClient implements Uploader {
 
     /** Código para o jogador digitar no site. */

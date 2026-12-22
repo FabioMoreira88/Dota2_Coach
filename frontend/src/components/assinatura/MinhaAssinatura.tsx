@@ -39,6 +39,22 @@ const OFERTAS: { oferta: Oferta; rotulo: string; detalhe: string }[] = [
   { oferta: "PRO_ANUAL", rotulo: "Assinar o Pro anual", detalhe: "R$ 199 por ano (2 meses grátis)" },
 ];
 
+/** As ofertas à venda: o Fundador entra na frente enquanto houver vaga. */
+export function ofertas(a: Assinatura) {
+  const vagas = a.fundadorVagasRestantes ?? 0;
+  if (vagas <= 0) {
+    return OFERTAS;
+  }
+  return [
+    {
+      oferta: "FUNDADOR" as Oferta,
+      rotulo: "Assinar como Fundador",
+      detalhe: `R$ 14,90 por mês enquanto ficar assinado (restam ${vagas} vagas)`,
+    },
+    ...OFERTAS,
+  ];
+}
+
 export function dataCurta(iso: string | undefined) {
   if (!iso) {
     return "";
@@ -132,7 +148,7 @@ function Conteudo() {
         ))}
       </div>
       <p className="text-xs text-muted">
-        O pagamento é feito na Stripe: o Dota 2 Coach não vê nem guarda os dados do seu cartão. A assinatura renova
+        O pagamento é feito na Stripe: o Raio-X Coach não vê nem guarda os dados do seu cartão. A assinatura renova
         sozinha e você pode cancelar a renovação quando quiser em &quot;Gerenciar assinatura&quot;. Nos 7 primeiros dias
         da assinatura, você pode desistir e receber todo o valor de volta.
       </p>
@@ -173,7 +189,7 @@ function Acoes({ assinatura: a }: { assinatura: Assinatura }) {
       )}
       {a.plan === "GRATIS" && (
         <div className="flex flex-wrap gap-2">
-          {OFERTAS.map((o) => (
+          {ofertas(a).map((o) => (
             <button
               key={o.oferta}
               type="button"

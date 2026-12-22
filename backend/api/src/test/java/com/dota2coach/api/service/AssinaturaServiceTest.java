@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.dota2coach.api.config.AppProperties;
+import com.dota2coach.api.config.LancamentoProperties;
 import com.dota2coach.api.config.PlanoProperties;
 import com.dota2coach.api.config.StripeProperties;
 import com.dota2coach.api.service.AssinaturaService.Oferta;
@@ -27,6 +28,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,7 +68,8 @@ class AssinaturaServiceTest {
 
     private AssinaturaService criar(StripeProperties props, Clock clock) {
         return new AssinaturaService(assinaturas, planos, stripe, props,
-                new AppProperties(null, "https://app.exemplo.com.br/"), termos, JSON, clock);
+                new AppProperties(null, "https://app.exemplo.com.br/"), termos,
+                new LancamentoProperties(List.of(1L), 2), JSON, clock);
     }
 
     private static JsonNode sub(String status, boolean cancelaNoFim, String preco) throws Exception {
@@ -88,12 +91,13 @@ class AssinaturaServiceTest {
 
     @Test
     void checkoutAbreAPaginaDaStripeComOPrecoEAVolta() {
-        when(stripe.criarCheckout(anyString(), anyLong(), any(), anyString(), anyString()))
+        when(stripe.criarCheckout(anyString(), anyLong(), any(), anyString(), anyString(), any()))
                 .thenReturn("https://checkout.stripe.com/c/pay/cs_1");
 
         assertThat(service.checkout(ACCOUNT, Oferta.PRO_ANUAL)).isEqualTo("https://checkout.stripe.com/c/pay/cs_1");
         verify(stripe).criarCheckout(eq("price_anual"), eq(ACCOUNT), isNull(),
-                eq("https://app.exemplo.com.br/assinatura?pagamento=ok"), eq("https://app.exemplo.com.br/assinatura"));
+                eq("https://app.exemplo.com.br/assinatura?pagamento=ok"), eq("https://app.exemplo.com.br/assinatura"),
+                isNull());
     }
 
     @Test
@@ -108,11 +112,11 @@ class AssinaturaServiceTest {
         assertThatThrownBy(() -> termos.aceitar(nova, "2020-01", true))
                 .isInstanceOfSatisfying(CobrancaException.class,
                         e -> assertThat(e.getMessage()).contains("Os termos mudaram"));
-        verify(stripe, never()).criarCheckout(anyString(), anyLong(), any(), anyString(), anyString());
+        verify(stripe, never()).criarCheckout(anyString(), anyLong(), any(), anyString(), anyString(), any());
 
         termos.aceitar(nova, TermosService.VERSAO, true);
         assertThat(termos.aceitouAtual(nova)).isTrue();
-        when(stripe.criarCheckout(anyString(), anyLong(), any(), anyString(), anyString())).thenReturn("https://c");
+        when(stripe.criarCheckout(anyString(), anyLong(), any(), anyString(), anyString(), any())).thenReturn("https://c");
         assertThat(service.checkout(nova, Oferta.PRO_MENSAL)).isEqualTo("https://c");
     }
 
@@ -125,7 +129,7 @@ class AssinaturaServiceTest {
         assertThatThrownBy(() -> desligado.checkout(ACCOUNT, Oferta.PRO_MENSAL))
                 .isInstanceOfSatisfying(CobrancaException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.BILLING_UNAVAILABLE));
-        verify(stripe, never()).criarCheckout(anyString(), anyLong(), any(), anyString(), anyString());
+        verify(stripe, never()).criarCheckout(anyString(), anyLong(), any(), anyString(), anyString(), any());
     }
 
     @Test
@@ -270,5 +274,78 @@ class AssinaturaServiceTest {
         verify(stripe, never()).cancelarAgora(anyString());
         // Sem assinatura nenhuma, também não.
         assertThatThrownBy(() -> service.reembolsar(1L)).isInstanceOf(CobrancaException.class);
+    }
+
+    private void fundadorPago(long conta, String subId) {
+        Assinatura a = new Assinatura(conta, Plano.FUNDADOR, "stripe", NOW, null, true);
+        a.sincronizar(Plano.FUNDADOR, StatusAssinatura.ATIVA, "stripe", subId, "cus_" + conta, "MENSAL", NOW,
+                NOW.plusSeconds(86_400), true, null, NOW);
+        assinaturas.save(a);
+    }
+
+    @Test
+    void fundadorSoEnquantoHouverVaga() {
+        when(stripe.criarCheckout(anyString(), anyLong(), any(), anyString(), anyString(), any())).thenReturn("https://c");
+        assertThat(service.situacao(ACCOUNT).fundadorVagasRestantes()).isEqualTo(2);
+        assertThat(service.checkout(ACCOUNT, Oferta.FUNDADOR)).isEqualTo("https://c");
+        verify(stripe).criarCheckout(eq("price_fundador"), eq(ACCOUNT), isNull(), anyString(), anyString(), isNull());
+
+        fundadorPago(11L, "sub_11");
+        fundadorPago(12L, "sub_12");
+        assertThat(service.fundadorVagasRestantes()).isZero();
+        assertThatThrownBy(() -> service.checkout(ACCOUNT, Oferta.FUNDADOR))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.getMessage()).contains("vagas de Fundador acabaram"));
+
+        // Quem sai libera a vaga.
+        Assinatura saiu = assinaturas.findById(12L).orElseThrow();
+        saiu.mudarStatus(StatusAssinatura.ENCERRADA, NOW);
+        assinaturas.save(saiu);
+        assertThat(service.fundadorVagasRestantes()).isEqualTo(1);
+    }
+
+    @Test
+    void adminDaETiraPlanoAMaoMasNaoMexeEmQuemPaga() throws Exception {
+        AdminService admin = new AdminService(assinaturas, service, new LancamentoProperties(List.of(1L), 2),
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThat(admin.admin(1L)).isTrue();
+        assertThatThrownBy(() -> admin.exigirAdmin(ACCOUNT))
+                .isInstanceOfSatisfying(AdminException.class,
+                        e -> assertThat(e.reason()).isEqualTo(AdminException.Reason.ADMIN_ONLY));
+
+        admin.conceder(1L, 50L, Plano.PRO, 30);
+        Assinatura dada = assinaturas.findById(50L).orElseThrow();
+        assertThat(dada.getProvedor()).isEqualTo("manual");
+        assertThat(dada.getFimPeriodo()).isEqualTo(NOW.plusSeconds(30L * 86_400));
+        assertThat(planos.planoAtual(50L)).isEqualTo(Plano.PRO);
+        assertThat(admin.resumo().pro()).isEqualTo(1);
+
+        admin.revogar(1L, 50L);
+        assertThat(planos.planoAtual(50L)).isEqualTo(Plano.GRATIS);
+
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("active", false, "price_mensal"));
+        aviso("customer.subscription.created", sub("active", false, "price_mensal").toString());
+        assertThatThrownBy(() -> admin.conceder(1L, ACCOUNT, Plano.FUNDADOR, 30))
+                .isInstanceOfSatisfying(AdminException.class,
+                        e -> assertThat(e.reason()).isEqualTo(AdminException.Reason.PAID_SUBSCRIPTION));
+        assertThatThrownBy(() -> admin.revogar(1L, ACCOUNT)).isInstanceOf(AdminException.class);
+        assertThatThrownBy(() -> admin.conceder(1L, 60L, Plano.GRATIS, 30)).isInstanceOf(AdminException.class);
+    }
+
+    @Test
+    void guardaDeOndeOJogadorVeioEContaNoResumo() throws Exception {
+        JsonNode comOrigem = JSON.readTree(sub("active", false, "price_mensal").toString()
+                .replace("\"metadata\":{", "\"metadata\":{\"origem\":\"twitch-fulano\","));
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(comOrigem);
+        aviso("customer.subscription.created", comOrigem.toString());
+        // Um aviso sem a origem não apaga a que já estava.
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("active", false, "price_mensal"));
+        aviso("customer.subscription.updated", sub("active", false, "price_mensal").toString());
+        assertThat(assinaturas.findById(ACCOUNT).orElseThrow().getOrigem()).isEqualTo("twitch-fulano");
+
+        fundadorPago(11L, "sub_11");
+        AdminService admin = new AdminService(assinaturas, service, new LancamentoProperties(List.of(1L), 2),
+                Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThat(admin.resumo().porOrigem()).containsEntry("twitch-fulano", 1L).containsEntry("direto", 1L);
     }
 }

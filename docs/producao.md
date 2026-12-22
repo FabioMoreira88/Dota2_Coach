@@ -225,3 +225,33 @@ docker compose --env-file .env run --rm --entrypoint sh -v "$PWD/backups:/restau
 ```
 
 Depois siga "Restaurar um backup" acima com o arquivo que chegou em `backups`.
+
+## Contagem de visitas (Umami)
+
+Conta visitas, páginas e de onde vieram (links `?ref=` e `?utm_source=`), sem cookies e sem identificar ninguém.
+Roda no próprio servidor, no mesmo Postgres. É opcional: sem `UMAMI_SITE_ID` nada é carregado.
+
+1. No `.env` do servidor, gere o segredo: `UMAMI_APP_SECRET=` com `openssl rand -base64 32`.
+2. Crie o banco e suba o Umami:
+
+   ```bash
+   cd /opt/dota2coach
+   docker compose exec postgres createdb -U dota2coach umami
+   docker compose --profile estatisticas up -d umami
+   ```
+
+3. No seu PC, abra um túnel e entre no painel (usuário `admin`, senha `umami`; **troque a senha na hora**):
+
+   ```bash
+   ssh -L 3001:127.0.0.1:3001 deploy@SEU_SERVIDOR
+   # e abra http://localhost:3001
+   ```
+
+4. Em *Settings > Websites > Add website*, cadastre o domínio, copie o *Website ID* para `UMAMI_SITE_ID` no
+   `.env` e reinicie o site: `docker compose up -d web`.
+
+Links de divulgação: termine o endereço com `?ref=codigo` (letras minúsculas, números, `-` e `_`), por exemplo
+`https://SEU_DOMINIO/?ref=twitch-fulano`. O Umami mostra as visitas por código e a página `/admin` mostra as
+assinaturas pagas por código. O backup diário cobre só o banco do app; o do Umami não é copiado (são só
+contagens).
+

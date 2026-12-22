@@ -16,6 +16,7 @@ import java.time.Instant;
  * @param cobrancaLigada se este servidor já vende o Pro
  * @param reembolsoAte até quando dá para desistir com o dinheiro de volta (7 dias do primeiro pagamento), ou null
  * @param reembolsada se a última assinatura foi cancelada com reembolso
+ * @param fundadorVagasRestantes vagas com o preço de Fundador que ainda dá para assinar (0 esconde a oferta)
  */
 public record AssinaturaResponse(
         String plan,
@@ -27,7 +28,8 @@ public record AssinaturaResponse(
         boolean gerenciavel,
         boolean cobrancaLigada,
         Instant reembolsoAte,
-        boolean reembolsada) {
+        boolean reembolsada,
+        long fundadorVagasRestantes) {
 
     public static AssinaturaResponse of(AssinaturaService.Situacao s) {
         Assinatura a = s.assinatura();
@@ -39,6 +41,7 @@ public record AssinaturaResponse(
                 a != null && a.getClienteExterno() != null && s.cobrancaLigada(),
                 s.cobrancaLigada(),
                 s.reembolsoAte(),
-                a != null && a.getReembolsadaEm() != null);
+                a != null && a.getReembolsadaEm() != null,
+                s.fundadorVagasRestantes());
     }
 }

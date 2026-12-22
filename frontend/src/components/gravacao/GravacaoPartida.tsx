@@ -63,7 +63,7 @@ export function AvisoFechado() {
       <div>
         <p className="font-medium">O gravador está fechado. Suas partidas não estão sendo gravadas.</p>
         <p className="text-muted">
-          Abra o <strong>Dota 2 Coach Gravador</strong> pelo menu Iniciar do Windows. Ele fica perto do relógio e esta
+          Abra o <strong>Raio-X Coach Gravador</strong> pelo menu Iniciar do Windows. Ele fica perto do relógio e esta
           página atualiza sozinha.
         </p>
       </div>

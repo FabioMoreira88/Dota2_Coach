@@ -3,7 +3,7 @@ package com.dota2coach.recorder;
 /**
  * Configuração do app, guardada em {@code gravador.json}.
  *
- * @param serverUrl endereço da API do Dota 2 Coach
+ * @param serverUrl endereço da API do Raio-X Coach
  * @param siteUrl endereço do site, para abrir a página de gravação
  * @param port porta local onde o Dota manda o GSI (só neste computador)
  * @param gsiToken segredo entre o Dota e o app, gerado na instalação; vai no arquivo de configuração do Dota

@@ -33,7 +33,8 @@ public class AssinaturaController {
     @PostMapping("/checkout")
     public RedirectResponse checkout(@AuthenticationPrincipal SteamPrincipal principal,
             @Valid @RequestBody CheckoutRequest request) {
-        return new RedirectResponse(assinaturas.checkout(principal.steamId().accountId(), request.oferta()));
+        return new RedirectResponse(assinaturas.checkout(principal.steamId().accountId(), request.oferta(),
+                request.origem()));
     }
 
     /** Abre o portal da Stripe para trocar o cartão, ver as faturas ou cancelar a renovação. */

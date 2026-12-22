@@ -58,7 +58,7 @@ public final class TrayUi {
         this.app = app;
         this.background = background;
         this.exit = exit;
-        this.icon = new TrayIcon(image(GRAY), "Dota 2 Coach - Gravador");
+        this.icon = new TrayIcon(image(GRAY), "Raio-X Coach - Gravador");
         icon.setImageAutoSize(true);
     }
 
@@ -79,7 +79,7 @@ public final class TrayUi {
         menu.addSeparator();
         accountItem.addActionListener(e -> onAccount());
         menu.add(accountItem);
-        MenuItem site = new MenuItem("Abrir o Dota 2 Coach");
+        MenuItem site = new MenuItem("Abrir o Raio-X Coach");
         site.addActionListener(e -> openSite());
         menu.add(site);
         sendItem.addActionListener(e -> background.execute(app::tick));
@@ -142,7 +142,7 @@ public final class TrayUi {
         dotaItem.setLabel(s.dotaFolder() == null ? "Dota 2 não encontrado" : "Dota 2 encontrado");
         accountItem.setLabel(s.paired() ? "Conta " + s.accountId() + " (desconectar)" : "Conectar conta…");
         sendItem.setEnabled(s.paired() && s.pending() > 0);
-        icon.setToolTip("Dota 2 Coach - " + line);
+        icon.setToolTip("Raio-X Coach - " + line);
         icon.setImage(image(dot));
     }
 
@@ -169,7 +169,7 @@ public final class TrayUi {
                 pairingDialog.toFront();
                 return;
             }
-            JDialog dialog = new JDialog((java.awt.Frame) null, "Dota 2 Coach - Conectar conta", false);
+            JDialog dialog = new JDialog((java.awt.Frame) null, "Raio-X Coach - Conectar conta", false);
             JLabel intro = new JLabel("Pedindo um código ao servidor…", SwingConstants.CENTER);
             JLabel code = new JLabel(" ", SwingConstants.CENTER);
             code.setFont(code.getFont().deriveFont(Font.BOLD, 40f));

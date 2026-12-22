@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { lerOrigem } from "@/lib/origem";
 import { api } from "./client";
 import { ApiError } from "./jobs";
 import type { components } from "./schema";
@@ -71,7 +72,9 @@ export function useAssinar() {
         }
         client.setQueryData(["termos"], aceite.data);
       }
-      const { data, error, response } = await api.POST("/api/v1/me/assinatura/checkout", { body: { oferta } });
+      const { data, error, response } = await api.POST("/api/v1/me/assinatura/checkout", {
+        body: { oferta, origem: lerOrigem() },
+      });
       if (!data?.url) {
         throw mensagem(error, response.status, "Não foi possível abrir o pagamento.");
       }

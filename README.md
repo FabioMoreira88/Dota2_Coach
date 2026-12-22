@@ -1,4 +1,4 @@
-# Dota 2 Coach
+# Raio-X Coach
 
 Coach pessoal de Dota 2: analisa o histórico público do jogador (heróis, roles, itens, aderência ao meta), indica até 3 focos de melhoria e acompanha a evolução a cada ciclo de treino.
 

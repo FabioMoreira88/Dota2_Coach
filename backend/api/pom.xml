@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>api</artifactId>
-    <name>Dota 2 Coach - api</name>
+    <name>Raio-X Coach - api</name>
     <properties>
         <spring-boot.run.skip>false</spring-boot.run.skip>
     </properties>

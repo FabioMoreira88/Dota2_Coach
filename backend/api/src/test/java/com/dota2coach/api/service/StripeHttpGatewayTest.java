@@ -45,11 +45,12 @@ class StripeHttpGatewayTest {
                         "client_reference_id", "34839344",
                         "subscription_data[metadata][account_id]", "34839344",
                         "customer", "cus_1",
-                        "locale", "pt-BR")))
+                        "locale", "pt-BR",
+                        "subscription_data[metadata][origem]", "twitch-fulano")))
                 .andRespond(withSuccess("{\"id\":\"cs_1\",\"url\":\"https://checkout.stripe.com/cs_1\"}",
                         MediaType.APPLICATION_JSON));
 
-        assertThat(gateway.criarCheckout("price_m", 34839344L, "cus_1", "https://a/ok", "https://a"))
+        assertThat(gateway.criarCheckout("price_m", 34839344L, "cus_1", "https://a/ok", "https://a", "twitch-fulano"))
                 .isEqualTo("https://checkout.stripe.com/cs_1");
         server.verify();
     }

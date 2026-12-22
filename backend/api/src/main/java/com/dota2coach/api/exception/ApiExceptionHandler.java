@@ -3,6 +3,7 @@ package com.dota2coach.api.exception;
 import com.dota2coach.api.dto.response.ErrorResponse;
 import com.dota2coach.api.service.CobrancaException;
 import com.dota2coach.api.service.JobRejectedException;
+import com.dota2coach.api.service.AdminException;
 import com.dota2coach.api.service.PlanoInsuficienteException;
 import com.dota2coach.api.service.RecorderException;
 import com.dota2coach.api.service.RecordingNotConfiguredException;
@@ -72,6 +73,16 @@ public class ApiExceptionHandler {
         if (e.reason() == CobrancaException.Reason.PROVIDER_ERROR) {
             log.warn("Stripe: {}", e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }
+        return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
+    }
+
+    @ExceptionHandler(AdminException.class)
+    public ResponseEntity<ErrorResponse> admin(AdminException e) {
+        HttpStatus status = switch (e.reason()) {
+            case ADMIN_ONLY -> HttpStatus.FORBIDDEN;
+            case INVALID_GRANT -> HttpStatus.BAD_REQUEST;
+            case PAID_SUBSCRIPTION -> HttpStatus.CONFLICT;
+        };
         return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
     }
 

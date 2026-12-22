@@ -1,6 +1,7 @@
 package com.dota2coach.api.service;
 
 import com.dota2coach.api.config.AppProperties;
+import com.dota2coach.api.config.LancamentoProperties;
 import com.dota2coach.api.config.StripeProperties;
 import com.dota2coach.api.service.CobrancaException.Reason;
 import com.dota2coach.core.enums.Plano;
@@ -32,11 +33,14 @@ public class AssinaturaService {
     /** O que dá para assinar pela página de pagamento. */
     public enum Oferta {
         PRO_MENSAL,
-        PRO_ANUAL
+        PRO_ANUAL,
+        /** Preço menor para os primeiros assinantes, enquanto houver vaga. */
+        FUNDADOR
     }
 
     /** Situação da assinatura para a tela "Minha assinatura". */
-    public record Situacao(Plano plano, Assinatura assinatura, boolean cobrancaLigada, Instant reembolsoAte) {}
+    public record Situacao(Plano plano, Assinatura assinatura, boolean cobrancaLigada, Instant reembolsoAte,
+            long fundadorVagasRestantes) {}
 
     private final AssinaturaRepository assinaturas;
     private final PlanoService planos;
@@ -44,28 +48,48 @@ public class AssinaturaService {
     private final StripeProperties properties;
     private final AppProperties app;
     private final TermosService termos;
+    private final LancamentoProperties lancamento;
     private final ObjectMapper json;
     private final Clock clock;
 
     public AssinaturaService(AssinaturaRepository assinaturas, PlanoService planos, StripeGateway stripe,
-            StripeProperties properties, AppProperties app, TermosService termos, ObjectMapper json, Clock clock) {
+            StripeProperties properties, AppProperties app, TermosService termos, LancamentoProperties lancamento,
+            ObjectMapper json, Clock clock) {
         this.assinaturas = assinaturas;
         this.planos = planos;
         this.stripe = stripe;
         this.properties = properties;
         this.app = app;
         this.termos = termos;
+        this.lancamento = lancamento;
         this.json = json;
         this.clock = clock;
     }
 
     public Situacao situacao(long accountId) {
         return new Situacao(planos.planoAtual(accountId), assinaturas.findById(accountId).orElse(null),
-                properties.ligada(), properties.ligada() ? reembolsoAte(accountId).orElse(null) : null);
+                properties.ligada(), properties.ligada() ? reembolsoAte(accountId).orElse(null) : null,
+                properties.ligada() && !properties.precoFundador().isEmpty() ? fundadorVagasRestantes() : 0);
+    }
+
+    /** Vagas de Fundador livres: as assinaturas pagas de Fundador que ainda não acabaram ocupam uma cada. */
+    public long fundadorVagasRestantes() {
+        long ocupadas = assinaturas.countByPlanoAndProvedorAndStatusNot(Plano.FUNDADOR, PROVEDOR,
+                StatusAssinatura.ENCERRADA);
+        return Math.max(0, lancamento.fundadorVagas() - ocupadas);
     }
 
     /** Endereço da página de pagamento da Stripe para a oferta escolhida. */
     public String checkout(long accountId, Oferta oferta) {
+        return checkout(accountId, oferta, null);
+    }
+
+    /**
+     * Endereço da página de pagamento, guardando de onde o jogador veio.
+     *
+     * @param origem código do link de indicação ou da campanha (já validado), ou null
+     */
+    public String checkout(long accountId, Oferta oferta, String origem) {
         exigirLigada();
         Optional<Assinatura> atual = assinaturas.findById(accountId);
         if (planos.planoAtual(accountId) != Plano.GRATIS) {
@@ -80,13 +104,16 @@ public class AssinaturaService {
         String preco = switch (oferta) {
             case PRO_MENSAL -> properties.precoProMensal();
             case PRO_ANUAL -> properties.precoProAnual();
+            case FUNDADOR -> fundadorVagasRestantes() > 0 ? properties.precoFundador() : "";
         };
         if (preco.isEmpty()) {
-            throw new CobrancaException(Reason.BILLING_UNAVAILABLE, "Esse plano ainda não está à venda.");
+            throw new CobrancaException(Reason.BILLING_UNAVAILABLE, oferta == Oferta.FUNDADOR
+                    ? "As vagas de Fundador acabaram. O Pro continua disponível."
+                    : "Esse plano ainda não está à venda.");
         }
         String cliente = atual.map(Assinatura::getClienteExterno).orElse(null);
         String volta = app.frontendUrl() + "/assinatura";
-        return stripe.criarCheckout(preco, accountId, cliente, volta + "?pagamento=ok", volta);
+        return stripe.criarCheckout(preco, accountId, cliente, volta + "?pagamento=ok", volta, origem);
     }
 
     /** Endereço do portal da Stripe, onde o jogador troca o cartão, vê faturas e cancela a renovação. */
@@ -231,6 +258,7 @@ public class AssinaturaService {
                 fim > 0 ? Instant.ofEpochSecond(fim) : null,
                 status == StatusAssinatura.ATIVA || status == StatusAssinatura.PAGAMENTO_PENDENTE,
                 canceladaEm > 0 ? Instant.ofEpochSecond(canceladaEm) : null, agora);
+        a.registrarOrigem(sub.path("metadata").path("origem").asText(null));
         assinaturas.save(a);
         log.info("Stripe: conta {} agora com {} ({}).", accountId, plano, status);
     }
