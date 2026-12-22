@@ -2,6 +2,7 @@ package com.dota2coach.collector.dto.opendota;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -11,6 +12,8 @@ import java.util.Map;
  * @param bracketPicks escolhas por faixa (1 = Arauto ... 8 = Imortal)
  * @param bracketWins vitórias por faixa
  * @param proBan banimentos nos jogos profissionais
+ * @param pubPickTrend escolhas nas partidas públicas, um valor por dia dos últimos dias (o último ainda em andamento)
+ * @param pubWinTrend vitórias nas partidas públicas, nos mesmos dias
  */
 public record OpenDotaHeroStatsResponse(
         int id,
@@ -18,13 +21,22 @@ public record OpenDotaHeroStatsResponse(
         Map<Integer, Integer> bracketWins,
         int proPick,
         int proWin,
-        int proBan) {
+        int proBan,
+        List<Integer> pubPickTrend,
+        List<Integer> pubWinTrend) {
 
     static final int BRACKETS = 8;
 
     public OpenDotaHeroStatsResponse {
         bracketPicks = Map.copyOf(bracketPicks);
         bracketWins = Map.copyOf(bracketWins);
+        pubPickTrend = pubPickTrend == null ? List.of() : List.copyOf(pubPickTrend);
+        pubWinTrend = pubWinTrend == null ? List.of() : List.copyOf(pubWinTrend);
+    }
+
+    public OpenDotaHeroStatsResponse(int id, Map<Integer, Integer> bracketPicks, Map<Integer, Integer> bracketWins,
+            int proPick, int proWin, int proBan) {
+        this(id, bracketPicks, bracketWins, proPick, proWin, proBan, List.of(), List.of());
     }
 
     @JsonCreator
@@ -37,7 +49,14 @@ public record OpenDotaHeroStatsResponse(
         }
         return new OpenDotaHeroStatsResponse(
                 intValue(json.get("id")), picks, wins, intValue(json.get("pro_pick")), intValue(json.get("pro_win")),
-                intValue(json.get("pro_ban")));
+                intValue(json.get("pro_ban")), intList(json.get("pub_pick_trend")), intList(json.get("pub_win_trend")));
+    }
+
+    private static List<Integer> intList(Object value) {
+        if (value instanceof List<?> list) {
+            return list.stream().map(OpenDotaHeroStatsResponse::intValue).toList();
+        }
+        return List.of();
     }
 
     private static int intValue(Object value) {

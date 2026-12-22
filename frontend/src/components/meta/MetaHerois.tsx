@@ -8,6 +8,7 @@ import { useGameConstants } from "@/lib/api/constantes";
 import { type HeroStats, useMeta } from "@/lib/api/meta";
 import { MEDALS, rank } from "@/lib/assets";
 import { BuildPorPosicao } from "./BuildPorPosicao";
+import { SubiuCaiu } from "./SubiuCaiu";
 
 /** "all" soma as 8 faixas; 1 a 8 são as medalhas; "pro" são os jogos profissionais. */
 export type Faixa = "all" | number | "pro";
@@ -87,6 +88,8 @@ function Meta() {
           herói para ver os itens mais feitos.
         </p>
       </div>
+
+      <SubiuCaiu />
 
       <div role="group" aria-label="Faixa" className="flex flex-wrap gap-1.5">
         <BotaoFaixa ativo={faixa === "all"} onClick={() => setFaixa("all")} label="Todas" />
