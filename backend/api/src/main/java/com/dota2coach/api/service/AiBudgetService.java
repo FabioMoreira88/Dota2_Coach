@@ -44,8 +44,9 @@ public class AiBudgetService {
         return sum(DIAGNOSES, since).add(sum(COMMENTS, since));
     }
 
-    public boolean accountBudgetReached(long accountId) {
-        return spentThisMonth(accountId).doubleValue() >= properties.aiUserMonthlyBudgetUsd();
+    /** Se a conta já gastou o teto do mês, que vem do plano dela. */
+    public boolean accountBudgetReached(long accountId, double tetoUsd) {
+        return spentThisMonth(accountId).doubleValue() >= tetoUsd;
     }
 
     public boolean globalBudgetReached() {

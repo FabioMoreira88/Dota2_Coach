@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Medalhao } from "@/components/raio-x/Icones";
 import { Card } from "@/components/ui/Card";
-import { useAiUsage, useStartXRay } from "@/lib/api/jobs";
+import { aiRemaining, aiUsageNote, useAiUsage, useStartXRay, xrayLimitReached } from "@/lib/api/jobs";
 import { JobProgress } from "./JobProgress";
 import { useCurrentJob } from "./useCurrentJob";
 
@@ -13,8 +13,9 @@ export function GerarRaioX({ first }: { first: boolean }) {
   const usage = useAiUsage();
   const start = useStartXRay();
   const { jobId, setStarted, anyRunning } = useCurrentJob("RAIO_X");
-  const remaining = usage.data?.remaining;
+  const remaining = aiRemaining(usage.data, "diagnosis");
   const noAi = remaining === 0;
+  const noXray = xrayLimitReached(usage.data);
 
   return (
     <Card title={first ? "Gere seu primeiro Raio-X" : "Gerar novo Raio-X"}>
@@ -41,12 +42,14 @@ export function GerarRaioX({ first }: { first: boolean }) {
             className="accent-(--accent)"
           />
           Com diagnóstico do coach
-          {remaining != null && (
-            <span className="text-muted">
-              {noAi ? "(limite de hoje atingido)" : `(usa 1 dos ${remaining} usos de hoje)`}
-            </span>
-          )}
+          {remaining != null && <span className="text-muted">{aiUsageNote(usage.data, "diagnosis")}</span>}
         </label>
+        {noXray && (
+          <p className="text-sm text-muted">
+            Você já gerou os {usage.data?.xrayMonthlyLimit} Raio-X do plano {usage.data?.planName} deste mês. No dia 1º
+            libera de novo.
+          </p>
+        )}
         {start.isError && (
           <p role="alert" className="text-sm text-bad">
             {start.error.message}
@@ -54,7 +57,7 @@ export function GerarRaioX({ first }: { first: boolean }) {
         )}
         <button
           type="submit"
-          disabled={start.isPending || anyRunning}
+          disabled={start.isPending || anyRunning || noXray}
           className="rounded bg-accent px-4 py-2 font-medium text-white disabled:opacity-50"
         >
           {start.isPending ? "Começando…" : "Gerar Raio-X"}

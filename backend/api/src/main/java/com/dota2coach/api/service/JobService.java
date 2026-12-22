@@ -1,9 +1,11 @@
 package com.dota2coach.api.service;
 
 import com.dota2coach.api.config.JobProperties;
+import com.dota2coach.api.config.PlanoProperties.Limites;
 import com.dota2coach.api.service.JobRejectedException.Reason;
 import com.dota2coach.core.enums.JobStatus;
 import com.dota2coach.core.enums.JobType;
+import com.dota2coach.core.enums.Plano;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.exception.PlayerNotFoundException;
@@ -28,8 +30,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 /**
- * Começa e acompanha o Raio-X e a análise de partida pedidos pelo navegador. Um job por conta de cada vez, e os que
- * chamam a IA paga respeitam o limite diário da conta, conferido antes de começar.
+ * Começa e acompanha o Raio-X e a análise de partida pedidos pelo navegador. Um job por conta de cada vez. O Raio-X
+ * respeita o limite mensal do plano, e os que chamam a IA paga respeitam os limites do plano, o diário e os tetos do
+ * app inteiro, conferidos antes de começar.
  */
 @Service
 public class JobService {
@@ -43,6 +46,7 @@ public class JobService {
     private final MatchAnalysisService matches;
     private final CoachProviders coach;
     private final AiBudgetService budget;
+    private final PlanoService planos;
     private final JobProperties properties;
     private final Executor executor;
     private final Clock clock;
@@ -54,6 +58,7 @@ public class JobService {
             MatchAnalysisService matches,
             CoachProviders coach,
             AiBudgetService budget,
+            PlanoService planos,
             JobProperties properties,
             @Qualifier("jobExecutor") Executor executor,
             Clock clock) {
@@ -63,23 +68,52 @@ public class JobService {
         this.matches = matches;
         this.coach = coach;
         this.budget = budget;
+        this.planos = planos;
         this.properties = properties;
         this.executor = executor;
         this.clock = clock;
     }
 
-    /** Uso da IA hoje, no fuso configurado. */
-    public record AiUsage(int dailyLimit, long usedToday) {
+    /**
+     * Uso do mês e do dia, no fuso configurado, com os limites do plano da conta. O limite diário do coach segura
+     * rajadas; os mensais (diagnósticos, comentários e Raio-X) vêm do plano.
+     */
+    public record AiUsage(Plano plano, int dailyLimit, long usedToday, int diagnosisLimit, long diagnosesThisMonth,
+            int commentLimit, long commentsThisMonth, int xrayMonthlyLimit, long xraysThisMonth) {
 
-        public boolean reached() {
+        /** Diagnósticos que ainda restam agora: o menor entre o que sobra do dia e do mês. */
+        public long diagnosisRemaining() {
+            return Math.max(0, Math.min(dailyLimit - usedToday, diagnosisLimit - diagnosesThisMonth));
+        }
+
+        /** Comentários de partida que ainda restam agora. */
+        public long commentRemaining() {
+            return Math.max(0, Math.min(dailyLimit - usedToday, commentLimit - commentsThisMonth));
+        }
+
+        public boolean dailyReached() {
             return usedToday >= dailyLimit;
+        }
+
+        public boolean xrayReached() {
+            return xraysThisMonth >= xrayMonthlyLimit;
         }
     }
 
     public AiUsage aiUsage(long accountId) {
-        long used = jobs.countByAccountIdAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
+        Plano plano = planos.planoAtual(accountId);
+        Limites limites = planos.limites(accountId);
+        Instant month = startOfMonth();
+        long today = jobs.countByAccountIdAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
                 JobStatus.FAILED, startOfDay());
-        return new AiUsage(properties.aiDailyLimit(), used);
+        long diagnoses = jobs.countByAccountIdAndTypeAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
+                JobType.RAIO_X, JobStatus.FAILED, month);
+        long comments = jobs.countByAccountIdAndTypeAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
+                JobType.PARTIDA, JobStatus.FAILED, month);
+        long xrays = jobs.countByAccountIdAndTypeAndStatusNotAndCreatedAtGreaterThanEqual(accountId, JobType.RAIO_X,
+                JobStatus.FAILED, month);
+        return new AiUsage(plano, properties.aiDailyLimit(), today, limites.diagnosticosMes(), diagnoses,
+                limites.comentariosMes(), comments, limites.raioXMes(), xrays);
     }
 
     /** Se o app inteiro já usou a IA o máximo de vezes de hoje. */
@@ -90,6 +124,11 @@ public class JobService {
 
     private Instant startOfDay() {
         return LocalDate.now(clock.withZone(properties.zone())).atStartOfDay(properties.zone()).toInstant();
+    }
+
+    private Instant startOfMonth() {
+        return LocalDate.now(clock.withZone(properties.zone())).withDayOfMonth(1).atStartOfDay(properties.zone())
+                .toInstant();
     }
 
     /** Começa um Raio-X com a posição informada; com diagnóstico, chama a IA. */
@@ -143,15 +182,33 @@ public class JobService {
             throw new JobRejectedException(Reason.ALREADY_RUNNING,
                     "Já tem uma tarefa sua em andamento. Espere ela terminar.");
         }
+        AiUsage usage = aiUsage(accountId);
+        if (job.getType() == JobType.RAIO_X && usage.xrayReached()) {
+            throw new JobRejectedException(Reason.XRAY_LIMIT_REACHED, "Você já gerou os " + usage.xrayMonthlyLimit()
+                    + " Raio-X do plano " + usage.plano().nome() + " deste mês. No dia 1º libera de novo"
+                    + upgrade(usage.plano()));
+        }
         if (job.isUsesAi()) {
-            AiUsage usage = aiUsage(accountId);
-            if (usage.reached()) {
+            boolean diagnosis = job.getType() == JobType.RAIO_X;
+            int limit = diagnosis ? usage.diagnosisLimit() : usage.commentLimit();
+            long used = diagnosis ? usage.diagnosesThisMonth() : usage.commentsThisMonth();
+            String what = diagnosis ? "diagnóstico" : "comentário de partida";
+            if (limit == 0) {
+                throw new JobRejectedException(Reason.AI_LIMIT_REACHED, "O " + what + " do coach não faz parte do"
+                        + " plano " + usage.plano().nome() + upgrade(usage.plano()));
+            }
+            if (used >= limit) {
+                throw new JobRejectedException(Reason.AI_LIMIT_REACHED, "Você já usou " + used + " " + what
+                        + "(s) do coach neste mês, que é o limite do plano " + usage.plano().nome()
+                        + ". No dia 1º libera de novo" + upgrade(usage.plano()));
+            }
+            if (usage.dailyReached()) {
                 throw new JobRejectedException(Reason.AI_LIMIT_REACHED, "Você já usou o coach " + usage.usedToday()
                         + " vez(es) hoje, que é o limite diário. Amanhã libera de novo.");
             }
-            if (budget.accountBudgetReached(accountId)) {
+            if (budget.accountBudgetReached(accountId, planos.limites(accountId).tetoIaUsd())) {
                 throw new JobRejectedException(Reason.AI_LIMIT_REACHED,
-                        "Você já usou o coach o máximo deste mês. No dia 1º libera de novo.");
+                        "Você já usou o coach o máximo deste mês. No dia 1º libera de novo" + upgrade(usage.plano()));
             }
             if (globalAiLimitReached() || budget.globalBudgetReached()) {
                 log.warn("Jobs: teto global da IA atingido (diário {} pedidos, mensal US$ {}).",
@@ -160,7 +217,7 @@ public class JobService {
                         "O coach já atendeu o máximo de pedidos de hoje. Tente sem o coach ou amanhã.");
             }
             try {
-                coach.require(properties.coachProvider());
+                coach.require(providerFor(job.getType()));
             } catch (IllegalStateException e) {
                 log.warn("Jobs: IA indisponível: {}", e.getMessage());
                 throw new JobRejectedException(Reason.AI_UNAVAILABLE,
@@ -168,6 +225,15 @@ public class JobService {
             }
         }
         return jobs.save(job);
+    }
+
+    private static String upgrade(Plano plano) {
+        return plano == Plano.GRATIS ? ". Assine o Pro para ter mais." : ".";
+    }
+
+    /** Opus no diagnóstico do Raio-X; o comentário de partida tem provedor próprio. */
+    private String providerFor(JobType type) {
+        return type == JobType.RAIO_X ? properties.coachProvider() : properties.commentProvider();
     }
 
     /** Tarefa do job, que pode atualizar o passo e devolve a mensagem final. */
@@ -215,7 +281,7 @@ public class JobService {
             return "Análise pronta, sem o comentário do coach: sem o replay ele teria só o resumo."
                     + " O comentário não contou no seu limite." + pending;
         }
-        matches.comment(analyzed, properties.coachProvider(), step);
+        matches.comment(analyzed, properties.commentProvider(), step);
         return "Análise e comentário do coach prontos." + pending;
     }
 

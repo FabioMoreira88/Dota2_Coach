@@ -1,6 +1,9 @@
 package com.dota2coach.api.controller;
 
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -17,6 +20,8 @@ import com.dota2coach.api.config.SecurityConfig;
 import com.dota2coach.api.dto.response.RecordingStatusResponse;
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.api.service.GsiRecordingsService;
+import com.dota2coach.api.service.PlanoInsuficienteException;
+import com.dota2coach.api.service.PlanoService;
 import com.dota2coach.api.service.RecorderException;
 import com.dota2coach.api.service.RecorderService;
 import com.dota2coach.api.service.RecordingNotConfiguredException;
@@ -49,6 +54,9 @@ class RecordingControllerTest {
 
     @MockitoBean
     private RecorderService recorder;
+
+    @MockitoBean
+    private PlanoService planos;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -90,6 +98,19 @@ class RecordingControllerTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"abc-234\"}"))
                 .andExpect(status().isNoContent());
         verify(recorder).confirm(34839344L, "abc-234");
+    }
+
+    @Test
+    void semAGravacaoNoPlanoNaoPareia() throws Exception {
+        doThrow(new PlanoInsuficienteException("A gravação da partida faz parte do Pro."))
+                .when(planos).exigirGravacao(34839344L);
+
+        mvc.perform(post("/api/v1/gravacao/parear").with(player()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"abc-234\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PLAN_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("A gravação da partida faz parte do Pro."));
+        verify(recorder, never()).confirm(anyLong(), anyString());
     }
 
     @Test
