@@ -5,6 +5,7 @@ import com.dota2coach.api.dto.response.RecorderDeviceResponse;
 import com.dota2coach.api.dto.response.RecordingStatusResponse;
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.api.service.GsiRecordingsService;
+import com.dota2coach.api.service.PlanoService;
 import com.dota2coach.api.service.RecorderService;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
@@ -33,10 +34,12 @@ public class RecordingController {
 
     private final GsiRecordingsService recordings;
     private final RecorderService recorder;
+    private final PlanoService planos;
 
-    public RecordingController(GsiRecordingsService recordings, RecorderService recorder) {
+    public RecordingController(GsiRecordingsService recordings, RecorderService recorder, PlanoService planos) {
         this.recordings = recordings;
         this.recorder = recorder;
+        this.planos = planos;
     }
 
     @GetMapping
@@ -44,10 +47,11 @@ public class RecordingController {
         return recordings.status(principal.steamId().accountId());
     }
 
-    /** O jogador digita o código que o app de gravação mostra. */
+    /** O jogador digita o código que o app de gravação mostra; a gravação faz parte do Pro. */
     @PostMapping("/parear")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void pair(@AuthenticationPrincipal SteamPrincipal principal, @Valid @RequestBody PairRequest request) {
+        planos.exigirGravacao(principal.steamId().accountId());
         recorder.confirm(principal.steamId().accountId(), request.code());
     }
 

@@ -22,7 +22,22 @@ function match(id: number) {
 const ME = { steamId64: "1", accountId: 34839344, position: "MID" };
 const COMMON = {
   "GET /api/v1/me": { body: ME },
-  "GET /api/v1/me/uso-ia": { body: { dailyLimit: 5, usedToday: 0, remaining: 5 } },
+  "GET /api/v1/me/uso-ia": {
+    body: {
+      plan: "PRO",
+      planName: "Pro",
+      dailyLimit: 5,
+      usedToday: 0,
+      diagnosisMonthlyLimit: 4,
+      diagnosesThisMonth: 0,
+      diagnosisRemaining: 4,
+      commentMonthlyLimit: 15,
+      commentsThisMonth: 0,
+      commentRemaining: 5,
+      xrayMonthlyLimit: 60,
+      xraysThisMonth: 0,
+    },
+  },
   "GET /api/v1/me/jobs": { body: [] },
   "GET /api/v1/constantes": {
     body: {

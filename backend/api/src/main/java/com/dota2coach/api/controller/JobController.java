@@ -63,9 +63,7 @@ public class JobController {
 
     @GetMapping("/me/uso-ia")
     public AiUsageResponse aiUsage(@AuthenticationPrincipal SteamPrincipal principal) {
-        JobService.AiUsage usage = jobs.aiUsage(accountId(principal));
-        return new AiUsageResponse(usage.dailyLimit(), usage.usedToday(),
-                Math.max(0, usage.dailyLimit() - usage.usedToday()));
+        return AiUsageResponse.of(jobs.aiUsage(accountId(principal)));
     }
 
     private static long accountId(SteamPrincipal principal) {

@@ -2,6 +2,7 @@ package com.dota2coach.api.exception;
 
 import com.dota2coach.api.dto.response.ErrorResponse;
 import com.dota2coach.api.service.JobRejectedException;
+import com.dota2coach.api.service.PlanoInsuficienteException;
 import com.dota2coach.api.service.RecorderException;
 import com.dota2coach.api.service.RecordingNotConfiguredException;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
@@ -54,10 +55,16 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> jobRejected(JobRejectedException e) {
         HttpStatus status = switch (e.reason()) {
             case POSITION_REQUIRED, ALREADY_RUNNING -> HttpStatus.CONFLICT;
-            case AI_LIMIT_REACHED -> HttpStatus.TOO_MANY_REQUESTS;
+            case AI_LIMIT_REACHED, XRAY_LIMIT_REACHED -> HttpStatus.TOO_MANY_REQUESTS;
             case AI_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
         };
         return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
+    }
+
+    @ExceptionHandler(PlanoInsuficienteException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse planoInsuficiente(PlanoInsuficienteException e) {
+        return new ErrorResponse("PLAN_REQUIRED", e.getMessage());
     }
 
     @ExceptionHandler(RecordingNotConfiguredException.class)
