@@ -48,7 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <footer className="border-t border-border px-4 py-4 text-center text-xs text-muted">
             Projeto não afiliado à Valve. Dota 2 é marca registrada da Valve Corporation. Imagens de heróis, itens e
             medalhas © Valve Corporation. Imagens do DotA original © Blizzard Entertainment. Dados de partidas da
-            OpenDota.
+            OpenDota.{" "}
+            <Link href="/privacidade" className="underline hover:text-foreground">
+              Privacidade
+            </Link>
           </footer>
         </Providers>
       </body>
