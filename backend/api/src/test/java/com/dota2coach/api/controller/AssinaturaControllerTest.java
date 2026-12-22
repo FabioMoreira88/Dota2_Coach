@@ -84,7 +84,7 @@ class AssinaturaControllerTest {
 
     @Test
     void checkoutDevolveOEnderecoDaStripeEPedeCsrf() throws Exception {
-        when(assinaturas.checkout(ACCOUNT, Oferta.PRO_MENSAL)).thenReturn("https://checkout.stripe.com/cs_1");
+        when(assinaturas.checkout(ACCOUNT, Oferta.PRO_MENSAL, null)).thenReturn("https://checkout.stripe.com/cs_1");
 
         mvc.perform(post("/api/v1/me/assinatura/checkout").with(player()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"oferta\":\"PRO_MENSAL\"}")).andExpect(status().isForbidden());
@@ -92,6 +92,16 @@ class AssinaturaControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"oferta\":\"PRO_MENSAL\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://checkout.stripe.com/cs_1"));
+        // O código de origem vai junto; fora do formato, é recusado.
+        when(assinaturas.checkout(ACCOUNT, Oferta.PRO_ANUAL, "twitch-fulano")).thenReturn("https://c/2");
+        mvc.perform(post("/api/v1/me/assinatura/checkout").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"oferta\":\"PRO_ANUAL\",\"origem\":\"twitch-fulano\"}"))
+                .andExpect(jsonPath("$.url").value("https://c/2"));
+        mvc.perform(post("/api/v1/me/assinatura/checkout").with(player()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"oferta\":\"PRO_ANUAL\",\"origem\":\"<script>\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

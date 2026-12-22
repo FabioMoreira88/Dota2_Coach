@@ -901,6 +901,7 @@ export interface components {
         CheckoutRequest: {
             /** @enum {string} */
             oferta: "PRO_MENSAL" | "PRO_ANUAL" | "FUNDADOR";
+            origem?: string;
         };
         RecorderSignalRequest: {
             dotaConnected?: boolean;
@@ -1664,6 +1665,9 @@ export interface components {
             fundadorVagasRestantes?: number;
             /** Format: int64 */
             reembolsos30Dias?: number;
+            porOrigem?: {
+                [key: string]: number;
+            };
         };
     };
     responses: never;

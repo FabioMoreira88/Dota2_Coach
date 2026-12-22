@@ -9,6 +9,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,8 +32,10 @@ public class AdminService {
      * @param fundador assinaturas Fundador valendo
      * @param fundadorVagasRestantes vagas de Fundador que ainda dá para vender
      * @param reembolsos30Dias quantas desistências com reembolso nos últimos 30 dias
+     * @param porOrigem assinaturas pagas valendo por link de indicação ou campanha ("direto" sem código)
      */
-    public record Resumo(long pro, long fundador, long fundadorVagasRestantes, long reembolsos30Dias) {}
+    public record Resumo(long pro, long fundador, long fundadorVagasRestantes, long reembolsos30Dias,
+            Map<String, Long> porOrigem) {}
 
     private final AssinaturaRepository assinaturas;
     private final AssinaturaService cobranca;
@@ -59,7 +63,15 @@ public class AdminService {
     public Resumo resumo() {
         return new Resumo(assinaturas.countByPlanoAndStatusIn(Plano.PRO, VALENDO),
                 assinaturas.countByPlanoAndStatusIn(Plano.FUNDADOR, VALENDO), cobranca.fundadorVagasRestantes(),
-                assinaturas.countByReembolsadaEmGreaterThanEqual(clock.instant().minus(Duration.ofDays(30))));
+                assinaturas.countByReembolsadaEmGreaterThanEqual(clock.instant().minus(Duration.ofDays(30))),
+                porOrigem());
+    }
+
+    private Map<String, Long> porOrigem() {
+        Map<String, Long> mapa = new LinkedHashMap<>();
+        assinaturas.contarPorOrigem(AssinaturaService.PROVEDOR, VALENDO)
+                .forEach(o -> mapa.merge(o.getOrigem() == null ? "direto" : o.getOrigem(), o.getTotal(), Long::sum));
+        return mapa;
     }
 
     public AssinaturaService.Situacao situacao(long accountId) {

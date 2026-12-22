@@ -56,6 +56,9 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    environment:
+      # Contagem de visitas: o id do site criado no painel do Umami. Vazio, desligada.
+      UMAMI_SITE_ID: ${UMAMI_SITE_ID:-}
 
   caddy:
     image: caddy:2-alpine
@@ -112,6 +115,23 @@ services:
       - ./backups:/backups:ro
       - ./backup-fora.sh:/backup-fora.sh:ro
     entrypoint: ["sh", "/backup-fora.sh"]
+
+  # Contagem de visitas sem cookies (Umami), no mesmo Postgres, banco "umami". Só sobe com
+  # --profile estatisticas. O painel fica em 127.0.0.1:3001 (acesse por túnel SSH); o site fala com ele por
+  # /estatisticas no próprio domínio. Veja "Contagem de visitas" em docs/producao.md.
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    restart: unless-stopped
+    profiles: ["estatisticas"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dota2coach}:${POSTGRES_PASSWORD}@postgres:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:-}
+      DISABLE_TELEMETRY: "1"
+    ports:
+      - "127.0.0.1:3001:3000"
 
 volumes:
   postgres-data:

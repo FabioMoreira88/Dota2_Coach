@@ -11,9 +11,11 @@ public interface StripeGateway {
      * @param precoId preço da assinatura (price_...)
      * @param accountId conta Steam de quem assina; volta nos avisos da Stripe
      * @param clienteId cliente que já existe na Stripe, ou null para a Stripe criar um
+     * @param origem código do link de indicação ou campanha, ou null; volta nos avisos da Stripe
      * @return endereço da página de pagamento
      */
-    String criarCheckout(String precoId, long accountId, String clienteId, String sucessoUrl, String cancelarUrl);
+    String criarCheckout(String precoId, long accountId, String clienteId, String sucessoUrl, String cancelarUrl,
+            String origem);
 
     /** Abre o portal onde o jogador troca o cartão, vê as faturas e cancela a renovação. */
     String criarPortal(String clienteId, String voltarUrl);

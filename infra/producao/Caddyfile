@@ -25,6 +25,11 @@ www.{$DOMINIO} {
 		reverse_proxy api:8080
 	}
 
+	# Contagem de visitas (Umami): o script e os envios passam pelo próprio domínio, dentro da CSP 'self'.
+	handle_path /estatisticas/* {
+		reverse_proxy umami:3000
+	}
+
 	# O resto é o site (Next.js). A API manda a própria CSP, mais fechada; esta vale só para as páginas.
 	# Imagens e vídeos de heróis e itens vêm da CDN da Valve e da OpenDota (img-src https:).
 	handle {

@@ -36,6 +36,22 @@ function Conteudo() {
           <Numero rotulo="Reembolsos (30 dias)" valor={r.reembolsos30Dias} />
         </dl>
       </Card>
+      <Card title="Assinaturas por origem">
+        <p className="mb-2 text-sm text-muted">
+          De qual link de indicação ou campanha vieram as assinaturas pagas valendo. Para criar um link, use{" "}
+          <code>?ref=codigo</code> no fim do endereço (letras minúsculas, números, - e _).
+        </p>
+        <table className="w-full text-sm">
+          <tbody>
+            {Object.entries(r.porOrigem ?? {}).map(([origem, total]) => (
+              <tr key={origem} className="border-t border-border">
+                <td className="py-1">{origem}</td>
+                <td className="py-1 text-right font-semibold">{total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
       <PlanoManual />
     </>
   );

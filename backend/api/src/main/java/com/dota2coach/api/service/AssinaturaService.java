@@ -81,6 +81,15 @@ public class AssinaturaService {
 
     /** Endereço da página de pagamento da Stripe para a oferta escolhida. */
     public String checkout(long accountId, Oferta oferta) {
+        return checkout(accountId, oferta, null);
+    }
+
+    /**
+     * Endereço da página de pagamento, guardando de onde o jogador veio.
+     *
+     * @param origem código do link de indicação ou da campanha (já validado), ou null
+     */
+    public String checkout(long accountId, Oferta oferta, String origem) {
         exigirLigada();
         Optional<Assinatura> atual = assinaturas.findById(accountId);
         if (planos.planoAtual(accountId) != Plano.GRATIS) {
@@ -104,7 +113,7 @@ public class AssinaturaService {
         }
         String cliente = atual.map(Assinatura::getClienteExterno).orElse(null);
         String volta = app.frontendUrl() + "/assinatura";
-        return stripe.criarCheckout(preco, accountId, cliente, volta + "?pagamento=ok", volta);
+        return stripe.criarCheckout(preco, accountId, cliente, volta + "?pagamento=ok", volta, origem);
     }
 
     /** Endereço do portal da Stripe, onde o jogador troca o cartão, vê faturas e cancela a renovação. */
@@ -249,6 +258,7 @@ public class AssinaturaService {
                 fim > 0 ? Instant.ofEpochSecond(fim) : null,
                 status == StatusAssinatura.ATIVA || status == StatusAssinatura.PAGAMENTO_PENDENTE,
                 canceladaEm > 0 ? Instant.ofEpochSecond(canceladaEm) : null, agora);
+        a.registrarOrigem(sub.path("metadata").path("origem").asText(null));
         assinaturas.save(a);
         log.info("Stripe: conta {} agora com {} ({}).", accountId, plano, status);
     }

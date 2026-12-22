@@ -59,6 +59,10 @@ public class Assinatura {
     @Column(name = "cancelada_em")
     private Instant canceladaEm;
 
+    /** Código do link de indicação ou da campanha de onde o jogador veio, se veio de um. */
+    @Column(name = "origem", length = 40)
+    private String origem;
+
     /** Quando o pagamento foi devolvido pelo direito de arrependimento; vazio se nunca foi. */
     @Column(name = "reembolsada_em")
     private Instant reembolsadaEm;
@@ -122,6 +126,17 @@ public class Assinatura {
 
     public String getClienteExterno() {
         return clienteExterno;
+    }
+
+    public String getOrigem() {
+        return origem;
+    }
+
+    /** Guarda de onde o jogador veio; sem código, mantém o que já estava. */
+    public void registrarOrigem(String codigo) {
+        if (codigo != null && !codigo.isBlank()) {
+            this.origem = codigo;
+        }
     }
 
     public Instant getReembolsadaEm() {

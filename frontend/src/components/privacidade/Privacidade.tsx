@@ -59,8 +59,11 @@ export function Privacidade() {
           </li>
         </ul>
         <p className="mt-2 text-sm text-muted">
-          Não vendemos dados, não mostramos anúncios e não usamos rastreadores. Os únicos cookies são o da sua sessão e
-          o de proteção contra ataques (CSRF).
+          Não vendemos dados, não mostramos anúncios e não usamos rastreadores de terceiros. Contamos as visitas com o
+          Umami, que roda no nosso próprio servidor, não usa cookies e não identifica você: só soma páginas vistas e de
+          onde vieram. Se você abrir o site por um link de indicação, o código do link fica guardado no seu navegador
+          por 60 dias e vai junto se você assinar. Os únicos cookies são o da sua sessão e o de proteção contra ataques
+          (CSRF).
         </p>
       </Card>
 

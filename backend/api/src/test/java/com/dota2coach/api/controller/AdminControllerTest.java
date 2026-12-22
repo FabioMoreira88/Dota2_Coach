@@ -22,6 +22,7 @@ import com.dota2coach.api.service.AssinaturaService;
 import com.dota2coach.core.enums.Plano;
 import com.dota2coach.core.model.SteamId;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -68,14 +69,16 @@ class AdminControllerTest {
 
     @Test
     void adminVeOResumoEDaPlano() throws Exception {
-        when(admin.resumo()).thenReturn(new AdminService.Resumo(12, 40, 60, 1));
+        when(admin.resumo()).thenReturn(new AdminService.Resumo(12, 40, 60, 1,
+                Map.of("twitch-fulano", 7L)));
         when(admin.conceder(ADMIN, 9L, Plano.PRO, 30))
                 .thenReturn(new AssinaturaService.Situacao(Plano.PRO, null, true, null, 60));
 
         mvc.perform(get("/api/v1/admin/resumo").with(conta(ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fundador").value(40))
-                .andExpect(jsonPath("$.fundadorVagasRestantes").value(60));
+                .andExpect(jsonPath("$.fundadorVagasRestantes").value(60))
+                .andExpect(jsonPath("$.porOrigem.twitch-fulano").value(7));
         mvc.perform(put("/api/v1/admin/contas/9/assinatura").with(conta(ADMIN)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"plano\":\"PRO\",\"dias\":30}"))
                 .andExpect(status().isOk())

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cinzel } from "next/font/google";
 import { Suspense } from "react";
 import Link from "next/link";
+import { Medicao } from "@/components/Medicao";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Emblema } from "@/components/ui/Emblema";
 import { Fundo } from "@/components/ui/Fundo";
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               Termos de uso
             </Link>
           </footer>
+          <Medicao />
         </Providers>
       </body>
     </html>
