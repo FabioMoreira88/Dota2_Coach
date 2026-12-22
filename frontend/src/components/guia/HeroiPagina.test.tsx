@@ -143,6 +143,30 @@ describe("Jogo: página do herói", () => {
           ],
         },
       },
+      "GET /api/v1/jogo/herois/14/profissionais": {
+        body: {
+          heroId: 14,
+          skillOrder: [
+            { level: 1, ability: "pudge_meat_hook", talent: false, share: 0.9, winRate: 0.6 },
+            { level: 2, ability: "pudge_rot", talent: false, share: 0.7, winRate: 0.5 },
+            { level: 3, ability: "special_bonus_armor_5", talent: true, share: 0.5, winRate: 0.4 },
+          ],
+          games: [
+            {
+              matchId: 900,
+              player: "Pro Um",
+              league: "Liga A",
+              won: true,
+              kills: 5,
+              deaths: 2,
+              assists: 9,
+              durationMinutes: 40,
+              items: [{ item: "black_king_bar", minute: 21 }],
+              skills: [],
+            },
+          ],
+        },
+      },
       "GET /api/v1/jogo/herois/14/confrontos": {
         body: {
           heroId: 14,
@@ -184,6 +208,14 @@ describe("Jogo: página do herói", () => {
     expect(screen.getByRole("link", { name: "Axe: 44% de vitória, -6,0 p.p." })).toBeInTheDocument();
     expect(screen.getByText("Itens que mais ganham")).toBeInTheDocument();
     expect(screen.queryByText("Com quem ele combina")).not.toBeInTheDocument();
+
+    expect(
+      await screen.findByTitle(/Nível 1: Gancho de Carne em 90% das partidas, 60% de vitória/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Talento" })).toBeInTheDocument();
+    expect(screen.getByText("Pro Um")).toBeInTheDocument();
+    expect(screen.getByText("5/2/9 · 40 min")).toBeInTheDocument();
+    expect(screen.getByText("21′")).toBeInTheDocument();
 
     expect(await screen.findByRole("meter", { name: "Ouro/min: percentil 72" })).toBeInTheDocument();
     expect(screen.getByText("Melhor que 72% dos jogadores")).toBeInTheDocument();

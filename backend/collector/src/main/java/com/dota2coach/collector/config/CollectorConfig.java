@@ -16,6 +16,7 @@ import com.dota2coach.collector.service.MatchDataService;
 import com.dota2coach.collector.service.MetaService;
 import com.dota2coach.collector.service.PlayerDataService;
 import com.dota2coach.collector.service.PlayerHeroesService;
+import com.dota2coach.collector.service.ProBuildsService;
 import com.dota2coach.collector.service.ProfileSnapshotService;
 import com.dota2coach.collector.service.RecentMatchService;
 import com.dota2coach.collector.support.RequestRateLimiter;
@@ -34,6 +35,7 @@ import com.dota2coach.core.model.game.HeroDetail;
 import com.dota2coach.core.model.game.HeroHistory;
 import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemDetail;
+import com.dota2coach.core.model.game.ProBuilds;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.net.http.HttpClient;
@@ -171,6 +173,16 @@ public class CollectorConfig {
                         .<Integer, List<HeroPositionShare>>build(),
                 Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1_000)
                         .<String, HeroItemBuild>build());
+    }
+
+    /** Build e ordem de skills dos profissionais com cada herói, para a aba Jogo. */
+    @Bean
+    public ProBuildsService proBuildsService(OpenDotaClient client) {
+        return new ProBuildsService(client,
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(6)).maximumSize(200)
+                        .<Integer, ProBuilds>build(),
+                Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24)).maximumSize(1)
+                        .<String, Map<String, String>>build());
     }
 
     /** O jogador num herói comparado com os percentis públicos dele, para a aba Jogo. */

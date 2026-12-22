@@ -11,11 +11,13 @@ import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.collector.service.GameGuideService;
 import com.dota2coach.collector.service.HeroHistoryService;
 import com.dota2coach.collector.service.HeroMatchupService;
+import com.dota2coach.collector.service.ProBuildsService;
 import com.dota2coach.core.model.SteamId;
 import com.dota2coach.core.model.game.HeroCard;
 import com.dota2coach.core.model.game.HeroHistory;
 import com.dota2coach.core.model.game.HeroMatchupsView;
 import com.dota2coach.core.model.game.ItemCard;
+import com.dota2coach.core.model.game.ProBuilds;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -43,6 +45,9 @@ class GameGuideControllerTest {
 
     @MockitoBean
     private HeroHistoryService history;
+
+    @MockitoBean
+    private ProBuildsService proBuilds;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -98,6 +103,16 @@ class GameGuideControllerTest {
                 .andExpect(jsonPath("$.patches[0].patch").value("7.42"))
                 .andExpect(jsonPath("$.patches[0].abilities[0].key").value("huskar_life_break"));
         mvc.perform(get("/api/v1/jogo/herois/999/historia").with(player())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void buildsDosProfissionais() throws Exception {
+        when(proBuilds.builds(14)).thenReturn(new ProBuilds(14,
+                List.of(new ProBuilds.LevelPick(1, "pudge_meat_hook", false, 0.8, 0.6)), List.of()));
+
+        mvc.perform(get("/api/v1/jogo/herois/14/profissionais").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skillOrder[0].ability").value("pudge_meat_hook"));
     }
 
     @Test
