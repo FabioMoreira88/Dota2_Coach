@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jogo/herois/{heroId}/profissionais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["heroProBuilds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jogo/herois/{heroId}/historia": {
         parameters: {
             query?: never;
@@ -1228,6 +1244,46 @@ export interface components {
             /** Format: int32 */
             level?: number;
             name?: string;
+        };
+        ItemTiming: {
+            item?: string;
+            /** Format: int32 */
+            minute?: number;
+        };
+        LevelPick: {
+            /** Format: int32 */
+            level?: number;
+            ability?: string;
+            talent?: boolean;
+            /** Format: double */
+            share?: number;
+            /** Format: double */
+            winRate?: number;
+        };
+        ProBuilds: {
+            /** Format: int32 */
+            heroId?: number;
+            skillOrder?: components["schemas"]["LevelPick"][];
+            games?: components["schemas"]["ProGame"][];
+        };
+        ProGame: {
+            /** Format: int64 */
+            matchId?: number;
+            /** Format: int64 */
+            startTime?: number;
+            player?: string;
+            league?: string;
+            won?: boolean;
+            /** Format: int32 */
+            kills?: number;
+            /** Format: int32 */
+            deaths?: number;
+            /** Format: int32 */
+            assists?: number;
+            /** Format: int32 */
+            durationMinutes?: number;
+            items?: components["schemas"]["ItemTiming"][];
+            skills?: string[];
         };
         AbilityChange: {
             key?: string;
@@ -2877,6 +2933,64 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HeroDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heroProBuilds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                heroId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProBuilds"];
                 };
             };
             /** @description Bad Request */

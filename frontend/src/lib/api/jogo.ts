@@ -155,3 +155,23 @@ export function useAbilityInteractions() {
     },
   });
 }
+
+export type ProBuilds = components["schemas"]["ProBuilds"];
+
+/** Ordem de skills e builds dos profissionais nas partidas recentes com o herói. */
+export function useProBuilds(heroId: number) {
+  return useQuery({
+    queryKey: ["jogo", "heroi", heroId, "profissionais"],
+    enabled: Number.isFinite(heroId) && heroId > 0,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async (): Promise<ProBuilds> => {
+      const { data, response } = await api.GET("/api/v1/jogo/herois/{heroId}/profissionais", {
+        params: { path: { heroId } },
+      });
+      if (!data) {
+        throw new Error(`Falha ao carregar as builds dos profissionais (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}

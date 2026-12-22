@@ -6,6 +6,7 @@ import com.dota2coach.collector.dto.opendota.OpenDotaBenchmarksResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroConstant;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroDurationResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroMatchupResponse;
+import com.dota2coach.collector.dto.opendota.OpenDotaHeroProMatch;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroRankingResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaHeroStatsResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaItemConstant;
@@ -14,6 +15,7 @@ import com.dota2coach.collector.dto.opendota.OpenDotaItemTimingResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaLaneRoleResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaLobbyRankResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaPatchConstant;
+import com.dota2coach.collector.dto.opendota.OpenDotaMatchBuild;
 import com.dota2coach.collector.dto.opendota.OpenDotaMatchDetailResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaMatchResponse;
 import com.dota2coach.collector.dto.opendota.OpenDotaParseRequestResponse;
@@ -169,6 +171,26 @@ public class OpenDotaClient {
                         .build(accountId),
                 new ParameterizedTypeReference<List<OpenDotaMatchResponse>>() {});
         return matches == null ? List.of() : matches;
+    }
+
+    /** Partidas profissionais recentes com o herói, da mais recente para a mais antiga. */
+    public List<OpenDotaHeroProMatch> getHeroProMatches(int heroId) {
+        List<OpenDotaHeroProMatch> matches = get(uri -> uri.path("/heroes/{id}/matches").build(heroId),
+                new ParameterizedTypeReference<List<OpenDotaHeroProMatch>>() {});
+        return matches == null ? List.of() : matches;
+    }
+
+    /** Uma partida lida só com a ordem das skills e as compras de cada jogador. */
+    public OpenDotaMatchBuild getMatchBuild(long matchId) {
+        return get(uri -> uri.path("/matches/{id}").build(matchId),
+                new ParameterizedTypeReference<OpenDotaMatchBuild>() {});
+    }
+
+    /** Nome interno de cada habilidade (e talento) pelo id em texto. */
+    public Map<String, String> getAbilityIds() {
+        Map<String, String> ids = get(uri -> uri.path("/constants/ability_ids").build(),
+                new ParameterizedTypeReference<Map<String, String>>() {});
+        return ids == null ? Map.of() : ids;
     }
 
     /** Heróis do jogo, indexados pelo id em texto. */

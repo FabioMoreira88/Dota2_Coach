@@ -19,6 +19,7 @@ import { HistoriaPatches } from "./HistoriaPatches";
 import { ItensContraHeroi } from "./ItensContraHeroi";
 import { Complexidade, IconeAtributo } from "./Marcas";
 import { NavJogo } from "./NavJogo";
+import { Profissionais } from "./Profissionais";
 import { Skills } from "./Skills";
 import { VoceVsMedia } from "./VoceVsMedia";
 
@@ -97,6 +98,8 @@ function Heroi({ d }: { d: HeroDetail }) {
       <Card title="Skills">
         <Skills heroKey={key} skills={d.abilities ?? []} />
       </Card>
+
+      <Profissionais heroId={h?.id ?? 0} skills={d.abilities ?? []} />
 
       <Card title="Talentos">
         <Talentos d={d} />
