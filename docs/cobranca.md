@@ -42,7 +42,7 @@ Git: ficam só no `.env` do seu PC (teste) e no `.env` do servidor (real).
 
 1. **Conta:** crie em <https://dashboard.stripe.com/register>, com o CNPJ ou CPF, e ative Cartão e Pix em
    *Settings > Payment methods*.
-2. **Produto e preços:** em *Product catalog > Add product*, crie "Dota 2 Coach Pro" com três preços
+2. **Produto e preços:** em *Product catalog > Add product*, crie "Raio-X Coach Pro" com três preços
    recorrentes em BRL:
    - R$ 19,90 por mês → copie o id (`price_...`) para `STRIPE_PRECO_PRO_MENSAL`;
    - R$ 199 por ano → `STRIPE_PRECO_PRO_ANUAL`;

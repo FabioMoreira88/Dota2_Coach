@@ -7,7 +7,7 @@ export const TERMOS_VERSAO = "2027-01";
 
 // Texto a ser revisado pelo advogado antes da cobrança abrir.
 
-/** Termos de uso do Dota 2 Coach. */
+/** Termos de uso do Raio-X Coach. */
 export function Termos() {
   return (
     <article className="mx-auto max-w-3xl space-y-4">
@@ -16,7 +16,7 @@ export function Termos() {
         <p className="text-sm text-muted">Versão {TERMOS_VERSAO}, vigente desde janeiro de 2027.</p>
       </div>
 
-      <Card title="O que é o Dota 2 Coach">
+      <Card title="O que é o Raio-X Coach">
         <p className="text-sm">
           Um app que lê suas partidas públicas de Dota 2 e mostra onde você pode melhorar: Raio-X, análise de partidas,
           metas e comentários escritos por um coach de inteligência artificial. É uma ferramenta de estudo: não promete

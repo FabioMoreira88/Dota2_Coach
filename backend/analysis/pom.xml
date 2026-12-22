@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>analysis</artifactId>
-    <name>Dota 2 Coach - analysis</name>
+    <name>Raio-X Coach - analysis</name>
     <description>Motor de analise: metricas, meta, focos e evolucao</description>
 
     <dependencies>

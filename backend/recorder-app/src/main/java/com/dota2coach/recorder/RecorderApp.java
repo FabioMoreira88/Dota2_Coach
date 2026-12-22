@@ -19,7 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * App de gravação do Dota 2 Coach. Fica na bandeja do Windows, grava as partidas pelo GSI e envia cada uma ao
+ * App de gravação do Raio-X Coach. Fica na bandeja do Windows, grava as partidas pelo GSI e envia cada uma ao
  * servidor quando termina. Nada é mostrado durante a partida.
  */
 public final class RecorderApp {
@@ -55,8 +55,8 @@ public final class RecorderApp {
         } catch (BindException e) {
             log.warn("A porta {} já está em uso: o gravador já está aberto?", settings.port());
             if (!GraphicsEnvironment.isHeadless()) {
-                JOptionPane.showMessageDialog(null, "O gravador do Dota 2 Coach já está aberto (veja perto do relógio).",
-                        "Dota 2 Coach", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(null, "O gravador do Raio-X Coach já está aberto (veja perto do relógio).",
+                        "Raio-X Coach", JOptionPane.INFORMATION_MESSAGE);
             }
             return;
         }
@@ -99,7 +99,7 @@ public final class RecorderApp {
             if (!settings.paired()) {
                 tray.showPairing();
             } else if (!minimized) {
-                tray.notify("Dota 2 Coach", "Gravador aberto. Suas partidas serão gravadas.");
+                tray.notify("Raio-X Coach", "Gravador aberto. Suas partidas serão gravadas.");
             }
         } else {
             log.info("Sem bandeja do sistema: rodando só com o log ({}).", paths.base());

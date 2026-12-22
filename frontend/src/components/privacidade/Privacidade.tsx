@@ -14,7 +14,7 @@ export function Privacidade() {
     <article className="mx-auto max-w-3xl space-y-4">
       <div>
         <h1 className="text-2xl font-semibold">Privacidade</h1>
-        <p className="text-sm text-muted">O que o Dota 2 Coach guarda, para quê, com quem compartilha e como apagar.</p>
+        <p className="text-sm text-muted">O que o Raio-X Coach guarda, para quê, com quem compartilha e como apagar.</p>
       </div>
 
       <Card title="O que guardamos">

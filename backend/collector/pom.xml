@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>collector</artifactId>
-    <name>Dota 2 Coach - collector</name>
+    <name>Raio-X Coach - collector</name>
     <description>Clientes OpenDota, STRATZ e Steam e jobs de coleta</description>
 
     <dependencies>

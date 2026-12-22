@@ -148,7 +148,7 @@ function Conteudo() {
         ))}
       </div>
       <p className="text-xs text-muted">
-        O pagamento é feito na Stripe: o Dota 2 Coach não vê nem guarda os dados do seu cartão. A assinatura renova
+        O pagamento é feito na Stripe: o Raio-X Coach não vê nem guarda os dados do seu cartão. A assinatura renova
         sozinha e você pode cancelar a renovação quando quiser em &quot;Gerenciar assinatura&quot;. Nos 7 primeiros dias
         da assinatura, você pode desistir e receber todo o valor de volta.
       </p>

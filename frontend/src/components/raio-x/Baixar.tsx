@@ -23,7 +23,9 @@ export function Baixar({ id, detail }: { id: number; detail: XRayDetail }) {
       const nome = nomeArquivo(detail.summary?.collectedAt, "png");
       const arquivo = new File([png], nome, { type: "image/png" });
       if (navigator.canShare?.({ files: [arquivo] })) {
-        await navigator.share({ files: [arquivo], title: "Meu Raio-X no Dota 2 Coach" }).catch(() => undefined);
+        await navigator
+          .share({ files: [arquivo], title: "Meu Raio-X de Dota 2 · Raio-X Coach" })
+          .catch(() => undefined);
       } else {
         baixarArquivo(png, nome);
       }

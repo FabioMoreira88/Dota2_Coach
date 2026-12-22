@@ -23,7 +23,7 @@ Copy-Item "recorder-app\target\dota2coach-gravador.jar" $entrada
 $comum = @(
     "--name", "Dota2CoachGravador",
     "--app-version", "0.1.0",
-    "--vendor", "Dota 2 Coach",
+    "--vendor", "Raio-X Coach",
     "--description", "Grava suas partidas de Dota 2 para a análise do coach",
     "--input", $entrada,
     "--main-jar", "dota2coach-gravador.jar",
@@ -33,7 +33,7 @@ $comum = @(
 )
 
 if ($Msi) {
-    jpackage --type msi @comum --win-per-user-install --win-menu --win-menu-group "Dota 2 Coach" --win-shortcut
+    jpackage --type msi @comum --win-per-user-install --win-menu --win-menu-group "Raio-X Coach" --win-shortcut
 } else {
     jpackage --type app-image @comum
 }

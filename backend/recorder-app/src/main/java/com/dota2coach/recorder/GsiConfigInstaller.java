@@ -15,7 +15,7 @@ public final class GsiConfigInstaller {
     /** Conteúdo do arquivo: só o que a análise usa, no máximo duas mensagens por segundo. */
     static String content(int port, String token) {
         return """
-                "Dota 2 Coach"
+                "Raio-X Coach"
                 {
                     "uri"           "http://127.0.0.1:%d/gsi"
                     "timeout"       "5.0"

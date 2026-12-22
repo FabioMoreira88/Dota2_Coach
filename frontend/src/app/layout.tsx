@@ -15,7 +15,7 @@ import { Providers } from "./providers";
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-cinzel" });
 
 export const metadata: Metadata = {
-  title: "Dota 2 Coach",
+  title: "Raio-X Coach · coach de Dota 2",
   description: "Análise do seu histórico de Dota 2 depois do jogo, com focos de melhoria e evolução.",
 };
 
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold tracking-wider">
                 <Emblema />
                 <span>
-                  DOTA 2 <span className="text-gold">COACH</span>
+                  RAIO-X <span className="text-gold">COACH</span>
                 </span>
               </Link>
               <div className="flex items-center gap-3">

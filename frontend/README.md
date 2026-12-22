@@ -1,4 +1,4 @@
-# Dota 2 Coach: front-end
+# Raio-X Coach: front-end
 
 Next.js 16 (App Router) + TypeScript + Tailwind 4. Conversa com o backend Spring pela API `/api/v1`.
 

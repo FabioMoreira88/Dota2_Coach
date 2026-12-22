@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>recorder-app</artifactId>
-    <name>Dota 2 Coach - app de gravação</name>
+    <name>Raio-X Coach - app de gravação</name>
     <description>App leve para o Windows: grava as partidas pelo GSI e envia ao servidor depois do jogo</description>
 
     <properties>

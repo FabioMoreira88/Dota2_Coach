@@ -79,7 +79,7 @@ class RecordingControllerTest {
 
     @Test
     void arquivoDeConfiguracaoVemComoDownload() throws Exception {
-        when(recordings.configFile()).thenReturn("\"Dota 2 Coach\"\n{\n}\n");
+        when(recordings.configFile()).thenReturn("\"Raio-X Coach\"\n{\n}\n");
 
         mvc.perform(get("/api/v1/gravacao/configuracao")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/gravacao/configuracao").with(player()))
@@ -87,7 +87,7 @@ class RecordingControllerTest {
                 .andExpect(header().string("Content-Disposition",
                         Matchers.containsString("attachment; filename=\"gamestate_integration_dota2coach.cfg\"")))
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(content().string(Matchers.startsWith("\"Dota 2 Coach\"")));
+                .andExpect(content().string(Matchers.startsWith("\"Raio-X Coach\"")));
     }
 
     @Test

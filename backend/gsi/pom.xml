@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>gsi</artifactId>
-    <name>Dota 2 Coach - gsi</name>
+    <name>Raio-X Coach - gsi</name>
     <description>Gravador do Game State Integration, sem Spring: usado pelo back-end e pelo app de gravação</description>
 
     <dependencies>

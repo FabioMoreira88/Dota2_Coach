@@ -105,7 +105,7 @@ public class GsiRecordingsService {
             throw new RecordingNotConfiguredException();
         }
         return """
-                "Dota 2 Coach"
+                "Raio-X Coach"
                 {
                     "uri"           "http://%s:%d/gsi"
                     "timeout"       "5.0"

@@ -224,7 +224,7 @@ export function IlustraInstalar() {
   return (
     <Moldura legenda="O instalador termina sozinho e o gravador passa a morar perto do relógio do Windows.">
       <div className="space-y-14">
-        <Janela titulo="Instalar Dota 2 Coach Gravador" icone={<Emblema size={14} />} className="mx-auto max-w-xs">
+        <Janela titulo="Instalar Raio-X Coach Gravador" icone={<Emblema size={14} />} className="mx-auto max-w-xs">
           <div className="flex items-center gap-3">
             <Emblema size={36} />
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -238,7 +238,7 @@ export function IlustraInstalar() {
         </Janela>
         <div className="relative">
           <div className="absolute -top-11 right-14 z-10 rounded border border-border bg-background px-2 py-1 text-[11px] shadow-lg sm:right-16">
-            Dota 2 Coach Gravador · <span className="text-good">aberto</span>
+            Raio-X Coach Gravador · <span className="text-good">aberto</span>
             <span className="absolute -bottom-1 right-4 h-2 w-2 rotate-45 border-b border-r border-border bg-background" />
           </div>
           <div className="flex items-center gap-2 rounded-md bg-[#1b1d22] px-2 py-1.5 text-[11px] text-white/80">
@@ -269,7 +269,7 @@ export function IlustraCodigo() {
   return (
     <Moldura legenda="Na primeira vez, o gravador mostra um código. Ele vale por alguns minutos.">
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-        <Janela titulo="Dota 2 Coach Gravador" icone={<Emblema size={14} />} className="w-56 shrink-0">
+        <Janela titulo="Raio-X Coach Gravador" icone={<Emblema size={14} />} className="w-56 shrink-0">
           <div className="space-y-2 text-center">
             <Emblema size={30} />
             <p className="text-xs text-muted">Digite este código no site</p>

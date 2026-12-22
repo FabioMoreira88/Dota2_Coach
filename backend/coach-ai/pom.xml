@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>coach-ai</artifactId>
-    <name>Dota 2 Coach - coach-ai</name>
+    <name>Raio-X Coach - coach-ai</name>
     <description>Textos do coach gerados por IA</description>
 
     <dependencies>
