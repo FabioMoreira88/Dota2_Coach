@@ -30,6 +30,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
@@ -45,6 +46,9 @@ class JobServiceTest {
     @Autowired
     private JobRepository jobs;
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
     private final PlayerProfileService profiles = mock(PlayerProfileService.class);
     private final XRayGenerationService xRays = mock(XRayGenerationService.class);
     private final MatchAnalysisService matches = mock(MatchAnalysisService.class);
@@ -53,8 +57,9 @@ class JobServiceTest {
 
     @BeforeEach
     void setUp() {
-        JobProperties props = new JobProperties(2, 3, ZoneId.of("America/Sao_Paulo"), null, null, null, "gsi");
-        service = new JobService(jobs, profiles, xRays, matches, coach, props, Runnable::run,
+        JobProperties props = new JobProperties(2, 3, 1.0, 5.0, ZoneId.of("America/Sao_Paulo"), null, null, null, "gsi");
+        service = new JobService(jobs, profiles, xRays, matches, coach,
+                new AiBudgetService(jdbc, props, Clock.fixed(NOW, ZoneOffset.UTC)), props, Runnable::run,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         when(profiles.position(ACCOUNT)).thenReturn(Optional.of(Position.MID));
         XRayReport report = mock(XRayReport.class);
@@ -154,6 +159,28 @@ class JobServiceTest {
                 .isInstanceOfSatisfying(JobRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.AI_UNAVAILABLE));
         assertThat(reload(service.startXRay(ACCOUNT, false)).getStatus()).isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void orcamentoMensalDaContaEDoApp() {
+        jdbc.update("insert into xray_report (account_id, position, collected_at, recent_window, metrics_json, markdown) "
+                + "values (?, 'MID', ?, 20, '{}', '')", ACCOUNT, java.sql.Timestamp.from(NOW));
+        Long report = jdbc.queryForObject("select max(id) from xray_report", Long.class);
+        jdbc.update("insert into coach_diagnosis (report_id, provider, model, generated_at, input_tokens, "
+                + "output_tokens, cost_usd, text) values (?, 'claude', 'm', ?, 1, 1, 1.00, '')", report,
+                java.sql.Timestamp.from(NOW.minusSeconds(86_400)));
+
+        assertThatThrownBy(() -> service.startXRay(ACCOUNT, true))
+                .isInstanceOfSatisfying(JobRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED);
+                    assertThat(e.getMessage()).contains("deste mês");
+                });
+        // Outra conta ainda tem orçamento, até o app inteiro chegar no teto do mês.
+        when(profiles.position(777L)).thenReturn(Optional.of(Position.MID));
+        jdbc.update("update coach_diagnosis set cost_usd = 5.00");
+        assertThatThrownBy(() -> service.startXRay(777L, true))
+                .isInstanceOfSatisfying(JobRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.AI_UNAVAILABLE));
     }
 
     @Test
