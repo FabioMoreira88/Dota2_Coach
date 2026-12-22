@@ -221,6 +221,11 @@ h1 {
     transform-origin: center bottom;
     animation: coluna-crescer 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
+  .mapa-onda {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mapa-onda 1.6s ease-out infinite;
+  }
   .regua-marcador {
     animation: regua-deslizar 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
@@ -575,6 +580,17 @@ h1 {
 @keyframes receita-seta {
   50% {
     transform: translateX(5px);
+  }
+}
+
+@keyframes mapa-onda {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
   }
 }
 

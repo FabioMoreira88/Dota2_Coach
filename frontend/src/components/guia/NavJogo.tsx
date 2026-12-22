@@ -4,13 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconeMetrica } from "@/components/raio-x/Icones";
 
-/** Troca entre os heróis e os itens do jogo. */
+const SECOES = [
+  { href: "/jogo/itens", nome: "Itens", icone: "item" },
+  { href: "/jogo/mapa", nome: "Mapa", icone: "rota" },
+] as const;
+
+/** Troca entre as partes da aba Jogo: heróis (o padrão), itens e mapa. */
 export function NavJogo() {
   const pathname = usePathname() ?? "";
-  const itens = pathname.startsWith("/jogo/itens");
+  const atual = SECOES.find((s) => pathname.startsWith(s.href));
   const links = [
-    { href: "/jogo", nome: "Heróis", ativo: !itens, icone: <IconeMetrica tipo="kda" size={18} /> },
-    { href: "/jogo/itens", nome: "Itens", ativo: itens, icone: <IconeMetrica tipo="item" size={18} /> },
+    { href: "/jogo", nome: "Heróis", ativo: !atual, icone: <IconeMetrica tipo="kda" size={18} /> },
+    ...SECOES.map((s) => ({
+      href: s.href,
+      nome: s.nome,
+      ativo: atual?.href === s.href,
+      icone: <IconeMetrica tipo={s.icone} size={18} />,
+    })),
   ];
   return (
     <nav aria-label="Partes do jogo" className="abas flex gap-1 border-b border-border">
