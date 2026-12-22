@@ -14,6 +14,7 @@ import { heroRender } from "@/lib/assets";
 import { NIVEL_MAXIMO, noNivel } from "@/lib/guia/nivel";
 import { ATRIBUTOS, PAPEIS, ataque, atributo } from "@/lib/guia/rotulos";
 import { Confrontos } from "./Confrontos";
+import { Dota1Retrato } from "./Dota1Retrato";
 import { HistoriaPatches } from "./HistoriaPatches";
 import { ItensContraHeroi } from "./ItensContraHeroi";
 import { Complexidade, IconeAtributo } from "./Marcas";
@@ -81,6 +82,7 @@ function Heroi({ d }: { d: HeroDetail }) {
           {d.tagline && <p className="text-lg text-foreground/90">{d.tagline}</p>}
           {d.hype && <p className="max-w-lg text-sm text-muted">{d.hype}</p>}
           <Papeis niveis={d.roleLevels ?? []} />
+          <Dota1Retrato heroKey={key} nome={h?.name ?? ""} />
           <SeuHeroi heroId={h?.id ?? 0} />
         </div>
       </header>
