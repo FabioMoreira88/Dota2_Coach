@@ -42,6 +42,7 @@ public class JobService {
     private final XRayGenerationService xRays;
     private final MatchAnalysisService matches;
     private final CoachProviders coach;
+    private final AiBudgetService budget;
     private final JobProperties properties;
     private final Executor executor;
     private final Clock clock;
@@ -52,6 +53,7 @@ public class JobService {
             XRayGenerationService xRays,
             MatchAnalysisService matches,
             CoachProviders coach,
+            AiBudgetService budget,
             JobProperties properties,
             @Qualifier("jobExecutor") Executor executor,
             Clock clock) {
@@ -60,6 +62,7 @@ public class JobService {
         this.xRays = xRays;
         this.matches = matches;
         this.coach = coach;
+        this.budget = budget;
         this.properties = properties;
         this.executor = executor;
         this.clock = clock;
@@ -74,11 +77,19 @@ public class JobService {
     }
 
     public AiUsage aiUsage(long accountId) {
-        Instant startOfDay = LocalDate.now(clock.withZone(properties.zone())).atStartOfDay(properties.zone())
-                .toInstant();
         long used = jobs.countByAccountIdAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
-                JobStatus.FAILED, startOfDay);
+                JobStatus.FAILED, startOfDay());
         return new AiUsage(properties.aiDailyLimit(), used);
+    }
+
+    /** Se o app inteiro já usou a IA o máximo de vezes de hoje. */
+    boolean globalAiLimitReached() {
+        return jobs.countByUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(JobStatus.FAILED, startOfDay())
+                >= properties.aiGlobalDailyLimit();
+    }
+
+    private Instant startOfDay() {
+        return LocalDate.now(clock.withZone(properties.zone())).atStartOfDay(properties.zone()).toInstant();
     }
 
     /** Começa um Raio-X com a posição informada; com diagnóstico, chama a IA. */
@@ -137,6 +148,16 @@ public class JobService {
             if (usage.reached()) {
                 throw new JobRejectedException(Reason.AI_LIMIT_REACHED, "Você já usou o coach " + usage.usedToday()
                         + " vez(es) hoje, que é o limite diário. Amanhã libera de novo.");
+            }
+            if (budget.accountBudgetReached(accountId)) {
+                throw new JobRejectedException(Reason.AI_LIMIT_REACHED,
+                        "Você já usou o coach o máximo deste mês. No dia 1º libera de novo.");
+            }
+            if (globalAiLimitReached() || budget.globalBudgetReached()) {
+                log.warn("Jobs: teto global da IA atingido (diário {} pedidos, mensal US$ {}).",
+                        properties.aiGlobalDailyLimit(), properties.aiMonthlyBudgetUsd());
+                throw new JobRejectedException(Reason.AI_UNAVAILABLE,
+                        "O coach já atendeu o máximo de pedidos de hoje. Tente sem o coach ou amanhã.");
             }
             try {
                 coach.require(properties.coachProvider());

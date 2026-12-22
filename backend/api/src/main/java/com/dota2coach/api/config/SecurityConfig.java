@@ -1,6 +1,8 @@
 package com.dota2coach.api.config;
 
 import com.dota2coach.api.security.JsonAuthenticationEntryPoint;
+import com.dota2coach.api.security.RateLimitFilter;
+import java.time.Clock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +13,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -21,11 +24,11 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 /**
  * Segurança da API.
  *
- * <p>Sessão por cookie (HttpOnly, SameSite=Lax via application.yml), CSRF por cookie para o
+ * <p>Limite de requisições por minuto ({@link RateLimitFilter}). Sessão por cookie (HttpOnly, SameSite=Lax via application.yml), CSRF por cookie para o
  * front-end SPA, 401 em JSON e cabeçalhos de segurança. Não há login por senha.
  */
 @Configuration
-@EnableConfigurationProperties(AppProperties.class)
+@EnableConfigurationProperties({AppProperties.class, RateLimitProperties.class})
 public class SecurityConfig {
 
     @Bean
@@ -37,7 +40,8 @@ public class SecurityConfig {
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http, SecurityContextRepository securityContextRepository) throws Exception {
+            HttpSecurity http, SecurityContextRepository securityContextRepository, RateLimitProperties limits)
+            throws Exception {
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName(null);
 
@@ -47,7 +51,6 @@ public class SecurityConfig {
                                 "/api/v1/ping",
                                 "/api/v1/auth/steam/login",
                                 "/api/v1/auth/steam/callback",
-                                "/api/v1/players/*/summary",
                                 "/actuator/health",
                                 // Contrato da API, de onde o front gera os tipos. Não expõe dados.
                                 "/v3/api-docs", "/v3/api-docs/**").permitAll()
@@ -76,7 +79,8 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .requestCache(cache -> cache.disable())
-                .anonymous(Customizer.withDefaults());
+                .anonymous(Customizer.withDefaults())
+                .addFilterAfter(new RateLimitFilter(limits, Clock.systemUTC()), AnonymousAuthenticationFilter.class);
         return http.build();
     }
 }
