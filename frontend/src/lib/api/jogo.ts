@@ -119,3 +119,23 @@ export function useHeroHistory(heroId: number) {
     },
   });
 }
+
+export type HeroComparison = components["schemas"]["HeroComparison"];
+
+/** Suas últimas partidas com o herói comparadas com os percentis públicos dele. */
+export function useHeroComparison(heroId: number) {
+  return useQuery({
+    queryKey: ["me", "heroi", heroId, "comparacao"],
+    enabled: Number.isFinite(heroId) && heroId > 0,
+    staleTime: 10 * 60 * 1000,
+    queryFn: async (): Promise<HeroComparison> => {
+      const { data, response } = await api.GET("/api/v1/me/herois/{heroId}/comparacao", {
+        params: { path: { heroId } },
+      });
+      if (!data) {
+        throw new Error(`Falha ao carregar a comparação (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}

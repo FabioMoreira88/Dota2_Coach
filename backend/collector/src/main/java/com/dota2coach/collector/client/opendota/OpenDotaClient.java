@@ -159,6 +159,18 @@ public class OpenDotaClient {
         return matches == null ? List.of() : matches;
     }
 
+    /** Até {@code limit} partidas mais recentes do jogador com um herói. */
+    public List<OpenDotaMatchResponse> getRecentMatchesOnHero(long accountId, int heroId, int limit) {
+        List<OpenDotaMatchResponse> matches = get(
+                uri -> uri.path("/players/{id}/matches")
+                        .queryParam("hero_id", heroId)
+                        .queryParam("limit", limit)
+                        .queryParam("project", OpenDotaMatchResponse.PROJECTED_FIELDS.toArray())
+                        .build(accountId),
+                new ParameterizedTypeReference<List<OpenDotaMatchResponse>>() {});
+        return matches == null ? List.of() : matches;
+    }
+
     /** Heróis do jogo, indexados pelo id em texto. */
     public Map<String, OpenDotaHeroConstant> getHeroConstants() {
         Map<String, OpenDotaHeroConstant> heroes = get(uri -> uri.path("/constants/heroes").build(),

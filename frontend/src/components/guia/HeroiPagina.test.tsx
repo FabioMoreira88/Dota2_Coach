@@ -93,6 +93,34 @@ describe("Jogo: página do herói", () => {
       "GET /api/v1/constantes/herois/14/itens": {
         body: { heroId: 14, phases: [{ phase: "START", items: [{ itemId: 116, purchases: 10 }] }] },
       },
+      "GET /api/v1/me/herois/14/comparacao": {
+        body: {
+          heroId: 14,
+          games: 20,
+          metrics: [
+            {
+              key: "gold_per_min",
+              label: "Ouro/min",
+              higherIsBetter: true,
+              yours: 520,
+              percentile: 0.72,
+              curve: [
+                { percentile: 0.1, value: 300 },
+                { percentile: 0.5, value: 450 },
+                { percentile: 0.99, value: 800 },
+              ],
+            },
+            {
+              key: "deaths_per_min",
+              label: "Mortes/min",
+              higherIsBetter: false,
+              yours: 0.2,
+              percentile: 0.8,
+              curve: [{ percentile: 0.5, value: 0.15 }],
+            },
+          ],
+        },
+      },
       "GET /api/v1/jogo/herois/14/historia": {
         body: {
           heroId: 14,
@@ -156,6 +184,11 @@ describe("Jogo: página do herói", () => {
     expect(screen.getByRole("link", { name: "Axe: 44% de vitória, -6,0 p.p." })).toBeInTheDocument();
     expect(screen.getByText("Itens que mais ganham")).toBeInTheDocument();
     expect(screen.queryByText("Com quem ele combina")).not.toBeInTheDocument();
+
+    expect(await screen.findByRole("meter", { name: "Ouro/min: percentil 72" })).toBeInTheDocument();
+    expect(screen.getByText("Melhor que 72% dos jogadores")).toBeInTheDocument();
+    expect(screen.getByText("Morre menos que 20% dos jogadores")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Você vs quem joga Pudge" })).toBeInTheDocument();
 
     expect(await screen.findByRole("button", { name: "Patch 7.42: 5 mudanças" })).toHaveAttribute(
       "aria-pressed",
