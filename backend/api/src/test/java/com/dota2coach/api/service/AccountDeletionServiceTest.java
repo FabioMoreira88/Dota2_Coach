@@ -48,6 +48,8 @@ class AccountDeletionServiceTest {
                 + "true, ?)", account, NOW);
         jdbc.update("insert into rank_observation (account_id, rank_tier, observed_at) values (?, 53, ?)", account,
                 NOW);
+        jdbc.update("insert into assinatura (account_id, plano, status, provedor, inicio, renovacao_automatica, "
+                + "atualizada_em) values (?, 'PRO', 'ATIVA', 'manual', ?, false, ?)", account, NOW, NOW);
     }
 
     private int rows(long account) {
@@ -56,8 +58,9 @@ class AccountDeletionServiceTest {
                 + "+ (select count(*) from match_area_score where account_id = ?) "
                 + "+ (select count(*) from player_profile where account_id = ?) "
                 + "+ (select count(*) from job where account_id = ?) "
-                + "+ (select count(*) from rank_observation where account_id = ?)", Integer.class,
-                account, account, account, account, account, account);
+                + "+ (select count(*) from rank_observation where account_id = ?) "
+                + "+ (select count(*) from assinatura where account_id = ?)", Integer.class,
+                account, account, account, account, account, account, account);
     }
 
     @Test
@@ -72,7 +75,7 @@ class AccountDeletionServiceTest {
         new AccountDeletionService(jdbc, dir).delete(ACCOUNT);
 
         assertThat(rows(ACCOUNT)).isZero();
-        assertThat(rows(OTHER)).isEqualTo(6);
+        assertThat(rows(OTHER)).isEqualTo(7);
         assertThat(jdbc.queryForObject("select count(*) from coach_diagnosis", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from focus_goal", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from match_review_comment", Integer.class)).isEqualTo(1);
