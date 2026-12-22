@@ -59,10 +59,21 @@ describe("Jogo: skills e BKB", () => {
     expect(matriz(SKILLS).get("nao:yes")).toBe(1);
   });
 
+  it("mostra o andamento enquanto a tabela é montada", async () => {
+    stubApi({
+      "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } },
+      "GET /api/v1/jogo/skills": { body: { ready: false, loaded: 40, total: 127, skills: [] } },
+    });
+    renderWithClient(<TabelaSkills />);
+
+    expect(await screen.findByRole("progressbar", { name: "Heróis lidos" })).toHaveAttribute("aria-valuenow", "40");
+    expect(screen.getByText(/40 de 127/)).toBeInTheDocument();
+  });
+
   it("mostra a matriz e filtra a lista pelo quadrado escolhido", async () => {
     stubApi({
       "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } },
-      "GET /api/v1/jogo/skills": { body: SKILLS },
+      "GET /api/v1/jogo/skills": { body: { ready: true, loaded: 3, total: 3, skills: SKILLS } },
     });
     renderWithClient(<TabelaSkills />);
 

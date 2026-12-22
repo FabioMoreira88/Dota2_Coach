@@ -46,6 +46,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Executors;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
@@ -210,7 +211,8 @@ public class CollectorConfig {
     @Bean
     public AbilityInteractionService abilityInteractionService(GameGuideService guide) {
         return new AbilityInteractionService(guide, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24))
-                .maximumSize(1).<String, List<AbilityInteraction>>build());
+                .maximumSize(1).<String, List<AbilityInteraction>>build(),
+                Executors.newSingleThreadExecutor(Thread.ofPlatform().name("tabela-skills").daemon().factory()));
     }
 
     /** Aliados, adversários e vitória por item de cada herói, para a aba Jogo. */

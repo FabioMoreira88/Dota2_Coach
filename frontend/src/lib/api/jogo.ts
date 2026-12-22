@@ -10,6 +10,7 @@ export type HeroAbility = components["schemas"]["HeroAbility"];
 export type ItemCard = components["schemas"]["ItemCard"];
 export type ItemDetail = components["schemas"]["ItemDetail"];
 export type AbilityInteraction = components["schemas"]["AbilityInteraction"];
+export type AbilityInteractions = components["schemas"]["AbilityInteractions"];
 
 /** Heróis e itens só mudam com patch: carregam uma vez por sessão. */
 const PATCH = { staleTime: Infinity, gcTime: Infinity } as const;
@@ -141,12 +142,16 @@ export function useHeroComparison(heroId: number) {
   });
 }
 
-/** Todas as skills de herói com o que atravessa BKB e o que se dissipa. */
+/**
+ * Todas as skills de herói com o que atravessa BKB e o que se dissipa. Na primeira vez o backend monta a tabela em
+ * segundo plano: enquanto não fica pronta, a tela pergunta de novo a cada 2 segundos.
+ */
 export function useAbilityInteractions() {
   return useQuery({
     queryKey: ["jogo", "skills"],
     ...PATCH,
-    queryFn: async (): Promise<AbilityInteraction[]> => {
+    refetchInterval: (q) => (q.state.data && !q.state.data.ready ? 2000 : false),
+    queryFn: async (): Promise<AbilityInteractions> => {
       const { data, response } = await api.GET("/api/v1/jogo/skills");
       if (!data) {
         throw new Error(`Falha ao carregar as skills (${response.status}).`);

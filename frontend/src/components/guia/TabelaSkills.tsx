@@ -80,7 +80,8 @@ export function TabelaSkills() {
 function Conteudo() {
   const skills = useAbilityInteractions();
   const [f, setF] = useState<Filtros>({ bkb: null, dispel: null, dano: null, ultimates: false, busca: "" });
-  const todas = skills.data ?? [];
+  const todas = skills.data?.skills ?? [];
+  const montando = skills.data && !skills.data.ready ? skills.data : null;
   // A matriz conta com os outros filtros, para mostrar onde estão as skills da busca atual.
   const base = filtrar(todas, { ...f, bkb: null, dispel: null });
   const contagem = matriz(base);
@@ -99,6 +100,7 @@ function Conteudo() {
       <NavJogo />
 
       {skills.isPending && <p className="text-sm text-muted">Carregando as skills de todos os heróis…</p>}
+      {montando && <Montando lidos={montando.loaded ?? 0} total={montando.total ?? 0} />}
       {skills.isError && <p className="text-sm text-bad">Não deu para carregar as skills agora.</p>}
 
       {todas.length > 0 && (
@@ -255,6 +257,32 @@ function Conteudo() {
         </>
       )}
     </section>
+  );
+}
+
+/** Andamento da primeira montagem da tabela, que lê a página de cada herói. */
+function Montando({ lidos, total }: { lidos: number; total: number }) {
+  const fracao = total > 0 ? lidos / total : 0;
+  return (
+    <div className="card-edge space-y-2 rounded-lg border border-border bg-card p-4" role="status">
+      <p className="text-sm">
+        Montando a tabela pela primeira vez: lendo as skills de cada herói
+        {total > 0 ? ` (${lidos} de ${total})` : ""}. Leva cerca de um minuto e depois fica guardada.
+      </p>
+      <div
+        role="progressbar"
+        aria-label="Heróis lidos"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={lidos}
+        className="h-2 overflow-hidden rounded-full bg-border/40"
+      >
+        <div
+          className="h-full rounded-full bg-gold transition-[width] duration-500"
+          style={{ width: `${fracao * 100}%` }}
+        />
+      </div>
+    </div>
   );
 }
 

@@ -1,8 +1,7 @@
 package com.dota2coach.api.controller;
 
 import com.dota2coach.collector.service.AbilityInteractionService;
-import com.dota2coach.core.model.game.AbilityInteraction;
-import java.util.List;
+import com.dota2coach.core.model.game.AbilityInteractions;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,7 +18,7 @@ public class AbilityInteractionController {
     }
 
     @GetMapping("/skills")
-    public List<AbilityInteraction> skills() {
+    public AbilityInteractions skills() {
         return interactions.all();
     }
 }
