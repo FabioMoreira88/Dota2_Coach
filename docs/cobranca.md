@@ -9,7 +9,8 @@ cobrança fica desligada: a página **Minha assinatura** avisa que o Pro ainda n
 
 ## Como funciona
 
-1. Em `/assinatura`, o jogador escolhe Pro mensal ou anual. O backend cria uma sessão de pagamento na Stripe
+1. Em `/assinatura`, o jogador confirma que tem 18 anos ou mais e aceita os [Termos de uso](/termos) (uma vez
+   por versão; fica gravado em `aceite_termos` com a data) e escolhe Pro mensal ou anual. O backend cria uma sessão de pagamento na Stripe
    (`POST /api/v1/me/assinatura/checkout`) e o navegador vai para a página da Stripe.
 2. Depois de pagar, a Stripe devolve o jogador para `/assinatura?pagamento=ok` e avisa o backend em
    `POST /api/v1/stripe/webhook`. A página confere a cada 3 segundos até o Pro aparecer.
@@ -80,4 +81,7 @@ falha de pagamento sem esperar um mês, use os *Test clocks* do painel da Stripe
 No `.env` do servidor, preencha as cinco variáveis `STRIPE_*` com os valores do **modo real** e publique de
 novo (Actions > Deploy). Confira em *Developers > Webhooks* que o endpoint recebe os avisos com resposta 200.
 
-Antes de cobrar de verdade: termos de uso e direito de arrependimento revisados pelo advogado.
+Antes de cobrar de verdade: termos de uso (`frontend/src/components/termos/Termos.tsx`) e direito de
+arrependimento revisados pelo advogado, e o e-mail de contato preenchido em `frontend/src/lib/contato.ts`.
+Mudou o texto dos termos, suba a versão nos dois lugares (`TERMOS_VERSAO` no site e `TermosService.VERSAO` no
+backend): todo mundo aceita de novo antes de assinar.

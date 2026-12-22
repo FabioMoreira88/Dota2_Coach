@@ -51,6 +51,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             OpenDota.{" "}
             <Link href="/privacidade" className="underline hover:text-foreground">
               Privacidade
+            </Link>{" "}
+            ·{" "}
+            <Link href="/termos" className="underline hover:text-foreground">
+              Termos de uso
             </Link>
           </footer>
         </Providers>

@@ -8,7 +8,10 @@ import { MinhaAssinatura, situacao } from "./MinhaAssinatura";
 let busca = new URLSearchParams();
 vi.mock("next/navigation", () => ({ useSearchParams: () => busca }));
 
-const ME = { "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } } };
+const ME = {
+  "GET /api/v1/me": { body: { steamId64: "1", accountId: 34839344, position: "MID" } },
+  "GET /api/v1/me/termos": { body: { versaoAtual: "2027-01", aceitouAtual: true } },
+};
 
 afterEach(() => {
   busca = new URLSearchParams();
@@ -30,11 +33,44 @@ describe("MinhaAssinatura", () => {
 
     expect(await screen.findByRole("heading", { name: "Plano atual: Grátis" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gerenciar/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Assinar o Pro anual/ }));
+    const anual = screen.getByRole("button", { name: /Assinar o Pro anual/ });
+    // Já aceitou os termos: sem a caixa dos 18 anos, o botão libera assim que o aceite carrega.
+    await vi.waitFor(() => expect(anual).toBeEnabled());
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.click(anual);
 
     await vi.waitFor(() => expect(para).toHaveBeenCalledWith("https://checkout.stripe.com/cs_1"));
     const post = calls.find((c) => c.method === "POST");
     expect(await post?.json()).toEqual({ oferta: "PRO_ANUAL" });
+  });
+
+  it("sem aceite pede os 18 anos e os termos antes de abrir o pagamento", async () => {
+    const para = vi.spyOn(navegar, "para").mockImplementation(() => {});
+    const calls = stubApi({
+      ...ME,
+      "GET /api/v1/me/termos": { body: { versaoAtual: "2027-01", aceitouAtual: false } },
+      "POST /api/v1/me/termos": { body: { versaoAtual: "2027-01", aceitouAtual: true } },
+      "GET /api/v1/me/assinatura": {
+        body: { plan: "GRATIS", planName: "Grátis", gerenciavel: false, cobrancaLigada: true },
+      },
+      "POST /api/v1/me/assinatura/checkout": { body: { url: "https://checkout.stripe.com/cs_2" } },
+    });
+    renderWithClient(<MinhaAssinatura />);
+
+    const caixa = await screen.findByRole("checkbox", { name: /18 anos ou mais/ });
+    const botao = screen.getByRole("button", { name: /Assinar o Pro mensal/ });
+    expect(botao).toBeDisabled();
+    fireEvent.click(caixa);
+    expect(botao).toBeEnabled();
+    fireEvent.click(botao);
+
+    await vi.waitFor(() => expect(para).toHaveBeenCalledWith("https://checkout.stripe.com/cs_2"));
+    const posts = calls.filter((c) => c.method === "POST").map((c) => new URL(c.url).pathname);
+    expect(posts).toEqual(["/api/v1/me/termos", "/api/v1/me/assinatura/checkout"]);
+    expect(await calls.find((c) => c.url.endsWith("/termos") && c.method === "POST")?.json()).toEqual({
+      versao: "2027-01",
+      maiorIdade: true,
+    });
   });
 
   it("no Pro mostra a renovação e abre o portal", async () => {
@@ -90,7 +126,9 @@ describe("MinhaAssinatura", () => {
     });
     renderWithClient(<MinhaAssinatura />);
 
-    fireEvent.click(await screen.findByRole("button", { name: /Assinar o Pro mensal/ }));
+    const mensal = await screen.findByRole("button", { name: /Assinar o Pro mensal/ });
+    await vi.waitFor(() => expect(mensal).toBeEnabled());
+    fireEvent.click(mensal);
     expect(await screen.findByRole("alert")).toHaveTextContent("A Stripe não respondeu");
   });
 

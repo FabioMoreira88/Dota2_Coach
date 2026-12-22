@@ -43,16 +43,18 @@ public class AssinaturaService {
     private final StripeGateway stripe;
     private final StripeProperties properties;
     private final AppProperties app;
+    private final TermosService termos;
     private final ObjectMapper json;
     private final Clock clock;
 
     public AssinaturaService(AssinaturaRepository assinaturas, PlanoService planos, StripeGateway stripe,
-            StripeProperties properties, AppProperties app, ObjectMapper json, Clock clock) {
+            StripeProperties properties, AppProperties app, TermosService termos, ObjectMapper json, Clock clock) {
         this.assinaturas = assinaturas;
         this.planos = planos;
         this.stripe = stripe;
         this.properties = properties;
         this.app = app;
+        this.termos = termos;
         this.json = json;
         this.clock = clock;
     }
@@ -70,6 +72,10 @@ public class AssinaturaService {
             throw new CobrancaException(Reason.ALREADY_SUBSCRIBED,
                     "Você já tem o plano " + planos.planoAtual(accountId).nome()
                             + ". Para mudar, use \"Gerenciar assinatura\".");
+        }
+        if (!termos.aceitouAtual(accountId)) {
+            throw new CobrancaException(Reason.TERMS_REQUIRED,
+                    "Antes de assinar, confirme que tem 18 anos ou mais e aceite os termos de uso.");
         }
         String preco = switch (oferta) {
             case PRO_MENSAL -> properties.precoProMensal();

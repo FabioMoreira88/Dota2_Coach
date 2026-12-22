@@ -11,7 +11,10 @@ import {
   useAssinatura,
   useGerenciarAssinatura,
   useReembolso,
+  useTermos,
 } from "@/lib/api/assinatura";
+import { TERMOS_VERSAO } from "@/components/termos/Termos";
+import Link from "next/link";
 
 /** O que cada plano traz, igual aos limites do backend (dota2coach.planos). */
 const PLANOS = [
@@ -138,6 +141,9 @@ function Conteudo() {
 }
 
 function Acoes({ assinatura: a }: { assinatura: Assinatura }) {
+  const termos = useTermos(a.plan === "GRATIS" && !!a.cobrancaLigada);
+  const [aceito, setAceito] = useState(false);
+  const precisaAceitar = termos.data?.aceitouAtual === false;
   const assinar = useAssinar();
   const gerenciar = useGerenciarAssinatura();
   const erro = assinar.error ?? gerenciar.error;
@@ -148,14 +154,33 @@ function Acoes({ assinatura: a }: { assinatura: Assinatura }) {
   }
   return (
     <div className="mt-3 space-y-2">
+      {a.plan === "GRATIS" && precisaAceitar && (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={aceito}
+            onChange={(e) => setAceito(e.target.checked)}
+            className="mt-1 accent-(--accent)"
+          />
+          <span>
+            Tenho 18 anos ou mais e li e aceito os{" "}
+            <Link href="/termos" className="text-gold underline">
+              Termos de uso
+            </Link>
+            , incluindo a renovação automática.
+          </span>
+        </label>
+      )}
       {a.plan === "GRATIS" && (
         <div className="flex flex-wrap gap-2">
           {OFERTAS.map((o) => (
             <button
               key={o.oferta}
               type="button"
-              onClick={() => assinar.mutate(o.oferta)}
-              disabled={ocupado}
+              onClick={() =>
+                assinar.mutate({ oferta: o.oferta, aceitarTermos: precisaAceitar ? TERMOS_VERSAO : undefined })
+              }
+              disabled={ocupado || termos.isPending || (precisaAceitar && !aceito)}
               className="rounded bg-accent px-3 py-1.5 text-left text-sm font-medium text-white disabled:opacity-60"
             >
               {o.rotulo}

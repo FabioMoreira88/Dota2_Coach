@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { useDeleteAccount, useMe } from "@/lib/api/me";
-
-/** E-mail para pedidos sobre os dados. Vazio, a página não mostra a linha de contato. */
-export const EMAIL_CONTATO = "";
+import { EMAIL_CONTATO } from "@/lib/contato";
 
 /** Palavra que o jogador digita para confirmar a exclusão. */
 export const CONFIRMACAO = "EXCLUIR";
