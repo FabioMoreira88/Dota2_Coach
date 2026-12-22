@@ -580,6 +580,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/constantes/meta/tendencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["movers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/constantes/herois/{heroId}/posicoes": {
         parameters: {
             query?: never;
@@ -1392,6 +1408,22 @@ export interface components {
             proWin?: number;
             /** Format: int32 */
             proBan?: number;
+        };
+        HeroMovers: {
+            patch?: string;
+            previousPatch?: string;
+            sincePatch?: components["schemas"]["Mover"][];
+            thisWeek?: components["schemas"]["Mover"][];
+        };
+        Mover: {
+            /** Format: int32 */
+            heroId?: number;
+            /** Format: double */
+            winRate?: number;
+            /** Format: double */
+            previousWinRate?: number;
+            /** Format: int64 */
+            games?: number;
         };
         HeroPositionShare: {
             /** Format: int32 */
@@ -3617,6 +3649,62 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CurrentMeta"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    movers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HeroMovers"];
                 };
             };
             /** @description Bad Request */
