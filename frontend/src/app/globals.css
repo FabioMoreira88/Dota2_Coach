@@ -574,3 +574,14 @@ h1 {
     transform: translateX(5px);
   }
 }
+
+@keyframes mapa-onda {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
