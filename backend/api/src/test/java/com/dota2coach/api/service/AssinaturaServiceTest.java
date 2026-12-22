@@ -20,6 +20,7 @@ import com.dota2coach.api.service.CobrancaException.Reason;
 import com.dota2coach.core.enums.Plano;
 import com.dota2coach.core.enums.StatusAssinatura;
 import com.dota2coach.core.model.Assinatura;
+import com.dota2coach.core.repository.AceiteTermosRepository;
 import com.dota2coach.core.repository.AssinaturaRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,6 +45,11 @@ class AssinaturaServiceTest {
     @Autowired
     private AssinaturaRepository assinaturas;
 
+    @Autowired
+    private AceiteTermosRepository aceites;
+
+    private TermosService termos;
+
     private final StripeGateway stripe = mock(StripeGateway.class);
     private AssinaturaService service;
     private PlanoService planos;
@@ -51,6 +57,8 @@ class AssinaturaServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        termos = new TermosService(aceites, clock);
+        termos.aceitar(ACCOUNT, TermosService.VERSAO, true);
         planos = new PlanoService(assinaturas, new PlanoProperties(null, null, null, null, null), clock);
         service = criar(new StripeProperties("sk_test_x", SEGREDO, null, "price_mensal", "price_anual",
                 "price_fundador", null), clock);
@@ -58,7 +66,7 @@ class AssinaturaServiceTest {
 
     private AssinaturaService criar(StripeProperties props, Clock clock) {
         return new AssinaturaService(assinaturas, planos, stripe, props,
-                new AppProperties(null, "https://app.exemplo.com.br/"), JSON, clock);
+                new AppProperties(null, "https://app.exemplo.com.br/"), termos, JSON, clock);
     }
 
     private static JsonNode sub(String status, boolean cancelaNoFim, String preco) throws Exception {
@@ -86,6 +94,26 @@ class AssinaturaServiceTest {
         assertThat(service.checkout(ACCOUNT, Oferta.PRO_ANUAL)).isEqualTo("https://checkout.stripe.com/c/pay/cs_1");
         verify(stripe).criarCheckout(eq("price_anual"), eq(ACCOUNT), isNull(),
                 eq("https://app.exemplo.com.br/assinatura?pagamento=ok"), eq("https://app.exemplo.com.br/assinatura"));
+    }
+
+    @Test
+    void semAceitarOsTermosComOs18AnosNaoAbreOPagamento() {
+        long nova = 999L;
+        assertThatThrownBy(() -> service.checkout(nova, Oferta.PRO_MENSAL))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.TERMS_REQUIRED));
+        assertThatThrownBy(() -> termos.aceitar(nova, TermosService.VERSAO, false))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.getMessage()).contains("18 anos"));
+        assertThatThrownBy(() -> termos.aceitar(nova, "2020-01", true))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.getMessage()).contains("Os termos mudaram"));
+        verify(stripe, never()).criarCheckout(anyString(), anyLong(), any(), anyString(), anyString());
+
+        termos.aceitar(nova, TermosService.VERSAO, true);
+        assertThat(termos.aceitouAtual(nova)).isTrue();
+        when(stripe.criarCheckout(anyString(), anyLong(), any(), anyString(), anyString())).thenReturn("https://c");
+        assertThat(service.checkout(nova, Oferta.PRO_MENSAL)).isEqualTo("https://c");
     }
 
     @Test

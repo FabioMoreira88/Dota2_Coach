@@ -20,8 +20,10 @@ import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.api.service.AssinaturaService;
 import com.dota2coach.api.service.AssinaturaService.Oferta;
 import com.dota2coach.api.service.CobrancaException;
+import com.dota2coach.api.service.TermosService;
 import com.dota2coach.core.enums.Plano;
 import com.dota2coach.core.enums.StatusAssinatura;
+import com.dota2coach.core.model.AceiteTermos;
 import com.dota2coach.core.model.Assinatura;
 import com.dota2coach.core.model.SteamId;
 import java.time.Instant;
@@ -37,7 +39,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-@WebMvcTest({AssinaturaController.class, StripeWebhookController.class})
+@WebMvcTest({AssinaturaController.class, StripeWebhookController.class, TermosController.class})
 @Import(SecurityConfig.class)
 class AssinaturaControllerTest {
 
@@ -48,6 +50,9 @@ class AssinaturaControllerTest {
 
     @MockitoBean
     private AssinaturaService assinaturas;
+
+    @MockitoBean
+    private TermosService termos;
 
     private static RequestPostProcessor player() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -96,6 +101,21 @@ class AssinaturaControllerTest {
         mvc.perform(post("/api/v1/me/assinatura/reembolso").with(player()).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("REFUND_NOT_ALLOWED"));
+    }
+
+    @Test
+    void aceitaOsTermosComA18Anos() throws Exception {
+        when(termos.aceitar(ACCOUNT, TermosService.VERSAO, true)).thenReturn(
+                new AceiteTermos(ACCOUNT, TermosService.VERSAO, true, Instant.parse("2026-12-22T15:00:00Z")));
+
+        mvc.perform(post("/api/v1/me/termos").with(player()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"versao\":\"" + TermosService.VERSAO + "\",\"maiorIdade\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.aceitouAtual").value(true))
+                .andExpect(jsonPath("$.versaoAtual").value(TermosService.VERSAO));
+        mvc.perform(get("/api/v1/me/termos").with(player()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.aceitouAtual").value(false));
     }
 
     @Test

@@ -7,6 +7,22 @@ import type { components } from "./schema";
 
 export type Assinatura = components["schemas"]["AssinaturaResponse"];
 export type Oferta = components["schemas"]["CheckoutRequest"]["oferta"];
+export type SituacaoTermos = components["schemas"]["TermosResponse"];
+
+/** Se a conta já aceitou a versão atual dos termos (com os 18 anos), exigida para assinar. */
+export function useTermos(enabled = true) {
+  return useQuery({
+    queryKey: ["termos"],
+    enabled,
+    queryFn: async (): Promise<SituacaoTermos> => {
+      const { data, response } = await api.GET("/api/v1/me/termos");
+      if (!data) {
+        throw new Error(`Falha ao carregar os termos (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}
 
 /** Plano da conta, situação da cobrança e se ela pode ser gerenciada no portal da Stripe. */
 export function useAssinatura(enabled = true) {
@@ -38,10 +54,23 @@ export const navegar = {
   },
 };
 
-/** Abre o pagamento da Stripe para a oferta escolhida. */
+/**
+ * Abre o pagamento da Stripe para a oferta escolhida. Com {@code aceitarTermos}, grava antes o aceite dos termos na
+ * versão lida, com a confirmação dos 18 anos.
+ */
 export function useAssinar() {
+  const client = useQueryClient();
   return useMutation({
-    mutationFn: async (oferta: Oferta) => {
+    mutationFn: async ({ oferta, aceitarTermos }: { oferta: Oferta; aceitarTermos?: string }) => {
+      if (aceitarTermos) {
+        const aceite = await api.POST("/api/v1/me/termos", {
+          body: { versao: aceitarTermos, maiorIdade: true },
+        });
+        if (!aceite.data) {
+          throw mensagem(aceite.error, aceite.response.status, "Não foi possível registrar o aceite dos termos.");
+        }
+        client.setQueryData(["termos"], aceite.data);
+      }
       const { data, error, response } = await api.POST("/api/v1/me/assinatura/checkout", { body: { oferta } });
       if (!data?.url) {
         throw mensagem(error, response.status, "Não foi possível abrir o pagamento.");
