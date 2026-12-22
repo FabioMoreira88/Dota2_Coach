@@ -9,6 +9,7 @@ export type HeroDetail = components["schemas"]["HeroDetail"];
 export type HeroAbility = components["schemas"]["HeroAbility"];
 export type ItemCard = components["schemas"]["ItemCard"];
 export type ItemDetail = components["schemas"]["ItemDetail"];
+export type AbilityInteraction = components["schemas"]["AbilityInteraction"];
 
 /** Heróis e itens só mudam com patch: carregam uma vez por sessão. */
 const PATCH = { staleTime: Infinity, gcTime: Infinity } as const;
@@ -134,6 +135,21 @@ export function useHeroComparison(heroId: number) {
       });
       if (!data) {
         throw new Error(`Falha ao carregar a comparação (${response.status}).`);
+      }
+      return data;
+    },
+  });
+}
+
+/** Todas as skills de herói com o que atravessa BKB e o que se dissipa. */
+export function useAbilityInteractions() {
+  return useQuery({
+    queryKey: ["jogo", "skills"],
+    ...PATCH,
+    queryFn: async (): Promise<AbilityInteraction[]> => {
+      const { data, response } = await api.GET("/api/v1/jogo/skills");
+      if (!data) {
+        throw new Error(`Falha ao carregar as skills (${response.status}).`);
       }
       return data;
     },
