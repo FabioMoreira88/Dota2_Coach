@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/assinatura/reembolso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reembolso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/assinatura/portal": {
         parameters: {
             query?: never;
@@ -799,6 +815,20 @@ export interface components {
             position?: "CARRY" | "MID" | "OFFLANE" | "SOFT_SUPPORT" | "HARD_SUPPORT";
             comment?: boolean;
         };
+        AssinaturaResponse: {
+            plan?: string;
+            planName?: string;
+            status?: string;
+            periodicidade?: string;
+            /** Format: date-time */
+            fimPeriodo?: string;
+            renovacaoAutomatica?: boolean;
+            gerenciavel?: boolean;
+            cobrancaLigada?: boolean;
+            /** Format: date-time */
+            reembolsoAte?: string;
+            reembolsada?: boolean;
+        };
         RedirectResponse: {
             url?: string;
         };
@@ -892,6 +922,8 @@ export interface components {
             xrayMonthlyLimit?: number;
             /** Format: int64 */
             xraysThisMonth?: number;
+            /** Format: date-time */
+            firstWeekUntil?: string;
         };
         Highlights: {
             /** Format: int32 */
@@ -1210,17 +1242,6 @@ export interface components {
             rankTier?: number;
             /** Format: int32 */
             leaderboardRank?: number;
-        };
-        AssinaturaResponse: {
-            plan?: string;
-            planName?: string;
-            status?: string;
-            periodicidade?: string;
-            /** Format: date-time */
-            fimPeriodo?: string;
-            renovacaoAutomatica?: boolean;
-            gerenciavel?: boolean;
-            cobrancaLigada?: boolean;
         };
         AbilityInteraction: {
             /** Format: int32 */
@@ -2003,6 +2024,71 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reembolso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssinaturaResponse"];
                 };
             };
             /** @description Bad Request */

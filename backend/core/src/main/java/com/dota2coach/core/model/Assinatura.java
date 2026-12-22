@@ -59,6 +59,10 @@ public class Assinatura {
     @Column(name = "cancelada_em")
     private Instant canceladaEm;
 
+    /** Quando o pagamento foi devolvido pelo direito de arrependimento; vazio se nunca foi. */
+    @Column(name = "reembolsada_em")
+    private Instant reembolsadaEm;
+
     @Column(name = "atualizada_em", nullable = false)
     private Instant atualizadaEm;
 
@@ -120,6 +124,10 @@ public class Assinatura {
         return clienteExterno;
     }
 
+    public Instant getReembolsadaEm() {
+        return reembolsadaEm;
+    }
+
     public String getPeriodicidade() {
         return periodicidade;
     }
@@ -130,11 +138,20 @@ public class Assinatura {
 
     /**
      * Copia o estado que o provedor de pagamento informou. O provedor é a fonte da verdade: cada aviso dele traz a
-     * assinatura inteira, então aplicar o mesmo aviso duas vezes não muda nada.
+     * assinatura inteira, então aplicar o mesmo aviso duas vezes não muda nada. Uma assinatura nova (outro id)
+     * começa sem reembolso.
+     *
+     * @param inicio quando a assinatura começou no provedor (o primeiro pagamento); null mantém o que já estava
      */
     public void sincronizar(Plano plano, StatusAssinatura status, String provedor, String idExterno,
-            String clienteExterno, String periodicidade, Instant fimPeriodo, boolean renovacaoAutomatica,
-            Instant canceladaEm, Instant agora) {
+            String clienteExterno, String periodicidade, Instant inicio, Instant fimPeriodo,
+            boolean renovacaoAutomatica, Instant canceladaEm, Instant agora) {
+        if (idExterno != null && !idExterno.equals(this.idExterno)) {
+            this.reembolsadaEm = null;
+        }
+        if (inicio != null) {
+            this.inicio = inicio;
+        }
         this.plano = plano;
         this.status = status;
         this.provedor = provedor;
@@ -144,6 +161,16 @@ public class Assinatura {
         this.fimPeriodo = fimPeriodo;
         this.renovacaoAutomatica = renovacaoAutomatica;
         this.canceladaEm = canceladaEm;
+        this.atualizadaEm = agora;
+    }
+
+    /** Pagamento devolvido e assinatura encerrada na hora (direito de arrependimento). */
+    public void reembolsar(Instant agora) {
+        this.reembolsadaEm = agora;
+        this.status = StatusAssinatura.ENCERRADA;
+        this.renovacaoAutomatica = false;
+        this.canceladaEm = agora;
+        this.fimPeriodo = agora;
         this.atualizadaEm = agora;
     }
 

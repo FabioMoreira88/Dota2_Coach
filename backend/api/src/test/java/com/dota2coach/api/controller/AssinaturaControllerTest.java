@@ -59,9 +59,9 @@ class AssinaturaControllerTest {
     void mostraASituacaoDaAssinatura() throws Exception {
         Assinatura a = new Assinatura(ACCOUNT, Plano.PRO, "stripe", Instant.parse("2026-12-01T00:00:00Z"),
                 Instant.parse("2027-01-01T00:00:00Z"), true);
-        a.sincronizar(Plano.PRO, StatusAssinatura.ATIVA, "stripe", "sub_1", "cus_1", "MENSAL",
+        a.sincronizar(Plano.PRO, StatusAssinatura.ATIVA, "stripe", "sub_1", "cus_1", "MENSAL", null,
                 Instant.parse("2027-01-01T00:00:00Z"), true, null, Instant.parse("2026-12-01T00:00:00Z"));
-        when(assinaturas.situacao(ACCOUNT)).thenReturn(new AssinaturaService.Situacao(Plano.PRO, a, true));
+        when(assinaturas.situacao(ACCOUNT)).thenReturn(new AssinaturaService.Situacao(Plano.PRO, a, true, Instant.parse("2026-12-08T00:00:00Z")));
 
         mvc.perform(get("/api/v1/me/assinatura").with(player()))
                 .andExpect(status().isOk())
@@ -70,7 +70,9 @@ class AssinaturaControllerTest {
                 .andExpect(jsonPath("$.periodicidade").value("MENSAL"))
                 .andExpect(jsonPath("$.fimPeriodo").value("2027-01-01T00:00:00Z"))
                 .andExpect(jsonPath("$.renovacaoAutomatica").value(true))
-                .andExpect(jsonPath("$.gerenciavel").value(true));
+                .andExpect(jsonPath("$.gerenciavel").value(true))
+                .andExpect(jsonPath("$.reembolsoAte").value("2026-12-08T00:00:00Z"))
+                .andExpect(jsonPath("$.reembolsada").value(false));
         mvc.perform(get("/api/v1/me/assinatura")).andExpect(status().isUnauthorized());
     }
 
@@ -84,6 +86,16 @@ class AssinaturaControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"oferta\":\"PRO_MENSAL\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://checkout.stripe.com/cs_1"));
+    }
+
+    @Test
+    void reembolsoForaDoPrazoDa409() throws Exception {
+        doThrow(new CobrancaException(CobrancaException.Reason.REFUND_NOT_ALLOWED, "O reembolso vale nos 7 dias."))
+                .when(assinaturas).reembolsar(ACCOUNT);
+
+        mvc.perform(post("/api/v1/me/assinatura/reembolso").with(player()).with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REFUND_NOT_ALLOWED"));
     }
 
     @Test

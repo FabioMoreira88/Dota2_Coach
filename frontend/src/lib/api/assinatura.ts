@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { ApiError } from "./jobs";
 import type { components } from "./schema";
@@ -60,6 +60,24 @@ export function useGerenciarAssinatura() {
         throw mensagem(error, response.status, "Não foi possível abrir a sua assinatura.");
       }
       navegar.para(data.url);
+    },
+  });
+}
+
+/** Direito de arrependimento: cancela na hora e devolve o pagamento (só nos 7 primeiros dias). */
+export function useReembolso() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<Assinatura> => {
+      const { data, error, response } = await api.POST("/api/v1/me/assinatura/reembolso");
+      if (!data) {
+        throw mensagem(error, response.status, "Não foi possível pedir o reembolso.");
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      client.setQueryData(["assinatura"], data);
+      return client.invalidateQueries({ queryKey: ["uso-ia"] });
     },
   });
 }

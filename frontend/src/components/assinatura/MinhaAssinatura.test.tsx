@@ -107,6 +107,35 @@ describe("MinhaAssinatura", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Pronto, o Pro está ativo.");
   });
 
+  it("nos 7 primeiros dias deixa desistir com reembolso depois de confirmar", async () => {
+    const calls = stubApi({
+      ...ME,
+      "GET /api/v1/me/assinatura": {
+        body: {
+          plan: "PRO",
+          planName: "Pro",
+          status: "ATIVA",
+          gerenciavel: true,
+          cobrancaLigada: true,
+          reembolsoAte: "2026-12-29T12:00:00Z",
+        },
+      },
+      "POST /api/v1/me/assinatura/reembolso": {
+        body: { plan: "GRATIS", planName: "Grátis", status: "ENCERRADA", cobrancaLigada: true, reembolsada: true },
+      },
+    });
+    renderWithClient(<MinhaAssinatura />);
+
+    expect(await screen.findByText(/Até 29\/12\/2026 você pode desistir/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Desistir e receber o valor de volta" }));
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Sim, cancelar e devolver" }));
+
+    expect(await screen.findByText(/cancelada com reembolso/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Plano atual: Grátis" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Desistir com reembolso" })).not.toBeInTheDocument();
+  });
+
   it("descreve cancelamento e pagamento pendente", () => {
     expect(situacao({ status: "CANCELADA", planName: "Pro", fimPeriodo: "2027-01-22T12:00:00Z" })).toBe(
       "Renovação cancelada. O Pro continua até 22/01/2027 e depois a conta volta para o Grátis.",

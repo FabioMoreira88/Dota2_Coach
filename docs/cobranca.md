@@ -19,6 +19,12 @@ cobrança fica desligada: a página **Minha assinatura** avisa que o Pro ainda n
 4. "Gerenciar assinatura" abre o portal da Stripe (`POST /api/v1/me/assinatura/portal`): trocar o cartão,
    ver as faturas e cancelar a renovação.
 5. Excluir a conta em Privacidade cancela a assinatura na Stripe na hora, antes de apagar os dados.
+6. **Direito de arrependimento (7 dias):** até 7 dias depois do primeiro pagamento, a página mostra "Desistir
+   e receber o valor de volta" (`POST /api/v1/me/assinatura/reembolso`). O backend cancela a assinatura na
+   hora e devolve a última cobrança inteira (`/v1/refunds`). A taxa da Stripe não volta.
+7. **Primeira semana:** nesses mesmos 7 dias o coach libera até 1 diagnóstico e 4 comentários, contados desde
+   o pagamento (o que foi usado no Grátis antes não entra). Depois vale o limite do mês. Ajuste em
+   `dota2coach.planos.primeira-semana`. O Pro dado à mão não tem primeira semana.
 
 | Situação na Stripe | No app | Plano que vale |
 | --- | --- | --- |
@@ -42,7 +48,7 @@ Git: ficam só no `.env` do seu PC (teste) e no `.env` do servidor (real).
    - Fundador R$ 14,90 por mês → `STRIPE_PRECO_FUNDADOR` (não aparece no site; a venda para os primeiros
      assinantes entra junto com o admin e os cupons).
 3. **Chave secreta:** em *Developers > API keys*, crie uma *restricted key* com escrita em Checkout Sessions,
-   Customer portal e Subscriptions, e leitura em Prices. Vai em `STRIPE_SECRET_KEY`.
+   Customer portal, Subscriptions e Refunds, e leitura em Charges e Prices. Vai em `STRIPE_SECRET_KEY`.
 4. **Webhook:** em *Developers > Webhooks > Add endpoint*:
    - URL: `https://SEU_DOMINIO/api/v1/stripe/webhook`;
    - eventos: `checkout.session.completed`, `customer.subscription.created`,

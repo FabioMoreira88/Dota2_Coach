@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AssinaturaService {
 
-    static final String PROVEDOR = "stripe";
+    static final String PROVEDOR = PlanoService.PROVEDOR_PAGO;
     private static final Logger log = LoggerFactory.getLogger(AssinaturaService.class);
 
     /** O que dá para assinar pela página de pagamento. */
@@ -36,7 +36,7 @@ public class AssinaturaService {
     }
 
     /** Situação da assinatura para a tela "Minha assinatura". */
-    public record Situacao(Plano plano, Assinatura assinatura, boolean cobrancaLigada) {}
+    public record Situacao(Plano plano, Assinatura assinatura, boolean cobrancaLigada, Instant reembolsoAte) {}
 
     private final AssinaturaRepository assinaturas;
     private final PlanoService planos;
@@ -59,7 +59,7 @@ public class AssinaturaService {
 
     public Situacao situacao(long accountId) {
         return new Situacao(planos.planoAtual(accountId), assinaturas.findById(accountId).orElse(null),
-                properties.ligada());
+                properties.ligada(), properties.ligada() ? reembolsoAte(accountId).orElse(null) : null);
     }
 
     /** Endereço da página de pagamento da Stripe para a oferta escolhida. */
@@ -134,6 +134,40 @@ public class AssinaturaService {
         }
     }
 
+    /**
+     * Até quando o jogador pode desistir com o dinheiro de volta (direito de arrependimento, 7 dias do primeiro
+     * pagamento). Vazio se não pode.
+     */
+    public Optional<Instant> reembolsoAte(long accountId) {
+        return planos.primeiraSemana(accountId).map(PlanoService.PrimeiraSemana::ate)
+                .filter(ate -> assinaturas.findById(accountId)
+                        .filter(a -> a.getReembolsadaEm() == null && a.getIdExterno() != null
+                                && a.getClienteExterno() != null)
+                        .isPresent());
+    }
+
+    /**
+     * Direito de arrependimento: devolve o pagamento inteiro e encerra a assinatura na hora. A conta volta para o
+     * Grátis.
+     */
+    @Transactional
+    public void reembolsar(long accountId) {
+        exigirLigada();
+        if (reembolsoAte(accountId).isEmpty()) {
+            throw new CobrancaException(Reason.REFUND_NOT_ALLOWED, "O reembolso vale nos "
+                    + planos.limitesPrimeiraSemana().dias() + " primeiros dias da assinatura. Para parar a"
+                    + " renovação, use \"Gerenciar assinatura\".");
+        }
+        Assinatura a = assinaturas.findById(accountId).orElseThrow();
+        // Primeiro para a cobrança, depois devolve: se a devolução falhar, ninguém é cobrado de novo.
+        stripe.cancelarAgora(a.getIdExterno());
+        boolean devolvido = stripe.reembolsarUltimoPagamento(a.getClienteExterno());
+        a.reembolsar(clock.instant());
+        assinaturas.save(a);
+        log.info("Stripe: conta {} desistiu da assinatura {} (pagamento devolvido: {}).", accountId,
+                a.getIdExterno(), devolvido);
+    }
+
     /** Ao excluir a conta, para a cobrança na Stripe na hora, para ninguém pagar por uma conta que não existe. */
     public void cancelarAoExcluirConta(long accountId) {
         assinaturas.findById(accountId)
@@ -178,11 +212,17 @@ public class AssinaturaService {
         // Nas versões novas da API o fim do período fica no item; nas antigas, na assinatura.
         long fim = item.path("current_period_end").asLong(sub.path("current_period_end").asLong(0));
         long canceladaEm = sub.path("canceled_at").asLong(0);
+        long comeco = sub.path("start_date").asLong(0);
         Instant agora = clock.instant();
         Assinatura a = assinaturas.findById(accountId)
                 .orElseGet(() -> new Assinatura(accountId, plano, PROVEDOR, agora, null, true));
+        if (a.getReembolsadaEm() != null && sub.path("id").asText().equals(a.getIdExterno())) {
+            // Reembolsada: o cancelamento já foi feito aqui; um aviso atrasado não devolve o plano.
+            return;
+        }
         a.sincronizar(plano, status, PROVEDOR, sub.path("id").asText(), sub.path("customer").asText(null),
-                periodicidade, fim > 0 ? Instant.ofEpochSecond(fim) : null,
+                periodicidade, comeco > 0 ? Instant.ofEpochSecond(comeco) : null,
+                fim > 0 ? Instant.ofEpochSecond(fim) : null,
                 status == StatusAssinatura.ATIVA || status == StatusAssinatura.PAGAMENTO_PENDENTE,
                 canceladaEm > 0 ? Instant.ofEpochSecond(canceladaEm) : null, agora);
         assinaturas.save(a);

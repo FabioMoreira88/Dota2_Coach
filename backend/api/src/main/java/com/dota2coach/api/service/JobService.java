@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -76,10 +77,13 @@ public class JobService {
 
     /**
      * Uso do mês e do dia, no fuso configurado, com os limites do plano da conta. O limite diário do coach segura
-     * rajadas; os mensais (diagnósticos, comentários e Raio-X) vêm do plano.
+     * rajadas; os mensais (diagnósticos, comentários e Raio-X) vêm do plano. Na primeira semana de uma assinatura
+     * paga, o diagnóstico e o comentário contam desde o pagamento, com o limite menor dessa semana, e
+     * {@code firstWeekUntil} diz quando ela acaba.
      */
     public record AiUsage(Plano plano, int dailyLimit, long usedToday, int diagnosisLimit, long diagnosesThisMonth,
-            int commentLimit, long commentsThisMonth, int xrayMonthlyLimit, long xraysThisMonth) {
+            int commentLimit, long commentsThisMonth, int xrayMonthlyLimit, long xraysThisMonth,
+            Instant firstWeekUntil) {
 
         /** Diagnósticos que ainda restam agora: o menor entre o que sobra do dia e do mês. */
         public long diagnosisRemaining() {
@@ -100,20 +104,31 @@ public class JobService {
         }
     }
 
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM 'às' HH'h'mm");
+
     public AiUsage aiUsage(long accountId) {
         Plano plano = planos.planoAtual(accountId);
         Limites limites = planos.limites(accountId);
         Instant month = startOfMonth();
+        Optional<PlanoService.PrimeiraSemana> firstWeek = planos.primeiraSemana(accountId);
+        // Na primeira semana o coach conta desde o pagamento: o que foi usado no Grátis antes não entra.
+        Instant aiSince = firstWeek.map(PlanoService.PrimeiraSemana::desde).orElse(month);
+        int diagnosisLimit = limites.diagnosticosMes();
+        int commentLimit = limites.comentariosMes();
+        if (firstWeek.isPresent()) {
+            diagnosisLimit = Math.min(diagnosisLimit, planos.limitesPrimeiraSemana().diagnosticos());
+            commentLimit = Math.min(commentLimit, planos.limitesPrimeiraSemana().comentarios());
+        }
         long today = jobs.countByAccountIdAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
                 JobStatus.FAILED, startOfDay());
         long diagnoses = jobs.countByAccountIdAndTypeAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
-                JobType.RAIO_X, JobStatus.FAILED, month);
+                JobType.RAIO_X, JobStatus.FAILED, aiSince);
         long comments = jobs.countByAccountIdAndTypeAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(accountId,
-                JobType.PARTIDA, JobStatus.FAILED, month);
+                JobType.PARTIDA, JobStatus.FAILED, aiSince);
         long xrays = jobs.countByAccountIdAndTypeAndStatusNotAndCreatedAtGreaterThanEqual(accountId, JobType.RAIO_X,
                 JobStatus.FAILED, month);
-        return new AiUsage(plano, properties.aiDailyLimit(), today, limites.diagnosticosMes(), diagnoses,
-                limites.comentariosMes(), comments, limites.raioXMes(), xrays);
+        return new AiUsage(plano, properties.aiDailyLimit(), today, diagnosisLimit, diagnoses, commentLimit,
+                comments, limites.raioXMes(), xrays, firstWeek.map(PlanoService.PrimeiraSemana::ate).orElse(null));
     }
 
     /** Se o app inteiro já usou a IA o máximo de vezes de hoje. */
@@ -196,6 +211,11 @@ public class JobService {
             if (limit == 0) {
                 throw new JobRejectedException(Reason.AI_LIMIT_REACHED, "O " + what + " do coach não faz parte do"
                         + " plano " + usage.plano().nome() + upgrade(usage.plano()));
+            }
+            if (used >= limit && usage.firstWeekUntil() != null) {
+                throw new JobRejectedException(Reason.AI_LIMIT_REACHED, "Na primeira semana do "
+                        + usage.plano().nome() + " o coach faz até " + limit + " " + what + "(s). A partir de "
+                        + DIA.format(usage.firstWeekUntil().atZone(properties.zone())) + " libera o limite do mês.");
             }
             if (used >= limit) {
                 throw new JobRejectedException(Reason.AI_LIMIT_REACHED, "Você já usou " + used + " " + what

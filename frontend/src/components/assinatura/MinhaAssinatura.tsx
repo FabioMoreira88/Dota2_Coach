@@ -1,10 +1,17 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { RequireMe } from "@/components/RequireMe";
 import { Card } from "@/components/ui/Card";
-import { type Assinatura, type Oferta, useAssinar, useAssinatura, useGerenciarAssinatura } from "@/lib/api/assinatura";
+import {
+  type Assinatura,
+  type Oferta,
+  useAssinar,
+  useAssinatura,
+  useGerenciarAssinatura,
+  useReembolso,
+} from "@/lib/api/assinatura";
 
 /** O que cada plano traz, igual aos limites do backend (dota2coach.planos). */
 const PLANOS = [
@@ -19,6 +26,7 @@ const PLANOS = [
       "4 diagnósticos do coach por mês",
       "15 comentários do coach sobre partidas por mês",
       "Gravação das partidas pelo app",
+      "Na primeira semana, enquanto vale o reembolso: até 1 diagnóstico e 4 comentários",
     ],
   },
 ];
@@ -100,8 +108,15 @@ function Conteudo() {
         {a.periodicidade && (
           <p className="text-sm text-muted">Cobrança {a.periodicidade === "ANUAL" ? "anual" : "mensal"}.</p>
         )}
+        {a.reembolsada && a.plan === "GRATIS" && (
+          <p className="text-sm text-muted">
+            Sua última assinatura foi cancelada com reembolso. O valor volta para o cartão em até 10 dias úteis (no Pix,
+            na hora).
+          </p>
+        )}
         <Acoes assinatura={a} />
       </Card>
+      {a.reembolsoAte && <Desistir ate={a.reembolsoAte} />}
       <div className="grid gap-4 sm:grid-cols-2">
         {PLANOS.map((p) => (
           <Card key={p.nome} title={p.nome}>
@@ -115,7 +130,8 @@ function Conteudo() {
       </div>
       <p className="text-xs text-muted">
         O pagamento é feito na Stripe: o Dota 2 Coach não vê nem guarda os dados do seu cartão. A assinatura renova
-        sozinha e você pode cancelar a renovação quando quiser em &quot;Gerenciar assinatura&quot;.
+        sozinha e você pode cancelar a renovação quando quiser em &quot;Gerenciar assinatura&quot;. Nos 7 primeiros dias
+        da assinatura, você pode desistir e receber todo o valor de volta.
       </p>
     </>
   );
@@ -163,5 +179,49 @@ function Acoes({ assinatura: a }: { assinatura: Assinatura }) {
       )}
       {erro && <p role="alert">{erro.message}</p>}
     </div>
+  );
+}
+
+/** Direito de arrependimento: nos 7 primeiros dias, cancelar com o dinheiro de volta, com uma confirmação. */
+function Desistir({ ate }: { ate: string }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const reembolso = useReembolso();
+  return (
+    <section className="space-y-2 rounded-lg border border-border p-4">
+      <h2 className="text-lg font-semibold">Desistir com reembolso</h2>
+      <p className="text-sm">
+        Até {dataCurta(ate)} você pode desistir e receber todo o valor de volta. A assinatura é cancelada na hora e a
+        conta volta para o Grátis.
+      </p>
+      {confirmando ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => reembolso.mutate()}
+            disabled={reembolso.isPending}
+            className="rounded bg-bad px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {reembolso.isPending ? "Cancelando…" : "Sim, cancelar e devolver"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmando(false)}
+            disabled={reembolso.isPending}
+            className="rounded border border-border px-3 py-1.5 text-sm"
+          >
+            Continuar com o Pro
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirmando(true)}
+          className="rounded border border-border px-3 py-1.5 text-sm hover:bg-background"
+        >
+          Desistir e receber o valor de volta
+        </button>
+      )}
+      {reembolso.isError && <p role="alert">{reembolso.error.message}</p>}
+    </section>
   );
 }

@@ -41,4 +41,12 @@ public class AssinaturaController {
     public RedirectResponse portal(@AuthenticationPrincipal SteamPrincipal principal) {
         return new RedirectResponse(assinaturas.portal(principal.steamId().accountId()));
     }
+
+    /** Direito de arrependimento: nos 7 primeiros dias, cancela na hora e devolve o pagamento. */
+    @PostMapping("/reembolso")
+    public AssinaturaResponse reembolso(@AuthenticationPrincipal SteamPrincipal principal) {
+        long accountId = principal.steamId().accountId();
+        assinaturas.reembolsar(accountId);
+        return AssinaturaResponse.of(assinaturas.situacao(accountId));
+    }
 }

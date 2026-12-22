@@ -32,7 +32,7 @@ class PlanoServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PlanoService(assinaturas, new PlanoProperties(null, null, null, null),
+        service = new PlanoService(assinaturas, new PlanoProperties(null, null, null, null, null),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -87,7 +87,7 @@ class PlanoServiceTest {
 
     @Test
     void valoresDoYmlSobrescrevemSoOQueForInformado() {
-        PlanoProperties props = new PlanoProperties(new Limites(2, null, null, null, null), null, null, -1);
+        PlanoProperties props = new PlanoProperties(new Limites(2, null, null, null, null), null, null, -1, null);
         assertThat(props.gratis()).isEqualTo(new Limites(2, 0, 0.15, 5, false));
         assertThat(props.fundador()).isEqualTo(props.pro());
         assertThat(props.carenciaDias()).isEqualTo(3);

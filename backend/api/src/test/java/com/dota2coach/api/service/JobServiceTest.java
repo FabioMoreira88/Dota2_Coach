@@ -19,6 +19,7 @@ import com.dota2coach.api.service.JobRejectedException.Reason;
 import com.dota2coach.core.enums.JobStatus;
 import com.dota2coach.core.enums.JobType;
 import com.dota2coach.core.enums.Plano;
+import com.dota2coach.core.enums.StatusAssinatura;
 import com.dota2coach.core.enums.Position;
 import com.dota2coach.core.exception.ExternalServiceUnavailableException;
 import com.dota2coach.core.model.Assinatura;
@@ -68,7 +69,7 @@ class JobServiceTest {
         JobProperties props = new JobProperties(2, 3, 5.0, ZoneId.of("America/Sao_Paulo"), null, null, null, null, "gsi");
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         // Pro com teto de US$ 1 para o teste do orçamento; o Grátis fica com os padrões (1 diagnóstico, 5 Raio-X).
-        PlanoProperties planoProps = new PlanoProperties(null, new Limites(4, 15, 1.0, 60, true), null, null);
+        PlanoProperties planoProps = new PlanoProperties(null, new Limites(4, 15, 1.0, 60, true), null, null, null);
         service = new JobService(jobs, profiles, xRays, matches, coach, new AiBudgetService(jdbc, props, clock),
                 new PlanoService(assinaturas, planoProps, clock), props, Runnable::run, clock);
         assinaturas.save(new Assinatura(ACCOUNT, Plano.PRO, "manual", NOW.minusSeconds(86_400), null, false));
@@ -162,6 +163,38 @@ class JobServiceTest {
                         e -> assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED));
         // Sem IA continua liberado.
         assertThat(reload(service.startXRay(ACCOUNT, false)).getStatus()).isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void primeiraSemanaDaAssinaturaPagaLiberaMenosEContaDesdeOPagamento() {
+        long nova = 777L;
+        when(profiles.position(nova)).thenReturn(Optional.of(Position.MID));
+        when(xRays.generate(eq(nova), any(), anyInt(), any())).thenReturn(
+                new XRayGenerationService.Generated(mock(XRayReport.class), null, null, 0));
+        // Usou o diagnóstico do Grátis antes de assinar: não conta na primeira semana do Pro.
+        Job antes = new Job(nova, JobType.RAIO_X, null, Position.MID, true, NOW.minusSeconds(7_200));
+        antes.done("ok", NOW);
+        jobs.save(antes);
+        Assinatura paga = new Assinatura(nova, Plano.PRO, "stripe", NOW.minusSeconds(3_600), null, true);
+        paga.sincronizar(Plano.PRO, StatusAssinatura.ATIVA, "stripe", "sub_1", "cus_1", "MENSAL",
+                NOW.minusSeconds(3_600), NOW.plusSeconds(30L * 86_400), true, null, NOW);
+        assinaturas.save(paga);
+
+        JobService.AiUsage uso = service.aiUsage(nova);
+        assertThat(uso.diagnosisLimit()).isEqualTo(1);
+        assertThat(uso.commentLimit()).isEqualTo(4);
+        assertThat(uso.diagnosesThisMonth()).isZero();
+        assertThat(uso.firstWeekUntil()).isEqualTo(NOW.minusSeconds(3_600).plusSeconds(7L * 86_400));
+
+        assertThat(reload(service.startXRay(nova, true)).getStatus()).isEqualTo(JobStatus.DONE);
+        assertThatThrownBy(() -> service.startXRay(nova, true))
+                .isInstanceOfSatisfying(JobRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED);
+                    assertThat(e.getMessage()).contains("primeira semana do Pro").contains("1 diagnóstico(s)");
+                });
+        // O Pro dado à mão (setUp) não tem primeira semana.
+        assertThat(service.aiUsage(ACCOUNT).firstWeekUntil()).isNull();
+        assertThat(service.aiUsage(ACCOUNT).diagnosisLimit()).isEqualTo(4);
     }
 
     @Test

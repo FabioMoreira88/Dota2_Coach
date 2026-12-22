@@ -172,7 +172,7 @@ class JobControllerTest {
 
     @Test
     void usoDaIaHoje() throws Exception {
-        when(jobs.aiUsage(ACCOUNT)).thenReturn(new JobService.AiUsage(Plano.GRATIS, 5, 7, 1, 1, 0, 0, 5, 2));
+        when(jobs.aiUsage(ACCOUNT)).thenReturn(new JobService.AiUsage(Plano.GRATIS, 5, 7, 1, 1, 0, 0, 5, 2, null));
 
         mvc.perform(get("/api/v1/me/uso-ia").with(player()))
                 .andExpect(status().isOk())

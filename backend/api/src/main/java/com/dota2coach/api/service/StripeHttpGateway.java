@@ -67,6 +67,27 @@ public class StripeHttpGateway implements StripeGateway {
         }
     }
 
+    @Override
+    public boolean reembolsarUltimoPagamento(String clienteId) {
+        JsonNode cobrancas;
+        try {
+            cobrancas = http.get().uri("/v1/charges?customer={c}&limit=1", clienteId).retrieve()
+                    .body(JsonNode.class);
+        } catch (RestClientException e) {
+            throw falha(e);
+        }
+        JsonNode ultima = cobrancas == null ? null : cobrancas.path("data").path(0);
+        if (ultima == null || ultima.isMissingNode() || !ultima.path("paid").asBoolean(false)
+                || ultima.path("refunded").asBoolean(false)) {
+            return false;
+        }
+        LinkedMultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("charge", ultima.path("id").asText());
+        form.add("reason", "requested_by_customer");
+        post("/v1/refunds", form);
+        return true;
+    }
+
     private JsonNode post(String path, MultiValueMap<String, String> form) {
         try {
             return http.post().uri(path).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve()

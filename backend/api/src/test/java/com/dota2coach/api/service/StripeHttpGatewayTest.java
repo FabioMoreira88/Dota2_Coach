@@ -62,4 +62,28 @@ class StripeHttpGatewayTest {
                 .isInstanceOfSatisfying(CobrancaException.class,
                         e -> assertThat(e.reason()).isEqualTo(CobrancaException.Reason.PROVIDER_ERROR));
     }
+
+    @Test
+    void reembolsoDevolveAUltimaCobrancaPaga() {
+        server.expect(requestTo(API + "/v1/charges?customer=cus_1&limit=1"))
+                .andRespond(withSuccess("{\"data\":[{\"id\":\"ch_1\",\"paid\":true,\"refunded\":false}]}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo(API + "/v1/refunds"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().formDataContains(Map.of("charge", "ch_1", "reason", "requested_by_customer")))
+                .andRespond(withSuccess("{\"id\":\"re_1\"}", MediaType.APPLICATION_JSON));
+
+        assertThat(gateway.reembolsarUltimoPagamento("cus_1")).isTrue();
+        server.verify();
+    }
+
+    @Test
+    void semCobrancaPagaNaoReembolsa() {
+        server.expect(requestTo(API + "/v1/charges?customer=cus_1&limit=1"))
+                .andRespond(withSuccess("{\"data\":[{\"id\":\"ch_1\",\"paid\":true,\"refunded\":true}]}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(gateway.reembolsarUltimoPagamento("cus_1")).isFalse();
+        server.verify();
+    }
 }

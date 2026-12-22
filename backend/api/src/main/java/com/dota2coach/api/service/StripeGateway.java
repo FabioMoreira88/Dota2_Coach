@@ -23,4 +23,11 @@ public interface StripeGateway {
 
     /** Cancela a assinatura na hora, sem esperar o fim do período (usado ao excluir a conta). */
     void cancelarAgora(String assinaturaId);
+
+    /**
+     * Devolve o último pagamento do cliente, inteiro.
+     *
+     * @return se havia um pagamento para devolver
+     */
+    boolean reembolsarUltimoPagamento(String clienteId);
 }

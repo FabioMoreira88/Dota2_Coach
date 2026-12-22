@@ -11,9 +11,28 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param pro limites do Pro
  * @param fundador limites do Fundador (os primeiros assinantes, com preço menor)
  * @param carenciaDias quantos dias o plano continua valendo quando a cobrança da renovação falha
+ * @param primeiraSemana limite menor nos primeiros dias de uma assinatura paga, enquanto vale o reembolso
  */
 @ConfigurationProperties(prefix = "dota2coach.planos")
-public record PlanoProperties(Limites gratis, Limites pro, Limites fundador, Integer carenciaDias) {
+public record PlanoProperties(Limites gratis, Limites pro, Limites fundador, Integer carenciaDias,
+        PrimeiraSemana primeiraSemana) {
+
+    /**
+     * Nos primeiros dias da assinatura paga o jogador pode desistir e receber tudo de volta (CDC, art. 49). Nesses
+     * dias o coach libera menos, para quem assina, usa tudo e pede o dinheiro de volta não custar caro.
+     *
+     * @param dias quantos dias, a partir do primeiro pagamento (o reembolso vale nos mesmos dias)
+     * @param diagnosticos quantos diagnósticos do coach nesses dias
+     * @param comentarios quantos comentários de partida nesses dias
+     */
+    public record PrimeiraSemana(Integer dias, Integer diagnosticos, Integer comentarios) {
+
+        public PrimeiraSemana {
+            dias = dias == null || dias < 0 ? 7 : dias;
+            diagnosticos = diagnosticos == null || diagnosticos < 0 ? 1 : diagnosticos;
+            comentarios = comentarios == null || comentarios < 0 ? 4 : comentarios;
+        }
+    }
 
     static final Limites PADRAO_GRATIS = new Limites(1, 0, 0.15, 5, false);
     static final Limites PADRAO_PRO = new Limites(4, 15, 1.40, 60, true);
@@ -45,6 +64,9 @@ public record PlanoProperties(Limites gratis, Limites pro, Limites fundador, Int
         fundador = (fundador == null ? pro : fundador).completarCom(pro);
         if (carenciaDias == null || carenciaDias < 0) {
             carenciaDias = 3;
+        }
+        if (primeiraSemana == null) {
+            primeiraSemana = new PrimeiraSemana(null, null, null);
         }
     }
 

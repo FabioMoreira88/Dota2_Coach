@@ -51,7 +51,7 @@ class AssinaturaServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        planos = new PlanoService(assinaturas, new PlanoProperties(null, null, null, null), clock);
+        planos = new PlanoService(assinaturas, new PlanoProperties(null, null, null, null, null), clock);
         service = criar(new StripeProperties("sk_test_x", SEGREDO, null, "price_mensal", "price_anual",
                 "price_fundador", null), clock);
     }
@@ -62,11 +62,15 @@ class AssinaturaServiceTest {
     }
 
     private static JsonNode sub(String status, boolean cancelaNoFim, String preco) throws Exception {
+        return sub(status, cancelaNoFim, preco, NOW.getEpochSecond() - 86_400);
+    }
+
+    private static JsonNode sub(String status, boolean cancelaNoFim, String preco, long comeco) throws Exception {
         return JSON.readTree("""
                 {"id":"sub_1","customer":"cus_1","status":"%s","cancel_at_period_end":%s,"canceled_at":null,
-                 "metadata":{"account_id":"%d"},
+                 "start_date":%d,"metadata":{"account_id":"%d"},
                  "items":{"data":[{"price":{"id":"%s"},"current_period_end":%d}]}}"""
-                .formatted(status, cancelaNoFim, ACCOUNT, preco, FIM));
+                .formatted(status, cancelaNoFim, comeco, ACCOUNT, preco, FIM));
     }
 
     private void aviso(String tipo, String objeto) {
@@ -195,5 +199,48 @@ class AssinaturaServiceTest {
         assinaturas.save(new Assinatura(2L, Plano.PRO, "manual", NOW, null, false));
         service.cancelarAoExcluirConta(2L);
         verify(stripe).cancelarAgora(anyString());
+    }
+
+    @Test
+    void desistirNosSeteDiasDevolveOPagamentoEVoltaParaOGratis() throws Exception {
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(sub("active", false, "price_mensal"));
+        aviso("customer.subscription.created", sub("active", false, "price_mensal").toString());
+        assertThat(service.situacao(ACCOUNT).reembolsoAte())
+                .isEqualTo(Instant.ofEpochSecond(NOW.getEpochSecond() - 86_400).plusSeconds(7L * 86_400));
+        when(stripe.reembolsarUltimoPagamento("cus_1")).thenReturn(true);
+
+        service.reembolsar(ACCOUNT);
+
+        verify(stripe).cancelarAgora("sub_1");
+        verify(stripe).reembolsarUltimoPagamento("cus_1");
+        Assinatura a = assinaturas.findById(ACCOUNT).orElseThrow();
+        assertThat(a.getStatus()).isEqualTo(StatusAssinatura.ENCERRADA);
+        assertThat(a.getReembolsadaEm()).isEqualTo(NOW);
+        assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.GRATIS);
+        assertThat(service.situacao(ACCOUNT).reembolsoAte()).isNull();
+
+        // Um aviso atrasado da mesma assinatura não devolve o Pro; uma assinatura nova, sim.
+        aviso("customer.subscription.updated", sub("active", false, "price_mensal").toString());
+        assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.GRATIS);
+        JsonNode nova = JSON.readTree(sub("active", false, "price_mensal").toString().replace("sub_1", "sub_2"));
+        when(stripe.buscarAssinatura("sub_2")).thenReturn(nova);
+        aviso("customer.subscription.created", nova.toString());
+        assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.PRO);
+        assertThat(assinaturas.findById(ACCOUNT).orElseThrow().getReembolsadaEm()).isNull();
+    }
+
+    @Test
+    void depoisDosSeteDiasNaoReembolsa() throws Exception {
+        JsonNode antiga = sub("active", false, "price_anual", NOW.getEpochSecond() - 8L * 86_400);
+        when(stripe.buscarAssinatura("sub_1")).thenReturn(antiga);
+        aviso("customer.subscription.updated", antiga.toString());
+
+        assertThat(service.situacao(ACCOUNT).reembolsoAte()).isNull();
+        assertThatThrownBy(() -> service.reembolsar(ACCOUNT))
+                .isInstanceOfSatisfying(CobrancaException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.REFUND_NOT_ALLOWED));
+        verify(stripe, never()).cancelarAgora(anyString());
+        // Sem assinatura nenhuma, também não.
+        assertThatThrownBy(() -> service.reembolsar(1L)).isInstanceOf(CobrancaException.class);
     }
 }

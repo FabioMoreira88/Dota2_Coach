@@ -66,7 +66,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> cobranca(CobrancaException e) {
         HttpStatus status = switch (e.reason()) {
             case BILLING_UNAVAILABLE, PROVIDER_ERROR -> HttpStatus.SERVICE_UNAVAILABLE;
-            case ALREADY_SUBSCRIBED, NO_SUBSCRIPTION -> HttpStatus.CONFLICT;
+            case ALREADY_SUBSCRIBED, NO_SUBSCRIPTION, REFUND_NOT_ALLOWED -> HttpStatus.CONFLICT;
             case INVALID_SIGNATURE -> HttpStatus.BAD_REQUEST;
         };
         if (e.reason() == CobrancaException.Reason.PROVIDER_ERROR) {

@@ -52,6 +52,9 @@ export function aiUsageNote(usage: AiUsage | undefined, kind: "diagnosis" | "com
   if (limit === 0) {
     return "(faz parte do Pro)";
   }
+  if (usage.firstWeekUntil && (used ?? 0) >= (limit ?? Infinity)) {
+    return "(limite da primeira semana)";
+  }
   const monthly = (used ?? 0) >= (limit ?? Infinity);
   return monthly ? `(limite do plano ${usage.planName} neste mês)` : "(limite de hoje atingido)";
 }

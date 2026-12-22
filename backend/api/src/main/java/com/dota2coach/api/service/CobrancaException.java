@@ -15,6 +15,8 @@ public class CobrancaException extends RuntimeException {
         NO_SUBSCRIPTION,
         /** O aviso não veio da Stripe ou é antigo demais. */
         INVALID_SIGNATURE,
+        /** O prazo do reembolso (direito de arrependimento) já passou ou a assinatura não tem pagamento. */
+        REFUND_NOT_ALLOWED,
         /** A Stripe não respondeu ou recusou o pedido. */
         PROVIDER_ERROR
     }
