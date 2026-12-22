@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jogo/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["skills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jogo/itens": {
         parameters: {
             query?: never;
@@ -1059,6 +1075,18 @@ export interface components {
             rankTier?: number;
             /** Format: int32 */
             leaderboardRank?: number;
+        };
+        AbilityInteraction: {
+            /** Format: int32 */
+            heroId?: number;
+            heroKey?: string;
+            heroName?: string;
+            key?: string;
+            name?: string;
+            ultimate?: boolean;
+            damageType?: string;
+            piercesImmunity?: boolean;
+            dispellable?: string;
         };
         ItemCard: {
             /** Format: int32 */
@@ -2565,6 +2593,62 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RankHistoryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    skills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AbilityInteraction"][];
                 };
             };
             /** @description Bad Request */

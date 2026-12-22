@@ -5,6 +5,7 @@ import com.dota2coach.collector.client.steam.SteamOpenIdClient;
 import com.dota2coach.collector.client.stratz.StratzClient;
 import com.dota2coach.collector.client.valve.ValveDatafeedClient;
 import com.dota2coach.collector.service.GameConstantsService;
+import com.dota2coach.collector.service.AbilityInteractionService;
 import com.dota2coach.collector.service.GameGuideService;
 import com.dota2coach.collector.service.HeroComparisonService;
 import com.dota2coach.collector.service.HeroHistoryService;
@@ -30,6 +31,7 @@ import com.dota2coach.core.model.MatchRecord;
 import com.dota2coach.core.model.PlayerHero;
 import com.dota2coach.core.model.PlayerSummary;
 import com.dota2coach.core.model.game.HeroComparison;
+import com.dota2coach.core.model.game.AbilityInteraction;
 import com.dota2coach.core.model.game.HeroDetail;
 import com.dota2coach.core.model.game.HeroHistory;
 import com.dota2coach.core.model.game.HeroMatchupsView;
@@ -190,6 +192,13 @@ public class CollectorConfig {
         return new HeroHistoryService(client,
                 Caffeine.newBuilder().expireAfterWrite(day).maximumSize(300).<Integer, Optional<HeroHistory>>build(),
                 Caffeine.newBuilder().expireAfterWrite(day).maximumSize(1).<String, Map<String, JsonNode>>build());
+    }
+
+    /** O que atravessa BKB e o que se dissipa em todas as skills de herói, para a aba Jogo. */
+    @Bean
+    public AbilityInteractionService abilityInteractionService(GameGuideService guide) {
+        return new AbilityInteractionService(guide, Caffeine.newBuilder().expireAfterWrite(Duration.ofHours(24))
+                .maximumSize(1).<String, List<AbilityInteraction>>build());
     }
 
     /** Aliados, adversários e vitória por item de cada herói, para a aba Jogo. */

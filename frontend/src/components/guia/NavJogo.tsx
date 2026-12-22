@@ -7,9 +7,10 @@ import { IconeMetrica } from "@/components/raio-x/Icones";
 const SECOES = [
   { href: "/jogo/itens", nome: "Itens", icone: "item" },
   { href: "/jogo/mapa", nome: "Mapa", icone: "rota" },
+  { href: "/jogo/skills", nome: "Skills", icone: "alvo" },
 ] as const;
 
-/** Troca entre as partes da aba Jogo: heróis (o padrão), itens e mapa. */
+/** Troca entre as partes da aba Jogo: heróis (o padrão), itens, mapa e skills. */
 export function NavJogo() {
   const pathname = usePathname() ?? "";
   const atual = SECOES.find((s) => pathname.startsWith(s.href));
