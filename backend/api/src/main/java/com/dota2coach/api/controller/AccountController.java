@@ -2,6 +2,7 @@ package com.dota2coach.api.controller;
 
 import com.dota2coach.api.security.SteamPrincipal;
 import com.dota2coach.api.service.AccountDeletionService;
+import com.dota2coach.api.service.AssinaturaService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
@@ -17,14 +18,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccountController {
 
     private final AccountDeletionService deletion;
+    private final AssinaturaService assinaturas;
 
-    public AccountController(AccountDeletionService deletion) {
+    public AccountController(AccountDeletionService deletion, AssinaturaService assinaturas) {
         this.deletion = deletion;
+        this.assinaturas = assinaturas;
     }
 
-    /** Apaga todos os dados da conta e encerra a sessão. */
+    /** Para a cobrança na Stripe, apaga todos os dados da conta e encerra a sessão. */
     @DeleteMapping("/conta")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal SteamPrincipal principal, HttpServletRequest request) {
+        assinaturas.cancelarAoExcluirConta(principal.steamId().accountId());
         deletion.delete(principal.steamId().accountId());
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);

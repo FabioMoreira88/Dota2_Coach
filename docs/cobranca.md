@@ -1,0 +1,77 @@
+# Cobrança do Pro (Stripe)
+
+O app vende o Pro por assinatura com renovação automática. Quem cobra, guarda o cartão, manda recibos e
+lembretes e deixa o jogador cancelar é a **Stripe**. O app só abre as páginas da Stripe e recebe os avisos
+(webhook) para saber o plano de cada conta.
+
+Enquanto `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` e `STRIPE_PRECO_PRO_MENSAL` estiverem vazios, a
+cobrança fica desligada: a página **Minha assinatura** avisa que o Pro ainda não abriu e ninguém é cobrado.
+
+## Como funciona
+
+1. Em `/assinatura`, o jogador escolhe Pro mensal ou anual. O backend cria uma sessão de pagamento na Stripe
+   (`POST /api/v1/me/assinatura/checkout`) e o navegador vai para a página da Stripe.
+2. Depois de pagar, a Stripe devolve o jogador para `/assinatura?pagamento=ok` e avisa o backend em
+   `POST /api/v1/stripe/webhook`. A página confere a cada 3 segundos até o Pro aparecer.
+3. Cada aviso é conferido pela assinatura `Stripe-Signature` (HMAC-SHA256 com o segredo do webhook, até
+   5 minutos de atraso). O backend não confia no conteúdo do aviso: busca a assinatura na Stripe e grava o
+   estado atual. Avisos repetidos ou fora de ordem não estragam nada.
+4. "Gerenciar assinatura" abre o portal da Stripe (`POST /api/v1/me/assinatura/portal`): trocar o cartão,
+   ver as faturas e cancelar a renovação.
+5. Excluir a conta em Privacidade cancela a assinatura na Stripe na hora, antes de apagar os dados.
+
+| Situação na Stripe | No app | Plano que vale |
+| --- | --- | --- |
+| `active`, `trialing` | ATIVA | Pro (ou Fundador) até o fim do período, e renova |
+| `active` com renovação cancelada | CANCELADA | Pro até o fim do período, depois Grátis |
+| `past_due`, `unpaid` | PAGAMENTO_PENDENTE | Pro até 3 dias depois do fim do período (`carencia-dias`) |
+| `canceled`, `incomplete_expired` | ENCERRADA | Grátis |
+| `incomplete` (primeiro pagamento não terminou) | nada muda | Grátis |
+
+## Configurar a Stripe (uma vez, primeiro no modo de teste)
+
+Faça tudo no **modo de teste** e repita no modo real no lançamento. As chaves nunca vão para o chat nem para o
+Git: ficam só no `.env` do seu PC (teste) e no `.env` do servidor (real).
+
+1. **Conta:** crie em <https://dashboard.stripe.com/register>, com o CNPJ ou CPF, e ative Cartão e Pix em
+   *Settings > Payment methods*.
+2. **Produto e preços:** em *Product catalog > Add product*, crie "Dota 2 Coach Pro" com três preços
+   recorrentes em BRL:
+   - R$ 19,90 por mês → copie o id (`price_...`) para `STRIPE_PRECO_PRO_MENSAL`;
+   - R$ 199 por ano → `STRIPE_PRECO_PRO_ANUAL`;
+   - Fundador R$ 14,90 por mês → `STRIPE_PRECO_FUNDADOR` (não aparece no site; a venda para os primeiros
+     assinantes entra junto com o admin e os cupons).
+3. **Chave secreta:** em *Developers > API keys*, crie uma *restricted key* com escrita em Checkout Sessions,
+   Customer portal e Subscriptions, e leitura em Prices. Vai em `STRIPE_SECRET_KEY`.
+4. **Webhook:** em *Developers > Webhooks > Add endpoint*:
+   - URL: `https://SEU_DOMINIO/api/v1/stripe/webhook`;
+   - eventos: `checkout.session.completed`, `customer.subscription.created`,
+     `customer.subscription.updated`, `customer.subscription.deleted`;
+   - copie o *Signing secret* (`whsec_...`) para `STRIPE_WEBHOOK_SECRET`.
+5. **Portal do cliente:** em *Settings > Billing > Customer portal*, ligue: atualizar forma de pagamento, ver
+   faturas, cancelar assinatura (**no fim do período**). Deixe desligado trocar de plano por enquanto.
+6. **E-mails da Stripe** (*Settings > Customer emails*): ligue recibos de pagamento, aviso de cartão
+   recusado e lembrete antes da renovação (7 dias para o anual). Isso cobre a lei: o jogador sabe antes de
+   ser cobrado de novo.
+7. **Recuperar pagamentos** (*Settings > Billing > Subscriptions and emails*): tentativas automáticas por até
+   2 semanas e, no fim, cancelar a assinatura. O app dá 3 dias de Pro durante as tentativas.
+
+## Testar no PC
+
+Com as chaves de teste no `.env` da raiz:
+
+```powershell
+# Terminal 1: repassa os avisos da Stripe para o backend local e mostra o whsec_ deste teste
+stripe listen --forward-to localhost:8080/api/v1/stripe/webhook
+```
+
+Abra `http://localhost:3000/assinatura`, assine com o cartão de teste `4242 4242 4242 4242` (qualquer data
+futura e CVC) e veja o plano virar Pro. Cartão recusado: `4000 0000 0000 0341`. Para ver a renovação e a
+falha de pagamento sem esperar um mês, use os *Test clocks* do painel da Stripe.
+
+## Produção
+
+No `.env` do servidor, preencha as cinco variáveis `STRIPE_*` com os valores do **modo real** e publique de
+novo (Actions > Deploy). Confira em *Developers > Webhooks* que o endpoint recebe os avisos com resposta 200.
+
+Antes de cobrar de verdade: termos de uso e direito de arrependimento revisados pelo advogado.

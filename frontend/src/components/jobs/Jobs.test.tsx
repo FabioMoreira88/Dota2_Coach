@@ -95,6 +95,7 @@ describe("GerarRaioX", () => {
     expect(await screen.findByText("(limite do plano Grátis neste mês)")).toBeInTheDocument();
     expect(screen.getByRole("checkbox")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Gerar Raio-X" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Assine o Pro" })).toHaveAttribute("href", "/assinatura");
   });
 
   it("sem Raio-X no mês trava o botão e explica", async () => {
@@ -134,6 +135,7 @@ describe("AnalisarPartida", () => {
     renderWithClient(<AnalisarPartida position="MID" matchId={9129262678} />);
     expect(await screen.findByText("(faz parte do Pro)")).toBeInTheDocument();
     expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Assine o Pro" })).toHaveAttribute("href", "/assinatura");
   });
 
   it("manda a partida, a posição escolhida e o comentário", async () => {

@@ -55,6 +55,10 @@ export function Privacidade() {
             <strong>Anthropic (IA do coach):</strong> quando você pede um diagnóstico ou um comentário de partida, os
             números das suas partidas e do Raio-X vão para a IA escrever o texto. Só nesses pedidos.
           </li>
+          <li>
+            <strong>Stripe (pagamento):</strong> se você assinar o Pro, o pagamento é feito na Stripe. Ela guarda o
+            e-mail e os dados do cartão ou do Pix; o app recebe só a situação da assinatura e a data da renovação.
+          </li>
         </ul>
         <p className="mt-2 text-sm text-muted">
           Não vendemos dados, não mostramos anúncios e não usamos rastreadores. Os únicos cookies são o da sua sessão e
@@ -111,7 +115,8 @@ function ExcluirConta() {
       <h2 className="text-lg font-semibold text-bad">Excluir minha conta e meus dados</h2>
       <p className="text-sm">
         Apaga para sempre seus Raio-X, diagnósticos, metas, análises de partida, notas, histórico de medalha, aparelhos
-        do gravador e gravações. Não dá para desfazer. Sua conta na Steam não é afetada.
+        do gravador e gravações. Se você assina o Pro, a assinatura é cancelada na hora e não há novas cobranças. Não dá
+        para desfazer. Sua conta na Steam não é afetada.
       </p>
       <label className="flex flex-col gap-1 text-sm">
         Para confirmar, digite {CONFIRMACAO}

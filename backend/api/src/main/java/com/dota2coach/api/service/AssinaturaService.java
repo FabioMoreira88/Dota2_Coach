@@ -1,0 +1,207 @@
+package com.dota2coach.api.service;
+
+import com.dota2coach.api.config.AppProperties;
+import com.dota2coach.api.config.StripeProperties;
+import com.dota2coach.api.service.CobrancaException.Reason;
+import com.dota2coach.core.enums.Plano;
+import com.dota2coach.core.enums.StatusAssinatura;
+import com.dota2coach.core.model.Assinatura;
+import com.dota2coach.core.repository.AssinaturaRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Assinatura paga pela Stripe: abre a página de pagamento e o portal de gerenciamento, e mantém a tabela
+ * {@code assinatura} igual à Stripe a partir dos avisos (webhooks) dela. A Stripe cuida da renovação automática, dos
+ * recibos, das novas tentativas quando o cartão falha e dos e-mails de aviso.
+ */
+@Service
+public class AssinaturaService {
+
+    static final String PROVEDOR = "stripe";
+    private static final Logger log = LoggerFactory.getLogger(AssinaturaService.class);
+
+    /** O que dá para assinar pela página de pagamento. */
+    public enum Oferta {
+        PRO_MENSAL,
+        PRO_ANUAL
+    }
+
+    /** Situação da assinatura para a tela "Minha assinatura". */
+    public record Situacao(Plano plano, Assinatura assinatura, boolean cobrancaLigada) {}
+
+    private final AssinaturaRepository assinaturas;
+    private final PlanoService planos;
+    private final StripeGateway stripe;
+    private final StripeProperties properties;
+    private final AppProperties app;
+    private final ObjectMapper json;
+    private final Clock clock;
+
+    public AssinaturaService(AssinaturaRepository assinaturas, PlanoService planos, StripeGateway stripe,
+            StripeProperties properties, AppProperties app, ObjectMapper json, Clock clock) {
+        this.assinaturas = assinaturas;
+        this.planos = planos;
+        this.stripe = stripe;
+        this.properties = properties;
+        this.app = app;
+        this.json = json;
+        this.clock = clock;
+    }
+
+    public Situacao situacao(long accountId) {
+        return new Situacao(planos.planoAtual(accountId), assinaturas.findById(accountId).orElse(null),
+                properties.ligada());
+    }
+
+    /** Endereço da página de pagamento da Stripe para a oferta escolhida. */
+    public String checkout(long accountId, Oferta oferta) {
+        exigirLigada();
+        Optional<Assinatura> atual = assinaturas.findById(accountId);
+        if (planos.planoAtual(accountId) != Plano.GRATIS) {
+            throw new CobrancaException(Reason.ALREADY_SUBSCRIBED,
+                    "Você já tem o plano " + planos.planoAtual(accountId).nome()
+                            + ". Para mudar, use \"Gerenciar assinatura\".");
+        }
+        String preco = switch (oferta) {
+            case PRO_MENSAL -> properties.precoProMensal();
+            case PRO_ANUAL -> properties.precoProAnual();
+        };
+        if (preco.isEmpty()) {
+            throw new CobrancaException(Reason.BILLING_UNAVAILABLE, "Esse plano ainda não está à venda.");
+        }
+        String cliente = atual.map(Assinatura::getClienteExterno).orElse(null);
+        String volta = app.frontendUrl() + "/assinatura";
+        return stripe.criarCheckout(preco, accountId, cliente, volta + "?pagamento=ok", volta);
+    }
+
+    /** Endereço do portal da Stripe, onde o jogador troca o cartão, vê faturas e cancela a renovação. */
+    public String portal(long accountId) {
+        exigirLigada();
+        String cliente = assinaturas.findById(accountId).map(Assinatura::getClienteExterno)
+                .orElseThrow(() -> new CobrancaException(Reason.NO_SUBSCRIPTION,
+                        "Você ainda não tem uma assinatura paga para gerenciar."));
+        return stripe.criarPortal(cliente, app.frontendUrl() + "/assinatura");
+    }
+
+    /**
+     * Trata um aviso da Stripe. Só confere a assinatura do aviso e qual assinatura ele cita; o estado vem sempre de
+     * uma consulta nova à Stripe, então avisos repetidos ou fora de ordem não estragam nada.
+     */
+    @Transactional
+    public void processarAviso(String corpo, String assinaturaCabecalho) {
+        exigirLigada();
+        StripeWebhookVerifier.verificar(corpo, assinaturaCabecalho, properties.webhookSecret(), clock.instant(),
+                properties.toleranciaSegundos());
+        JsonNode evento;
+        try {
+            evento = json.readTree(corpo);
+        } catch (JsonProcessingException e) {
+            throw new CobrancaException(Reason.INVALID_SIGNATURE, "Aviso da Stripe ilegível.", e);
+        }
+        String tipo = evento.path("type").asText();
+        JsonNode objeto = evento.path("data").path("object");
+        switch (tipo) {
+            case "checkout.session.completed" -> {
+                String assinaturaId = objeto.path("subscription").asText("");
+                Long conta = conta(objeto.path("client_reference_id").asText(""));
+                if (!assinaturaId.isEmpty() && conta != null) {
+                    sincronizar(conta, stripe.buscarAssinatura(assinaturaId));
+                }
+            }
+            case "customer.subscription.created", "customer.subscription.updated",
+                    "customer.subscription.deleted" -> {
+                String assinaturaId = objeto.path("id").asText("");
+                Long conta = conta(objeto.path("metadata").path("account_id").asText(""));
+                if (conta == null) {
+                    conta = assinaturas.findByIdExterno(assinaturaId).map(Assinatura::getAccountId).orElse(null);
+                }
+                if (conta != null) {
+                    sincronizar(conta, stripe.buscarAssinatura(assinaturaId));
+                } else {
+                    log.warn("Stripe: aviso {} da assinatura {} sem conta conhecida.", tipo, assinaturaId);
+                }
+            }
+            default -> log.debug("Stripe: aviso {} ignorado.", tipo);
+        }
+    }
+
+    /** Ao excluir a conta, para a cobrança na Stripe na hora, para ninguém pagar por uma conta que não existe. */
+    public void cancelarAoExcluirConta(long accountId) {
+        assinaturas.findById(accountId)
+                .filter(a -> PROVEDOR.equals(a.getProvedor()) && a.getIdExterno() != null)
+                .filter(a -> a.getStatus() != StatusAssinatura.ENCERRADA)
+                .ifPresent(a -> {
+                    stripe.cancelarAgora(a.getIdExterno());
+                    log.info("Stripe: assinatura {} cancelada porque a conta {} foi excluída.", a.getIdExterno(),
+                            accountId);
+                });
+    }
+
+    void sincronizar(long accountId, JsonNode sub) {
+        JsonNode item = sub.path("items").path("data").path(0);
+        String preco = item.path("price").path("id").asText("");
+        Plano plano;
+        String periodicidade;
+        if (preco.equals(properties.precoProMensal())) {
+            plano = Plano.PRO;
+            periodicidade = "MENSAL";
+        } else if (preco.equals(properties.precoProAnual())) {
+            plano = Plano.PRO;
+            periodicidade = "ANUAL";
+        } else if (!properties.precoFundador().isEmpty() && preco.equals(properties.precoFundador())) {
+            plano = Plano.FUNDADOR;
+            periodicidade = "MENSAL";
+        } else {
+            log.warn("Stripe: assinatura {} com preço desconhecido {}; nada mudou.", sub.path("id").asText(), preco);
+            return;
+        }
+        boolean cancelaNoFim = sub.path("cancel_at_period_end").asBoolean(false);
+        StatusAssinatura status = switch (sub.path("status").asText("")) {
+            case "active", "trialing" -> cancelaNoFim ? StatusAssinatura.CANCELADA : StatusAssinatura.ATIVA;
+            case "past_due", "unpaid" -> StatusAssinatura.PAGAMENTO_PENDENTE;
+            case "canceled", "incomplete_expired" -> StatusAssinatura.ENCERRADA;
+            default -> null;
+        };
+        if (status == null) {
+            // "incomplete": o primeiro pagamento ainda não passou; espera o próximo aviso.
+            return;
+        }
+        // Nas versões novas da API o fim do período fica no item; nas antigas, na assinatura.
+        long fim = item.path("current_period_end").asLong(sub.path("current_period_end").asLong(0));
+        long canceladaEm = sub.path("canceled_at").asLong(0);
+        Instant agora = clock.instant();
+        Assinatura a = assinaturas.findById(accountId)
+                .orElseGet(() -> new Assinatura(accountId, plano, PROVEDOR, agora, null, true));
+        a.sincronizar(plano, status, PROVEDOR, sub.path("id").asText(), sub.path("customer").asText(null),
+                periodicidade, fim > 0 ? Instant.ofEpochSecond(fim) : null,
+                status == StatusAssinatura.ATIVA || status == StatusAssinatura.PAGAMENTO_PENDENTE,
+                canceladaEm > 0 ? Instant.ofEpochSecond(canceladaEm) : null, agora);
+        assinaturas.save(a);
+        log.info("Stripe: conta {} agora com {} ({}).", accountId, plano, status);
+    }
+
+    private void exigirLigada() {
+        if (!properties.ligada()) {
+            throw new CobrancaException(Reason.BILLING_UNAVAILABLE,
+                    "A assinatura ainda não está disponível. Volte em breve.");
+        }
+    }
+
+    private static Long conta(String texto) {
+        try {
+            long id = Long.parseLong(texto);
+            return id > 0 ? id : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}
