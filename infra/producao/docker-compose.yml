@@ -85,6 +85,25 @@ services:
       - ./backup.sh:/backup.sh:ro
     entrypoint: ["sh", "/backup.sh"]
 
+  # Cópia criptografada dos backups num armazenamento fora do VPS (R2 ou B2). Parado enquanto o .env não tiver
+  # BACKUP_FORA_BUCKET. Veja "Backup fora do servidor" em docs/producao.md.
+  backup-fora:
+    image: rclone/rclone:1
+    restart: unless-stopped
+    depends_on:
+      - backup
+    environment:
+      BACKUP_FORA_ENDPOINT: ${BACKUP_FORA_ENDPOINT:-}
+      BACKUP_FORA_BUCKET: ${BACKUP_FORA_BUCKET:-}
+      BACKUP_FORA_CHAVE_ID: ${BACKUP_FORA_CHAVE_ID:-}
+      BACKUP_FORA_CHAVE_SECRETA: ${BACKUP_FORA_CHAVE_SECRETA:-}
+      BACKUP_FORA_SENHA: ${BACKUP_FORA_SENHA:-}
+      BACKUP_FORA_DIAS: ${BACKUP_FORA_DIAS:-30}
+    volumes:
+      - ./backups:/backups:ro
+      - ./backup-fora.sh:/backup-fora.sh:ro
+    entrypoint: ["sh", "/backup-fora.sh"]
+
 volumes:
   postgres-data:
   gravacoes:
