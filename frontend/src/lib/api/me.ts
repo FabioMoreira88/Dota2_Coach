@@ -78,3 +78,20 @@ export function useLogout() {
     },
   });
 }
+
+/** Apaga todos os dados da conta no app e encerra a sessão. */
+export function useDeleteAccount() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { response } = await api.DELETE("/api/v1/me/conta");
+      if (!response.ok) {
+        throw new Error(`Não foi possível excluir a conta (${response.status}).`);
+      }
+    },
+    onSuccess: () => {
+      client.clear();
+      client.setQueryData(["me"], null);
+    },
+  });
+}
