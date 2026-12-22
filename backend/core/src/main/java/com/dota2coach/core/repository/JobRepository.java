@@ -19,5 +19,7 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     long countByAccountIdAndUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(long accountId, JobStatus status,
             Instant since);
 
+    long countByUsesAiTrueAndStatusNotAndCreatedAtGreaterThanEqual(JobStatus status, Instant since);
+
     List<Job> findByStatusIn(Collection<JobStatus> statuses);
 }

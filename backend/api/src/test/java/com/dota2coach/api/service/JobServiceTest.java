@@ -53,7 +53,7 @@ class JobServiceTest {
 
     @BeforeEach
     void setUp() {
-        JobProperties props = new JobProperties(2, ZoneId.of("America/Sao_Paulo"), null, null, null, "gsi");
+        JobProperties props = new JobProperties(2, 3, ZoneId.of("America/Sao_Paulo"), null, null, null, "gsi");
         service = new JobService(jobs, profiles, xRays, matches, coach, props, Runnable::run,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         when(profiles.position(ACCOUNT)).thenReturn(Optional.of(Position.MID));
@@ -139,6 +139,20 @@ class JobServiceTest {
                 .isInstanceOfSatisfying(JobRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.AI_LIMIT_REACHED));
         // Sem IA continua liberado.
+        assertThat(reload(service.startXRay(ACCOUNT, false)).getStatus()).isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void tetoGlobalDaIaSomaTodasAsContas() {
+        jobs.save(new Job(111L, JobType.RAIO_X, null, Position.MID, true, NOW));
+        jobs.save(new Job(222L, JobType.RAIO_X, null, Position.MID, true, NOW));
+        Job outra = new Job(333L, JobType.RAIO_X, null, Position.MID, true, NOW);
+        outra.done("ok", NOW);
+        jobs.save(outra);
+
+        assertThatThrownBy(() -> service.startXRay(ACCOUNT, true))
+                .isInstanceOfSatisfying(JobRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.AI_UNAVAILABLE));
         assertThat(reload(service.startXRay(ACCOUNT, false)).getStatus()).isEqualTo(JobStatus.DONE);
     }
 

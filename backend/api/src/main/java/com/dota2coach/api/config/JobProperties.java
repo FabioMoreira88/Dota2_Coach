@@ -7,6 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Jobs que o navegador começa ({@code dota2coach.jobs.*}).
  *
  * @param aiDailyLimit quantos jobs com IA (diagnóstico ou comentário) cada conta pode começar por dia
+ * @param aiGlobalDailyLimit quantos jobs com IA o app inteiro pode começar por dia, somando todas as contas; segura o
+ *     gasto mesmo se alguém criar várias contas Steam
  * @param zone fuso que define o "dia" do limite
  * @param threads quantos jobs rodam ao mesmo tempo no servidor
  * @param parseLimit quantas partidas recentes sem replay analisado o Raio-X pede à OpenDota
@@ -15,11 +17,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties(prefix = "dota2coach.jobs")
 public record JobProperties(
-        Integer aiDailyLimit, ZoneId zone, Integer threads, Integer parseLimit, String coachProvider, String gsiDir) {
+        Integer aiDailyLimit, Integer aiGlobalDailyLimit, ZoneId zone, Integer threads, Integer parseLimit, String coachProvider, String gsiDir) {
 
     public JobProperties {
         if (aiDailyLimit == null || aiDailyLimit < 0) {
             aiDailyLimit = 5;
+        }
+        if (aiGlobalDailyLimit == null || aiGlobalDailyLimit < 0) {
+            aiGlobalDailyLimit = 200;
         }
         if (zone == null) {
             zone = ZoneId.of("America/Sao_Paulo");

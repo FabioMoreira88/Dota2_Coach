@@ -38,6 +38,7 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GSI_TOKEN: ${GSI_TOKEN:-}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-5}
+      AI_GLOBAL_DAILY_LIMIT: ${AI_GLOBAL_DAILY_LIMIT:-200}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
     volumes:
       - gravacoes:/data/gsi

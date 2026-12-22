@@ -74,7 +74,15 @@ dota2coach:
   jobs:
     # Diagnósticos e comentários do coach (IA paga) por conta e por dia.
     ai-daily-limit: ${AI_DAILY_LIMIT:5}
+    # Teto do app inteiro por dia, somando todas as contas.
+    ai-global-daily-limit: ${AI_GLOBAL_DAILY_LIMIT:200}
     threads: 2
+  # Limite de requisições à API por minuto. Protege a cota da OpenDota e o servidor de quem martela a API.
+  limites:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    por-conta: 240
+    por-ip: 120
+    login-por-ip: 20
   coach:
     providers:
       claude:
