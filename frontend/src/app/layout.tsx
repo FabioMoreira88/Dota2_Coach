@@ -3,6 +3,7 @@ import { Cinzel } from "next/font/google";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Medicao } from "@/components/Medicao";
+import { VendedorRodape } from "@/components/Vendedor";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Emblema } from "@/components/ui/Emblema";
 import { Fundo } from "@/components/ui/Fundo";
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/termos" className="underline hover:text-foreground">
               Termos de uso
             </Link>
+            <VendedorRodape />
           </footer>
           <Medicao />
         </Providers>

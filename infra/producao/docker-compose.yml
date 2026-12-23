@@ -59,6 +59,10 @@ services:
     environment:
       # Contagem de visitas: o id do site criado no painel do Umami. Vazio, desligada.
       UMAMI_SITE_ID: ${UMAMI_SITE_ID:-}
+      # Quem vende (Decreto 7.962/2013): aparece no rodapé e nos termos. Vazio, não aparece.
+      VENDEDOR_NOME: ${VENDEDOR_NOME:-}
+      VENDEDOR_DOCUMENTO: ${VENDEDOR_DOCUMENTO:-}
+      VENDEDOR_EMAIL: ${VENDEDOR_EMAIL:-}
 
   caddy:
     image: caddy:2-alpine

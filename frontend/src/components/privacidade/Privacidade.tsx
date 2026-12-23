@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { useDeleteAccount, useMe } from "@/lib/api/me";
-import { EMAIL_CONTATO } from "@/lib/contato";
+import { EmailContato } from "@/components/Vendedor";
 
 /** Palavra que o jogador digita para confirmar a exclusão. */
 export const CONFIRMACAO = "EXCLUIR";
@@ -74,16 +74,7 @@ export function Privacidade() {
         </p>
         <p className="mt-2 text-sm">
           Pela LGPD, você também pode pedir acesso ou correção dos seus dados
-          {EMAIL_CONTATO ? (
-            <>
-              {" "}
-              pelo e-mail{" "}
-              <a href={`mailto:${EMAIL_CONTATO}`} className="text-gold hover:underline">
-                {EMAIL_CONTATO}
-              </a>
-            </>
-          ) : null}
-          .
+          <EmailContato antes="pelo e-mail" semEmail="." />
         </p>
       </Card>
 

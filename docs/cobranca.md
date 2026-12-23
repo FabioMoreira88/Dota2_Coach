@@ -93,6 +93,7 @@ No `.env` do servidor, preencha as cinco variáveis `STRIPE_*` com os valores do
 novo (Actions > Deploy). Confira em *Developers > Webhooks* que o endpoint recebe os avisos com resposta 200.
 
 Antes de cobrar de verdade: termos de uso (`frontend/src/components/termos/Termos.tsx`) e direito de
-arrependimento revisados pelo advogado, e o e-mail de contato preenchido em `frontend/src/lib/contato.ts`.
+arrependimento revisados pelo advogado, e quem vende preenchido no `.env` do servidor (`VENDEDOR_NOME`, `VENDEDOR_DOCUMENTO` e `VENDEDOR_EMAIL`). Esses
+dados aparecem no rodapé, nos termos e na privacidade, como pede o Decreto 7.962/2013.
 Mudou o texto dos termos, suba a versão nos dois lugares (`TERMOS_VERSAO` no site e `TermosService.VERSAO` no
 backend): todo mundo aceita de novo antes de assinar.
