@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { CaixaDeEntrada } from "@/components/admin/CaixaDeEntrada";
 import { situacao, dataCurta } from "@/components/assinatura/MinhaAssinatura";
 import { RequireMe } from "@/components/RequireMe";
 import { Card } from "@/components/ui/Card";
 import { type PlanoPago, useContaAdmin, useResumoAdmin } from "@/lib/api/admin";
 import type { Assinatura } from "@/lib/api/assinatura";
 
-/** Página da administração: números do lançamento e plano dado à mão. */
+/** Página da administração: números do lançamento, Fale conosco e plano dado à mão. */
 export function Admin() {
   return (
     <article className="mx-auto max-w-3xl space-y-4">
@@ -52,6 +53,7 @@ function Conteudo() {
           </tbody>
         </table>
       </Card>
+      <CaixaDeEntrada />
       <PlanoManual />
     </>
   );

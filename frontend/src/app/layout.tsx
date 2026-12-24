@@ -57,6 +57,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             ·{" "}
             <Link href="/termos" className="underline hover:text-foreground">
               Termos de uso
+            </Link>{" "}
+            ·{" "}
+            <Link href="/fale-conosco" className="underline hover:text-foreground">
+              Fale conosco
             </Link>
             <VendedorRodape />
           </footer>
