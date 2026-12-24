@@ -4,6 +4,7 @@ import com.dota2coach.api.dto.response.ErrorResponse;
 import com.dota2coach.api.service.CobrancaException;
 import com.dota2coach.api.service.JobRejectedException;
 import com.dota2coach.api.service.AdminException;
+import com.dota2coach.api.service.AtendimentoException;
 import com.dota2coach.api.service.PlanoInsuficienteException;
 import com.dota2coach.api.service.RecorderException;
 import com.dota2coach.api.service.RecordingNotConfiguredException;
@@ -73,6 +74,15 @@ public class ApiExceptionHandler {
         if (e.reason() == CobrancaException.Reason.PROVIDER_ERROR) {
             log.warn("Stripe: {}", e.getCause() == null ? e.getMessage() : e.getCause().getMessage());
         }
+        return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
+    }
+
+    @ExceptionHandler(AtendimentoException.class)
+    public ResponseEntity<ErrorResponse> atendimento(AtendimentoException e) {
+        HttpStatus status = switch (e.reason()) {
+            case MESSAGE_LIMIT_REACHED -> HttpStatus.TOO_MANY_REQUESTS;
+            case MESSAGE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+        };
         return ResponseEntity.status(status).body(new ErrorResponse(e.reason().name(), e.getMessage()));
     }
 

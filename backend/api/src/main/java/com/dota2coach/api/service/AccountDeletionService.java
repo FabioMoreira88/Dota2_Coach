@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Apaga tudo o que o app guardou de uma conta: Raio-X e diagnósticos, metas, análises e comentários de partida,
- * notas, perfil, tarefas, histórico de medalha, aparelhos do gravador, assinatura, aceite dos termos e as gravações das partidas. O direito de
+ * notas, perfil, tarefas, histórico de medalha, aparelhos do gravador, assinatura, aceite dos termos, mensagens do Fale conosco e as gravações das partidas. O direito de
  * excluir os dados é da LGPD; o que sobra são só os backups, que somem sozinhos em até 30 dias.
  */
 @Service
@@ -40,6 +40,7 @@ public class AccountDeletionService {
         "delete from player_profile where account_id = ?",
         "delete from assinatura where account_id = ?",
         "delete from aceite_termos where account_id = ?",
+        "delete from mensagem_atendimento where account_id = ?",
     };
 
     private final JdbcTemplate jdbc;

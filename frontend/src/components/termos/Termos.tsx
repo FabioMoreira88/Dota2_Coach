@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { EMAIL_CONTATO } from "@/lib/contato";
+import { EmailContato, VendedorTermos } from "@/components/Vendedor";
 
 /** Versão dos termos; a mesma do backend (TermosService.VERSAO). Mudou o texto, sobe as duas. */
 export const TERMOS_VERSAO = "2027-01";
@@ -101,6 +101,7 @@ export function Termos() {
 
       <Card title="Privacidade, mudanças e contato">
         <ul className="list-disc space-y-1.5 pl-5 text-sm">
+          <VendedorTermos />
           <li>
             O que guardamos e como apagar está em{" "}
             <Link href="/privacidade" className="text-gold hover:underline">
@@ -114,16 +115,7 @@ export function Termos() {
           </li>
           <li>
             Vale a lei brasileira. Você pode procurar o Procon ou a Justiça da sua cidade.
-            {EMAIL_CONTATO ? (
-              <>
-                {" "}
-                Fale com a gente pelo e-mail{" "}
-                <a href={`mailto:${EMAIL_CONTATO}`} className="text-gold hover:underline">
-                  {EMAIL_CONTATO}
-                </a>
-                .
-              </>
-            ) : null}
+            <EmailContato antes="Fale com a gente pelo e-mail" />
           </li>
         </ul>
       </Card>
