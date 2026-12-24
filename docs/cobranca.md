@@ -74,6 +74,27 @@ Coloque o seu account id da Steam em `ADMIN_ACCOUNT_IDS` (vários separados por 
 
 Quem não está na lista recebe 403 em todas as rotas `/api/v1/admin`.
 
+A página também tem a caixa de entrada do **Fale conosco**: mensagens novas primeiro, com o prazo de 5 dias
+para responder (Decreto 7.962/2013) à vista.
+
+## Avisos no Telegram
+
+O servidor manda uma mensagem para o seu Telegram quando alguém assina, cancela a renovação, tem o pagamento
+recusado, desiste nos 7 dias ou escreve no Fale conosco. A mensagem só traz o account id da conta, sem nome
+nem e-mail.
+
+1. No Telegram, abra uma conversa com **@BotFather**, mande `/newbot` e escolha um nome (por exemplo
+   "Raio-X Avisos"). Ele responde com o **token** do robô.
+2. Abra a conversa com o seu robô novo e mande qualquer mensagem (um "oi").
+3. No navegador, abra `https://api.telegram.org/bot<TOKEN>/getUpdates` trocando `<TOKEN>` pelo token. Procure
+   `"chat":{"id":` na resposta: esse número é o **chat id**.
+4. No `.env` do servidor, preencha `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` e reinicie a API
+   (`docker compose up -d api`).
+
+O token fica só no `.env` do servidor: não mande para ninguém. Sem os dois valores, nada é enviado. Se o
+Telegram estiver fora do ar, o aviso se perde (fica só no log), mas a assinatura e a mensagem são salvas
+normalmente.
+
 ## Testar no PC
 
 Com as chaves de teste no `.env` da raiz:

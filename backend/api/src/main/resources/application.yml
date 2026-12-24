@@ -101,6 +101,10 @@ dota2coach:
     carencia-dias: 3
   # Cobrança do Pro pela Stripe. Sem a chave, a cobrança fica desligada. Passo a passo em docs/cobranca.md.
   # Lançamento: quem abre a página /admin (account ids da Steam, separados por vírgula) e as vagas de Fundador.
+  # Avisos no Telegram (nova assinatura, cancelamento, desistência, Fale conosco). Sem os dois, ninguém é avisado.
+  avisos:
+    telegram-token: ${TELEGRAM_BOT_TOKEN:}
+    telegram-chat-id: ${TELEGRAM_CHAT_ID:}
   lancamento:
     admins: ${ADMIN_ACCOUNT_IDS:}
     fundador-vagas: ${FUNDADOR_VAGAS:100}

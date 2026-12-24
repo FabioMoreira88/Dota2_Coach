@@ -10,6 +10,8 @@ import com.dota2coach.core.repository.MensagemAtendimentoRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,10 +28,11 @@ class AtendimentoServiceTest {
     private MensagemAtendimentoRepository repo;
 
     private AtendimentoService service;
+    private final List<String> avisos = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
-        service = new AtendimentoService(repo, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new AtendimentoService(repo, avisos::add, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -40,6 +43,8 @@ class AtendimentoServiceTest {
         assertThat(m.getStatus()).isEqualTo(StatusMensagem.NOVA);
         assertThat(m.getTexto()).isEqualTo("O Raio-X travou no passo 2.");
         assertThat(service.caixa().novas()).isEqualTo(1);
+        assertThat(avisos).containsExactly(
+                "✉️ Fale conosco (bug) da conta 34839344:\nO Raio-X travou no passo 2.\nResponda em /admin.");
 
         service.responder(1L, m.getId(), "Corrigido, obrigado!");
         MensagemAtendimento lida = service.minhas(CONTA).get(0);

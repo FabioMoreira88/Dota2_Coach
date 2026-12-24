@@ -28,6 +28,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,7 @@ class AssinaturaServiceTest {
     private TermosService termos;
 
     private final StripeGateway stripe = mock(StripeGateway.class);
+    private final List<String> avisos = new ArrayList<>();
     private AssinaturaService service;
     private PlanoService planos;
 
@@ -69,7 +71,7 @@ class AssinaturaServiceTest {
     private AssinaturaService criar(StripeProperties props, Clock clock) {
         return new AssinaturaService(assinaturas, planos, stripe, props,
                 new AppProperties(null, "https://app.exemplo.com.br/"), termos,
-                new LancamentoProperties(List.of(1L), 2), JSON, clock);
+                new LancamentoProperties(List.of(1L), 2), JSON, avisos::add, clock);
     }
 
     private static JsonNode sub(String status, boolean cancelaNoFim, String preco) throws Exception {
@@ -149,6 +151,9 @@ class AssinaturaServiceTest {
         assertThat(a.getFimPeriodo()).isEqualTo(Instant.ofEpochSecond(FIM));
         assertThat(a.isRenovacaoAutomatica()).isTrue();
         assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.PRO);
+        // Aviso repetido da Stripe não repete o aviso no Telegram.
+        aviso("customer.subscription.updated", sub("active", false, "price_mensal").toString());
+        assertThat(avisos).containsExactly("💰 Nova assinatura: Pro mensal, conta 34839344.");
 
         // Quem já assina vai para o portal, não para uma segunda assinatura.
         assertThatThrownBy(() -> service.checkout(ACCOUNT, Oferta.PRO_MENSAL))
@@ -174,6 +179,9 @@ class AssinaturaServiceTest {
 
         assertThat(assinaturas.findById(ACCOUNT).orElseThrow().getStatus()).isEqualTo(StatusAssinatura.ENCERRADA);
         assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.GRATIS);
+        assertThat(avisos).containsExactly(
+                "🚪 conta 34839344 cancelou a renovação do Pro anual. Vale até 21/01/2027.",
+                "⏹️ A assinatura Pro anual da conta 34839344 acabou.");
     }
 
     @Test
@@ -185,6 +193,8 @@ class AssinaturaServiceTest {
         Assinatura a = assinaturas.findById(ACCOUNT).orElseThrow();
         assertThat(a.getPlano()).isEqualTo(Plano.FUNDADOR);
         assertThat(a.getStatus()).isEqualTo(StatusAssinatura.PAGAMENTO_PENDENTE);
+        assertThat(avisos).containsExactly(
+                "⚠️ O pagamento da conta 34839344 falhou (Fundador mensal). A Stripe tenta de novo sozinha.");
     }
 
     @Test
@@ -259,6 +269,8 @@ class AssinaturaServiceTest {
         aviso("customer.subscription.created", nova.toString());
         assertThat(planos.planoAtual(ACCOUNT)).isEqualTo(Plano.PRO);
         assertThat(assinaturas.findById(ACCOUNT).orElseThrow().getReembolsadaEm()).isNull();
+        assertThat(avisos).containsExactly("💰 Nova assinatura: Pro mensal, conta 34839344.",
+                "↩️ Desistência nos 7 dias: conta 34839344 (Pro mensal). Pagamento devolvido.", "💰 Nova assinatura: Pro mensal, conta 34839344.");
     }
 
     @Test

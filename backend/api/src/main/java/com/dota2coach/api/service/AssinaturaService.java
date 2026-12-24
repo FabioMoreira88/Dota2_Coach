@@ -13,6 +13,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,11 +53,12 @@ public class AssinaturaService {
     private final TermosService termos;
     private final LancamentoProperties lancamento;
     private final ObjectMapper json;
+    private final Avisos avisos;
     private final Clock clock;
 
     public AssinaturaService(AssinaturaRepository assinaturas, PlanoService planos, StripeGateway stripe,
             StripeProperties properties, AppProperties app, TermosService termos, LancamentoProperties lancamento,
-            ObjectMapper json, Clock clock) {
+            ObjectMapper json, Avisos avisos, Clock clock) {
         this.assinaturas = assinaturas;
         this.planos = planos;
         this.stripe = stripe;
@@ -63,6 +67,7 @@ public class AssinaturaService {
         this.termos = termos;
         this.lancamento = lancamento;
         this.json = json;
+        this.avisos = avisos;
         this.clock = clock;
     }
 
@@ -199,6 +204,9 @@ public class AssinaturaService {
         assinaturas.save(a);
         log.info("Stripe: conta {} desistiu da assinatura {} (pagamento devolvido: {}).", accountId,
                 a.getIdExterno(), devolvido);
+        avisos.enviar("↩️ Desistência nos 7 dias: conta " + accountId + " (" + nomePlano(a.getPlano(),
+                a.getPeriodicidade()) + "). " + (devolvido ? "Pagamento devolvido."
+                        : "A devolução não passou: confira no painel da Stripe."));
     }
 
     /** Ao excluir a conta, para a cobrança na Stripe na hora, para ninguém pagar por uma conta que não existe. */
@@ -253,6 +261,9 @@ public class AssinaturaService {
             // Reembolsada: o cancelamento já foi feito aqui; um aviso atrasado não devolve o plano.
             return;
         }
+        // Só compara com a mesma assinatura da Stripe; uma nova (ou a primeira) conta como nova.
+        StatusAssinatura antes = PROVEDOR.equals(a.getProvedor()) && sub.path("id").asText().equals(a.getIdExterno())
+                ? a.getStatus() : null;
         a.sincronizar(plano, status, PROVEDOR, sub.path("id").asText(), sub.path("customer").asText(null),
                 periodicidade, comeco > 0 ? Instant.ofEpochSecond(comeco) : null,
                 fim > 0 ? Instant.ofEpochSecond(fim) : null,
@@ -261,6 +272,41 @@ public class AssinaturaService {
         a.registrarOrigem(sub.path("metadata").path("origem").asText(null));
         assinaturas.save(a);
         log.info("Stripe: conta {} agora com {} ({}).", accountId, plano, status);
+        avisar(a, antes);
+    }
+
+    /** Aviso para a administração quando a assinatura muda de situação. */
+    private void avisar(Assinatura a, StatusAssinatura antes) {
+        if (a.getStatus() == antes) {
+            return;
+        }
+        String plano = nomePlano(a.getPlano(), a.getPeriodicidade());
+        String conta = "conta " + a.getAccountId();
+        String texto = switch (a.getStatus()) {
+            case ATIVA -> antes == null || antes == StatusAssinatura.ENCERRADA
+                    ? "💰 Nova assinatura: " + plano + ", " + conta
+                            + (a.getOrigem() == null ? "" : ", origem " + a.getOrigem()) + "."
+                    : antes == StatusAssinatura.CANCELADA ? "🔁 " + conta + " voltou a renovar o " + plano + "."
+                            : "✅ O pagamento da " + conta + " voltou a passar (" + plano + ").";
+            case CANCELADA -> "🚪 " + conta + " cancelou a renovação do " + plano + ". Vale até "
+                    + data(a.getFimPeriodo()) + ".";
+            case PAGAMENTO_PENDENTE -> "⚠️ O pagamento da " + conta + " falhou (" + plano
+                    + "). A Stripe tenta de novo sozinha.";
+            case ENCERRADA -> antes == null ? null : "⏹️ A assinatura " + plano + " da " + conta + " acabou.";
+        };
+        if (texto != null) {
+            avisos.enviar(texto);
+        }
+    }
+
+    private static String nomePlano(Plano plano, String periodicidade) {
+        String nome = plano == Plano.FUNDADOR ? "Fundador" : "Pro";
+        return periodicidade == null ? nome : nome + " " + periodicidade.toLowerCase(Locale.ROOT);
+    }
+
+    private static String data(Instant instante) {
+        return instante == null ? "o fim do período"
+                : DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.of("America/Sao_Paulo")).format(instante);
     }
 
     private void exigirLigada() {

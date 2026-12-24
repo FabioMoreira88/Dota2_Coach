@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,9 @@ public class AtendimentoService {
     /** Prazo de resposta. */
     public static final Duration PRAZO = Duration.ofDays(5);
 
+    private static final Map<TipoMensagem, String> ROTULOS = Map.of(TipoMensagem.ELOGIO, "elogio",
+            TipoMensagem.RECLAMACAO, "reclamação", TipoMensagem.SUGESTAO, "sugestão", TipoMensagem.BUG, "bug");
+
     private static final Logger log = LoggerFactory.getLogger(AtendimentoService.class);
 
     /**
@@ -36,10 +40,12 @@ public class AtendimentoService {
     public record Caixa(long novas, long atrasadas) {}
 
     private final MensagemAtendimentoRepository mensagens;
+    private final Avisos avisos;
     private final Clock clock;
 
-    public AtendimentoService(MensagemAtendimentoRepository mensagens, Clock clock) {
+    public AtendimentoService(MensagemAtendimentoRepository mensagens, Avisos avisos, Clock clock) {
         this.mensagens = mensagens;
+        this.avisos = avisos;
         this.clock = clock;
     }
 
@@ -60,6 +66,9 @@ public class AtendimentoService {
                 : contexto.strip().substring(0, Math.min(500, contexto.strip().length()));
         MensagemAtendimento m = mensagens.save(new MensagemAtendimento(accountId, tipo, texto.strip(), ctx, agora));
         log.info("Atendimento: mensagem {} ({}) da conta {}.", m.getId(), tipo, accountId);
+        String trecho = m.getTexto().length() > 300 ? m.getTexto().substring(0, 300) + "…" : m.getTexto();
+        avisos.enviar("✉️ Fale conosco (" + ROTULOS.get(tipo) + ") da conta " + accountId + ":\n" + trecho
+                + "\nResponda em /admin.");
         return m;
     }
 
